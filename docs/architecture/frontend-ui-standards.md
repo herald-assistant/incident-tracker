@@ -347,15 +347,20 @@ Assistant. Loader pozostaje widoczny bez hovera, nie zajmuje miejsca
 w układzie ani nie przechwytuje interakcji; respektuje `prefers-reduced-motion`
 i ma dostępny opis. Pasek akcji wiadomości nie zawiera loadera.
 
-W dymku asystenta ze statusem `IN_PROGRESS` czat pokazuje osobny wiersz dla
-każdego aktywnego `toolCallId` z jawną etykietą. Start i zakończenie
-odczytuje ze zdarzeń tej wiadomości. Przy pustej liście wyświetla „Trwa analiza AI”.
-Follow-up, który zwraca zdarzenia dopiero z gotową odpowiedzią, pokazuje w
-trakcie oczekiwania komunikat ogólny.
-Delikatny refleks przesuwa się cyklicznie po tekście, używając mocniejszego
-koloru tekstu z bieżącego motywu. Przy ograniczonym ruchu
-tekst jest statyczny. Etykiety zawijają się w panelu osadzonym. Zakończone
-wiadomości pokazują treść lub błąd oraz dotychczasowe References.
+W dymku asystenta ze statusem `IN_PROGRESS` czat pokazuje przebieg tej odpowiedzi
+na podstawie zdarzeń wiadomości. Każde wywołanie z jawną etykietą ma osobny
+wiersz identyfikowany przez `toolCallId`. Wywołania równoległe są widoczne
+jednocześnie. Zakończone wywołania dostają 🗸 i zachowują kolejność.
+
+„Trwa analiza AI” oznacza etap na początku tury lub między grupami wywołań
+z etykietami. Rozpoczęcie etykietowanego wywołania lub zdarzenie końca tury
+SDK zamyka ten etap z 🗸. Follow-up dostarczający zdarzenia razem z odpowiedzią
+pokazuje podczas oczekiwania jeden etap „Trwa analiza AI”.
+
+Refleks przesuwa się cyklicznie po aktywnych pozycjach. Przy ograniczonym
+ruchu i wymuszonych kolorach tekst jest statyczny. Etykiety zawijają się
+w panelu osadzonym. Po zakończeniu tury całą listę zastępuje odpowiedź lub
+komunikat błędu. Wiadomość zachowuje dotychczasowe References.
 
 ## Kompaktowy chat operacyjny
 

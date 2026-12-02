@@ -47,13 +47,16 @@
             }
             <div class="chat-message__content">
               @if (message.status === 'IN_PROGRESS') {
-                <div class="chat-message__activity">
-                  @for (activity of activeLabels(); track activity.id) {
-                    <p class="chat-message__pending chat-message__activity-label">{{ activity.label }}</p>
-                  } @empty {
-                    <p class="chat-message__pending chat-message__activity-label">Trwa analiza AI</p>
+                <ul class="chat-message__activity" aria-label="Przebieg bieżącej odpowiedzi">
+                  @for (activity of activityRows(); track activity.id) {
+                    <li class="chat-message__pending chat-message__activity-row">
+                      <span class="chat-message__activity-label" [class.chat-message__activity-label--active]="!activity.completed">{{ activity.label }}</span>
+                      @if (activity.completed) {
+                        <span class="chat-message__activity-check" role="img" aria-label="Zakończono">🗸</span>
+                      }
+                    </li>
                   }
-                </div>
+                </ul>
               } @else if (message.status === 'FAILED') {
                 <p class="chat-message__error">
                   {{ message.errorMessage || 'Nie udało się przygotować odpowiedzi.' }}

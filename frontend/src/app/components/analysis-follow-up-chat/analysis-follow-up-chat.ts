@@ -23,24 +23,75 @@ interface ReportChangeGroup {
   parts: { title: string | null; lines: TextDiffLine[] }[];
 }
 
+interface ChatActivityRow {
+  id: string;
+  label: string;
+  completed: boolean;
+}
+
 const TOOL_ACTIVITY_LABELS = new Map([
   ['gitlab_search_repository_candidates', 'Wyszukiwanie kodu źródłowego'],
   ['gitlab_read_repository_file', 'Odczyt kodu źródłowego'],
   ['gitlab_read_repository_file_chunk', 'Odczyt kodu źródłowego']
 ]);
 
-function activeToolLabels(events: AnalysisAiActivityEvent[]): { id: string; label: string }[] {
-  const completed = new Set(events.filter(event => event.type === 'tool.execution_complete')
-    .map(event => event.toolCallId));
-  const active = new Map<string, string>();
+function buildChatActivity(events: AnalysisAiActivityEvent[]): ChatActivityRow[] {
+  const rows: ChatActivityRow[] = [];
+  const tools = new Map<string, ChatActivityRow>();
+  const completedToolIds = new Set<string>();
+  let runningTools = 0;
+  const startAnalysis = (): ChatActivityRow => {
+    const row = { id: `analysis:${rows.length}`, label: 'Trwa analiza AI', completed: false };
+    rows.push(row);
+    return row;
+  };
+  let analysis: ChatActivityRow | undefined = startAnalysis();
+  const completeAnalysis = () => {
+    if (analysis) {
+      analysis.completed = true;
+      analysis = undefined;
+    }
+  };
+
   for (const event of events) {
+    if (event.type === 'assistant.turn_end') {
+      completeAnalysis();
+      continue;
+    }
+    if (event.type === 'assistant.turn_start') {
+      if (!analysis && runningTools === 0) analysis = startAnalysis();
+      continue;
+    }
+
     const id = event.toolCallId;
-    if (event.type !== 'tool.execution_start' || !id || completed.has(id) || active.has(id)) continue;
+    if (!id) continue;
+
+    if (event.type === 'tool.execution_complete') {
+      completedToolIds.add(id);
+      const tool = tools.get(id);
+      if (tool && !tool.completed) {
+        tool.completed = true;
+        if (--runningTools === 0) analysis = startAnalysis();
+      }
+      continue;
+    }
+
+    if (event.type !== 'tool.execution_start' || tools.has(id)) continue;
     const configured = event.details?.['activityLabel'];
     const label = (typeof configured === 'string' ? configured.trim() : '') || TOOL_ACTIVITY_LABELS.get(event.toolName);
-    if (label) active.set(id, label);
+    if (!label) continue;
+
+    completeAnalysis();
+    const tool = { id: `tool:${id}`, label, completed: completedToolIds.has(id) };
+    tools.set(id, tool);
+    rows.push(tool);
+    if (!tool.completed) {
+      runningTools++;
+    } else if (runningTools === 0) {
+      analysis = startAnalysis();
+    }
   }
-  return Array.from(active, ([id, label]) => ({ id, label }));
+  return rows;
 }
 
 @Component({
@@ -90,9 +141,9 @@ export class AnalysisFollowUpChatComponent {
   readonly hasActiveAssistantMessage = computed(() =>
     this.messages().some((message) => message.role === 'ASSISTANT' && message.status === 'IN_PROGRESS')
   );
-  protected readonly activeLabels = computed(() => {
+  protected readonly activityRows = computed(() => {
     const message = this.messages().find(item => item.role === 'ASSISTANT' && item.status === 'IN_PROGRESS');
-    return activeToolLabels(message?.aiActivityEvents ?? []);
+    return message ? buildChatActivity(message.aiActivityEvents ?? []) : [];
   });
   readonly displayedError = computed(() => this.localError() || this.error());
   readonly canSubmit = computed(

@@ -35,23 +35,30 @@
   display: grid;
   justify-items: start;
   gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.chat-message__activity-label {
+.chat-message__activity-row {
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 
+.chat-message__activity-check {
+  margin-inline-start: 0.35em;
+}
+
 @supports (background-clip: text) {
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-    .chat-message__activity-label {
-      background-image: linear-gradient(105deg, var(--text-muted) 38%,
-        var(--text-main) 50%, var(--text-muted) 62%);
+    .chat-message__activity-label--active {
+      background-image: linear-gradient(105deg, var(--text-soft) 44%,
+        var(--text-main) 50%, var(--text-soft) 56%);
       background-size: 240% 100%;
       background-clip: text;
       color: transparent;
-      animation: chat-activity-reflection 2.8s linear infinite;
+      animation: chat-activity-reflection 2.2s linear infinite;
     }
   }
 }

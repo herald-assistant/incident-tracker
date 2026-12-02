@@ -36,7 +36,7 @@ describe('AnalysisFollowUpChatComponent attachment names', () => {
 });
 
 describe('AnalysisFollowUpChatComponent agent progress', () => {
-  it.each([false, true])('shows labeled active calls and restores the fallback (compact=%s)', async compact => {
+  it.each([false, true])('keeps completed steps until the reply replaces them (compact=%s)', async compact => {
     await TestBed.configureTestingModule({ imports: [AnalysisFollowUpChatComponent] }).compileComponents();
     const fixture = TestBed.createComponent(AnalysisFollowUpChatComponent);
     fixture.componentRef.setInput('compact', compact);
@@ -53,24 +53,50 @@ describe('AnalysisFollowUpChatComponent agent progress', () => {
     const unlabelled = start('3', 'oa_customer_other');
     const builtin = start('4', 'gitlab_read_repository_file');
     const finish = (event: AnalysisAiActivityEvent) => ({ ...event, type: 'tool.execution_complete', status: 'FAILED' });
+    const turnEnd = { ...start('', ''), eventId: 'turn-end', type: 'assistant.turn_end' };
+    const turnStart = { ...turnEnd, eventId: 'turn-start', type: 'assistant.turn_start' };
     const update = (events: AnalysisAiActivityEvent[], status = pending.status as AnalysisChatMessageResponse['status']) => {
       fixture.componentRef.setInput('messages', [{ ...pending, status, aiActivityEvents: events }]);
       fixture.detectChanges();
-      return [...root.querySelectorAll('.chat-message__activity-label')].map(element => element.textContent?.trim());
+      return [...root.querySelectorAll('.chat-message__activity-row')].map(row => {
+        const label = row.querySelector('.chat-message__activity-label')!;
+        const check = row.querySelector('.chat-message__activity-check');
+        expect(label.classList.contains('chat-message__activity-label--active')).toBe(!check);
+        return label.textContent?.trim() + (check ? ' ' + check.textContent?.trim() : '');
+      });
     };
 
-    expect(update([unlabelled])).toEqual(['Trwa analiza AI']);
+    expect(update([unlabelled, finish(unlabelled)])).toEqual(['Trwa analiza AI']);
+    expect(update([first])).toEqual(['Trwa analiza AI 🗸', 'Pobieranie danych klienta']);
     expect(update([first, second, first, unlabelled, builtin])).toEqual([
-      'Pobieranie danych klienta', 'Pobieranie danych klienta', 'Odczyt kodu źródłowego'
+      'Trwa analiza AI 🗸', 'Pobieranie danych klienta', 'Pobieranie danych klienta', 'Odczyt kodu źródłowego'
     ]);
-    expect(update([finish(first), first, second, unlabelled, builtin, finish(builtin)])).toEqual(['Pobieranie danych klienta']);
-    const labels = root.querySelector('.chat-message__activity-label');
-    expect(update([finish(first), first, { ...second }, unlabelled, builtin, finish(builtin)])).toEqual(['Pobieranie danych klienta']);
-    expect(root.querySelector('.chat-message__activity-label')).toBe(labels);
-    expect(update([first, finish(first), second, finish(second), unlabelled])).toEqual(['Trwa analiza AI']);
-    expect(update([first], 'COMPLETED')).toEqual([]);
+    const overlapping = [first, second, first, unlabelled, builtin, finish(first), finish(first), finish(builtin)];
+    const partial = [
+      'Trwa analiza AI 🗸', 'Pobieranie danych klienta 🗸', 'Pobieranie danych klienta', 'Odczyt kodu źródłowego 🗸'
+    ];
+    expect(update(overlapping)).toEqual(partial);
+    const runningLabel = root.querySelector('.chat-message__activity-label--active');
+    expect(update(overlapping.map(event => ({ ...event })))).toEqual(partial);
+    expect(root.querySelector('.chat-message__activity-label--active')).toBe(runningLabel);
+
+    const finishedTools = [...overlapping, finish(second)];
+    const completed = [
+      'Trwa analiza AI 🗸', 'Pobieranie danych klienta 🗸', 'Pobieranie danych klienta 🗸', 'Odczyt kodu źródłowego 🗸'
+    ];
+    expect(update(finishedTools)).toEqual([...completed, 'Trwa analiza AI']);
+    expect(update([...finishedTools, turnEnd])).toEqual([...completed, 'Trwa analiza AI 🗸']);
+    expect(update([...finishedTools, turnEnd, turnStart])).toEqual([...completed, 'Trwa analiza AI 🗸', 'Trwa analiza AI']);
+
+    const quickCall = ['Trwa analiza AI 🗸', 'Pobieranie danych klienta 🗸', 'Trwa analiza AI'];
+    expect(update([first, finish(first)])).toEqual(quickCall);
+    expect(update([finish(first), first])).toEqual(quickCall);
+    expect(update([first, finish(first), builtin])).toEqual([
+      'Trwa analiza AI 🗸', 'Pobieranie danych klienta 🗸', 'Trwa analiza AI 🗸', 'Odczyt kodu źródłowego'
+    ]);
+    expect(update(finishedTools, 'COMPLETED')).toEqual([]);
     expect(root.querySelector('.chat-message__evidence summary')?.textContent).toBe('References');
-    expect(update([first], 'FAILED')).toEqual([]);
+    expect(update(finishedTools, 'FAILED')).toEqual([]);
   });
 
   it.each([false, true])('keeps one composer loader throughout a turn (compact=%s)', async (compact) => {
