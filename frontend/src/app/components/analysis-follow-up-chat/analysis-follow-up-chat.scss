@@ -50,12 +50,19 @@
   margin-inline-start: 0.35em;
 }
 
-@supports (background-clip: text) {
+@supports (background-clip: text) and (color: color-mix(in srgb, black, white)) {
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     .chat-message__activity-label--active {
-      background-image: linear-gradient(105deg, var(--text-soft) 44%,
-        var(--text-main) 50%, var(--text-soft) 56%);
-      background-size: 240% 100%;
+      background-image: linear-gradient(
+        106deg,
+        var(--color-chat-activity-text) 40%,
+        color-mix(in srgb, var(--color-chat-activity-text), var(--color-chat-activity-reflection) 45%) 45%,
+        var(--color-chat-activity-reflection) 50%,
+        color-mix(in srgb, var(--color-chat-activity-text), var(--color-chat-activity-reflection) 55%) 54%,
+        var(--color-chat-activity-text) 58%
+      );
+      background-repeat: no-repeat;
+      background-size: 340% 100%;
       background-clip: text;
       color: transparent;
       animation: chat-activity-reflection 2.2s linear infinite;
