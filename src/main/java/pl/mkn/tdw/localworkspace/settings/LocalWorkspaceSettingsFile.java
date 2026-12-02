@@ -14,15 +14,9 @@ public record LocalWorkspaceSettingsFile(
 ) {
 
     public static final String SCHEMA = "tdw.workspace-settings";
-    public static final int VERSION = 7;
+    public static final int VERSION = 1;
 
     public LocalWorkspaceSettingsFile {
-        if (schema == null || schema.isBlank()) {
-            schema = SCHEMA;
-        }
-        if (version <= 0) {
-            version = VERSION;
-        }
         if (appUi == null) {
             appUi = LocalWorkspaceAppUiSettings.empty();
         }

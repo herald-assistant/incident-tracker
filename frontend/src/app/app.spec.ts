@@ -409,7 +409,7 @@ describe('App', () => {
     );
     expect(compiled.querySelector('.app-shell__info-trigger')).toBeNull();
     expect(navLink).not.toBeNull();
-    expect(compiled.textContent).toContain('tdw-data/settings.json');
+    expect(compiled.textContent).toContain('~/.tdw/settings');
     expect(compiled.textContent).toContain('Copilot');
     expect(compiled.textContent).toContain('Jira');
     expect(compiled.textContent).toContain('Confluence');
@@ -679,7 +679,7 @@ describe('App', () => {
     expect(navLink?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('should send Confluence overrides in the workspace settings update', async () => {
+  it('should merge defined legacy settings into the form and persist them only on save', async () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
     const http = TestBed.inject(HttpTestingController);
@@ -692,34 +692,59 @@ describe('App', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const baseUrlInput = compiled.querySelector<HTMLInputElement>('#confluenceBaseUrl');
-    const tokenInput = compiled.querySelector<HTMLInputElement>('#confluenceToken');
-    const saveButton = compiled.querySelector<HTMLButtonElement>(
-      '.workspace-settings-actions button[type="submit"]'
-    );
+    const fileInput = compiled.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const confluenceUrl = compiled.querySelector<HTMLInputElement>('#confluenceBaseUrl')!;
+    const confluenceToken = compiled.querySelector<HTMLInputElement>('#confluenceToken')!;
+    const jiraUrl = compiled.querySelector<HTMLInputElement>('#jiraBaseUrl')!;
+    const currentJiraUrl = jiraUrl.value;
 
-    expect(baseUrlInput).not.toBeNull();
-    expect(tokenInput).not.toBeNull();
-    expect(saveButton).not.toBeNull();
-
-    if (baseUrlInput && tokenInput) {
-      baseUrlInput.value = '  https://confluence.new.example.com/  ';
-      baseUrlInput.dispatchEvent(new Event('input', { bubbles: true }));
-      tokenInput.value = '  confluence_new_secret  ';
-      tokenInput.dispatchEvent(new Event('input', { bubbles: true }));
+    async function selectJson(json: string): Promise<void> {
+      Object.defineProperty(fileInput, 'files', {
+        configurable: true,
+        value: [{ text: async () => json }]
+      });
+      fileInput.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      fixture.detectChanges();
     }
-    fixture.detectChanges();
 
-    saveButton?.click();
+    await selectJson(JSON.stringify({
+      schema: 'tdw.workspace-settings',
+      version: 7,
+      confluence: {
+        baseUrl: '  https://confluence.new.example.com/  ',
+        token: '  crm-confluence-token  ',
+        urlPattern: 'ignored'
+      },
+      jira: { baseUrl: '  ', token: null },
+      gitLab: { group: 123 },
+      unknownSection: { token: 'ignored' }
+    }));
+
+    expect(compiled.querySelector('[role="status"]')?.textContent).toContain('Settings imported');
+    expect(confluenceUrl.value).toBe('https://confluence.new.example.com/');
+    expect(confluenceToken.value).toBe('crm-confluence-token');
+    expect(jiraUrl.value).toBe(currentJiraUrl);
+    http.expectNone('/api/workspace/settings');
+
+    await selectJson('{invalid');
+    expect(compiled.querySelector('.workspace-settings-panel [role="alert"]')?.textContent)
+      .toContain('Could not read the file');
+    expect(confluenceUrl.value).toBe('https://confluence.new.example.com/');
+    expect(jiraUrl.value).toBe(currentJiraUrl);
+    http.expectNone('/api/workspace/settings');
+
+    compiled.querySelector<HTMLButtonElement>('.workspace-settings-actions button[type="submit"]')!.click();
 
     const updateRequest = http.expectOne(
       (request) => request.method === 'PUT' && request.url === '/api/workspace/settings'
     );
     expect(updateRequest.request.body.confluence).toEqual({
       baseUrl: 'https://confluence.new.example.com/',
-      token: 'confluence_new_secret'
+      token: 'crm-confluence-token'
     });
-    expect(updateRequest.request.body.confluence.urlPattern).toBeUndefined();
+    expect(updateRequest.request.body.jira.baseUrl).toBe(currentJiraUrl);
+    expect(updateRequest.request.body.unknownSection).toBeUndefined();
 
     updateRequest.flush(workspaceSettingsResponse());
     flushUiConfig(http, 'CRM Workspace');
@@ -1382,7 +1407,7 @@ function flushUiConfig(http: HttpTestingController, title = 'Team Delivery Works
 function workspaceSettingsResponse(): Record<string, unknown> {
   return {
     workspaceEnabled: true,
-    settingsPath: 'tdw-data/settings.json',
+    settingsPath: '~/.tdw/settings',
     values: {
       appUi: {
         title: {

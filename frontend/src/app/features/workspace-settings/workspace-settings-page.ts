@@ -19,6 +19,7 @@ import {
 import { AppUiConfigService } from '../../core/services/app-ui-config.service';
 import { SpecialThemeService } from '../../special-themes/special-theme.service';
 import { WorkspaceSettingsApiService } from '../../core/services/workspace-settings-api.service';
+import { readJsonFile } from '../../core/utils/json-file.utils';
 
 @Component({
   selector: 'app-workspace-settings-page',
@@ -34,8 +35,11 @@ export class WorkspaceSettingsPageComponent {
   readonly settings = signal<WorkspaceSettingsResponse | null>(null);
   readonly isLoading = signal(false);
   readonly isSaving = signal(false);
+  readonly isImporting = signal(false);
   readonly errorMessage = signal('');
   readonly saveMessage = signal('');
+  readonly importMessage = signal('');
+  readonly importError = signal('');
   readonly showToken = signal(false);
   readonly showConfigDriftViewerGitLabToken = signal(false);
   readonly showCopilotGithubToken = signal(false);
@@ -92,6 +96,10 @@ export class WorkspaceSettingsPageComponent {
     this.settings()?.workspaceEnabled ? 'Enabled' : 'Disabled'
   );
 
+  readonly canEdit = computed(() =>
+    !!this.settings()?.workspaceEnabled && !this.isLoading() && !this.isSaving() && !this.isImporting()
+  );
+
   constructor() {
     const specialTheme = inject(SpecialThemeService);
     inject(ActivatedRoute).queryParamMap
@@ -113,6 +121,8 @@ export class WorkspaceSettingsPageComponent {
     this.isLoading.set(true);
     this.errorMessage.set('');
     this.saveMessage.set('');
+    this.importMessage.set('');
+    this.importError.set('');
 
     this.settingsApi
       .getSettings()
@@ -128,8 +138,57 @@ export class WorkspaceSettingsPageComponent {
       });
   }
 
+  async importLegacySettings(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.canEdit()) {
+      return;
+    }
+
+    this.isImporting.set(true);
+    this.saveMessage.set('');
+    this.importMessage.set('');
+    this.importError.set('');
+    try {
+      const contents = await readJsonFile(file, 'Select a valid legacy Workspace Settings JSON file.');
+      if (!isJsonObject(contents) || ('schema' in contents && contents['schema'] !== 'tdw.workspace-settings')) {
+        this.importError.set('Select a valid legacy Workspace Settings JSON file.');
+        return;
+      }
+
+      let importedFields = 0;
+      for (const [section, group] of Object.entries(this.form.controls)) {
+        const values = contents[section];
+        if (!isJsonObject(values)) {
+          continue;
+        }
+        for (const [name, control] of Object.entries(group.controls)) {
+          const value = values[name];
+          if (typeof value === 'string' && value.trim()) {
+            control.setValue(value.trim());
+            control.markAsDirty();
+            importedFields++;
+          }
+        }
+      }
+
+      if (importedFields === 0) {
+        this.importError.set('The file has no settings to import.');
+      } else {
+        this.importMessage.set('Settings imported into the form. Review the values and select Save settings.');
+      }
+    } catch {
+      this.importError.set('Could not read the file. Select a valid legacy Workspace Settings JSON file.');
+    } finally {
+      this.isImporting.set(false);
+    }
+  }
+
   save(event: Event): void {
     event.preventDefault();
+    if (!this.canEdit()) {
+      return;
+    }
     this.isSaving.set(true);
     this.errorMessage.set('');
     this.saveMessage.set('');
@@ -144,6 +203,8 @@ export class WorkspaceSettingsPageComponent {
         next: (settings) => {
           this.applySettings(settings);
           this.uiConfig.reload();
+          this.importMessage.set('');
+          this.importError.set('');
           this.saveMessage.set('Settings saved.');
         },
         error: (error) => {
@@ -331,4 +392,8 @@ function toErrorMessage(error: unknown, fallback: string): string {
 
 function normalizeValue(value: string | null | undefined): string {
   return value?.trim() ?? '';
+}
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }

@@ -126,9 +126,9 @@ Operational Context i wymaga `runtime.configurationDirectory` systemu.
 Brak pliku jest dozwolony i pozostawia wartosci bazowe. Obecny plik nadpisuje
 tylko podane ustawienia; bledna skladnia zatrzymuje start. Zmiany wymagaja
 ponownego uruchomienia aplikacji. Argumenty CLI i zmienne srodowiskowe
-zachowuja pierwszenstwo wynikajace z zasad Spring Boot. Jawne ustawienia
-zapisane w `settings.json` nadal nadpisuja odpowiadajace im beany obslugiwane
-przez Workspace Settings.
+zachowuja pierwszenstwo wynikajace z zasad Spring Boot. Wartosci z
+`~/.tdw/settings` maja pierwszenstwo w polach obslugiwanych przez Workspace
+Settings.
 
 Plik nie jest generowany ani nadpisywany przy aktualizacji JAR-a. Mozna go
 dolaczyc do prywatnej paczki w katalogu `tdw-data`; nie jest potrzebny osobny
@@ -155,7 +155,6 @@ potrzebne:
 tdw-data/
   application.properties    # opcjonalne nadpisania konfiguracji startowej
   index.json
-  settings.json
   logs/
     tdw-server.log
     tdw-server-error.log
@@ -176,11 +175,6 @@ historii czyta ten plik bez ladowania wszystkich pelnych runow.
 dopiero po otwarciu konkretnej analizy, eksporcie albo kontynuacji follow-up
 chat.
 
-`settings.json` przechowuje ustawienia zapisane przez Workspace Settings, w tym
-fine-grained PAT Copilota. Plik jest lokalny i moze zawierac jawne sekrety;
-nie udostepniaj go ani nie dodawaj do repozytorium. Starszy `tokens.json` moze
-pozostac w istniejacym workspace, ale nie jest zrodlem PAT dla Copilota.
-
 `logs/` przechowuje standardowe wyjscie i bledy ostatniego uruchomienia przez
 interaktywny launcher. Kolejny start albo restart zastepuje te pliki nowymi
 logami.
@@ -193,6 +187,22 @@ bundled seeda. Od tej chwili UI, tools i feature'y korzystaja wylacznie z tej
 lokalnej, niewersjonowanej kopii. Aktualizacja JAR-a jej nie nadpisuje.
 Aplikacja nie tworzy historii ani rollbacku Operational Context; backup polega
 na skopiowaniu tego katalogu albo calego `tdw-data`.
+
+## Zaszyfrowane ustawienia TDW
+
+Pierwszy zapis z ekranu `Platform / Workspace Settings` tworzy
+`C:\Users\<username>\.tdw\settings` w katalogu domowym konta, na którym
+działa Java. Wszystkie workspace’y tego konta korzystają z jednego pliku.
+Windows DPAPI szyfruje ustawienia, w tym fine-grained PAT Copilota i tokeny
+integracji. Odczyt wymaga tego samego konta Windows i zwykle tego samego
+komputera. Zapis ustawień na tym ekranie jest dostępny na Windowsie.
+
+1. Wybierz **Import settings.json** na ekranie **Workspace Settings**.
+2. Wskaż stary plik `tdw-data/settings.json`. Przeglądarka uzupełni tylko
+   obsługiwane pola z niepustymi wartościami. Pozostałe wartości formularza
+   zostają zachowane.
+3. Sprawdź formularz i wybierz **Save settings**. Po potwierdzeniu zapisu
+   możesz usunąć jawny plik użyty do importu.
 
 ## Dostep do GitHub Copilot
 
@@ -212,7 +222,7 @@ historie analiz, otworzyc zakonczony run i kontynuowac follow-up chat, dopoki
 aplikacja ma dostep do tego samego katalogu danych.
 
 Export JSON jest read-only pakietem do podgladu albo dzielenia sie wynikiem.
-Export nie zawiera `settings.json`, starszego `tokens.json`, lokalnego
+Export nie zawiera `~/.tdw/settings`, starszego `tokens.json`, lokalnego
 `copilotSessionId`, hidden context, stanu Copilota ani sciezek lokalnych.
 Import exportu laduje wynik do UI bez zapisywania go jako kontynuowalnego runu.
 
@@ -246,16 +256,18 @@ Usuniecie `tdw-data` usuwa:
 - liste historii analiz,
 - pelne lokalne `run.json`,
 - mozliwosc kontynuacji follow-up chat dla tych runow,
-- PAT i inne sekrety zapisane w `settings.json` oraz ewentualny starszy
-  `tokens.json`,
+- ewentualne stare pliki `settings.json` i `tokens.json`,
 - lokalny stan sesji Copilota.
 
 Po usunieciu katalogu aplikacja moze wystartowac od nowa, ale poprzednie lokalne
 runy nie beda widoczne ani kontynuowalne.
 
+Aby usunąć ustawienia wspólne dla konta Windows, usuń `~/.tdw/settings` przy
+zatrzymanej aplikacji.
+
 ## Bezpieczenstwo
 
 `tdw-data` moze zawierac wrazliwe informacje operacyjne, fragmenty promptow,
-wyniki analiz, evidence oraz fine-grained PAT Copilota i inne lokalne sekrety.
+wyniki analiz, evidence i sekrety z ręcznie utrzymywanych plików konfiguracji.
 Tego katalogu nie nalezy
 commitowac, wysylac jako exportu ani kopiowac poza zaufane miejsce.

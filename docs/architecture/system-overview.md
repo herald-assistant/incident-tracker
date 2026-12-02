@@ -346,7 +346,7 @@ Na dzisiaj projekt ma:
   glossary, handoff rules, validation findings i open questions,
 - ekran `GET /workspace-settings` w sekcji `Platform` do podgladu efektywnych
   wartosci z `application.properties` i zapisu lokalnych override'ow do
-  `${tdw.workspace.directory}/settings.json` dla brandu UI oraz podstawowych
+  szyfrowanego `~/.tdw/settings` dla brandu UI oraz podstawowych
   parametrow Copilota, Jiry, Confluence, GitLaba, Elasticsearch i Dynatrace;
   dla Jiry i Confluence zakres obejmuje tylko `base-url` oraz `token`,
 - ekran `GET /ai-skills` i deep link `GET /ai-skills/{skillName}` w sekcji
@@ -374,7 +374,7 @@ Na dzisiaj projekt ma:
   wymagany wspolny `defaultBranch` z `platform.source-code.default-branch`,
 - shared/operator API `GET /api/workspace/settings` i
   `PUT /api/workspace/settings`, ktore laczy `application.properties` z
-  lokalnym `settings.json`; jawny override z workspace'u ma pierwszenstwo,
+  wspólnym dla konta Windows magazynem `~/.tdw/settings`. Wartość z magazynu ma pierwszeństwo.
 - shared/operator API `GET /api/ai/skills` i
   `GET /api/ai/skills/{skillName}` dla metadanych oraz tresci efektywnego
   katalogu runtime; lookup uzywa dokladnej zwalidowanej nazwy i nie rozwiazuje
@@ -573,7 +573,9 @@ walidacje. Elasticsearch nadal ma osobny lokalny wyjatek.
   Angularowy ekran `Platform / Workspace Settings` do lokalnej customizacji
   workspace'u. Ekran pokazuje efektywne wartosci z `application.properties`
   oraz zrodlo kazdego pola; zapis trafia do
-  `${tdw.workspace.directory}/settings.json`. Aktualny zakres obejmuje
+  `~/.tdw/settings`. Ręczny import starszego `settings.json` uzupełnia
+  obsługiwane pola formularza. Operator zatwierdza zapis osobną akcją.
+  Aktualny zakres obejmuje
   `app.ui.title`, fine-grained PAT Copilota, podstawowe connection
   settings Jiry (`analysis.jira.base-url`, `analysis.jira.token`), Confluence
   (`analysis.confluence.base-url`, `analysis.confluence.token`), głównego
@@ -684,7 +686,7 @@ walidacje. Elasticsearch nadal ma osobny lokalny wyjatek.
   Shared/operator API odczytu efektywnych ustawien workspace'u, wartosci bazowej
   z `application.properties`, lokalnego override'u i zrodla pola.
 - `PUT /api/workspace/settings`
-  Shared/operator API zapisu lokalnych override'ow do `settings.json`. Pusta
+  Shared/operator API zapisu override’ów do szyfrowanego `~/.tdw/settings`. Pusta
   wartosc albo wartosc identyczna z `application.properties` usuwa override.
   Endpoint nie wystawia flag SSL ani technicznych ustawien Confluence
   `analysis.confluence.url-pattern` i
@@ -785,7 +787,7 @@ Szczegolowy diagram runtime/data-flow i compile-time importow jest w
 - `pl.mkn.tdw.api.workspacesettings`
   Shared/operator API lokalnych ustawien workspace'u. Pakiet laczy
   `application.properties` z `localworkspace.settings`, pokazuje zrodlo
-  wartosci dla UI, zapisuje fine-grained PAT Copilota w `settings.json` i
+  wartosci dla UI, zapisuje fine-grained PAT Copilota w `~/.tdw/settings` i
   aplikuje pozostale efektywne override'y do runtime properties uzywanych
   przez brand UI oraz integracje GitLaba, Elasticsearch i Dynatrace.
 - `pl.mkn.tdw.api.githubauth`
@@ -997,7 +999,7 @@ nawigacja wokol nazwy repo albo jednego feature'a. Widoczny tytul workspace'u
 pochodzi z `GET /api/ui/config`: jezeli `app.ui.title` nie jest ustawione, UI
 pokazuje tylko `Team Delivery Workspace`; jezeli jest ustawione, property jest
 glownym tytulem, a `Team Delivery Workspace` podtytulem.
-Workspace Settings moze nadpisac `app.ui.title` lokalnie w `settings.json`; po
+Workspace Settings moze nadpisac `app.ui.title` lokalnie w `~/.tdw/settings`. Po
 zapisie `GET /api/ui/config` zwraca juz efektywna wartosc z workspace'u.
 Ten sam endpoint przekazuje wymagany platformowy `defaultBranch` dla ekranow
 pracujacych ze zrodlem kodu. Jego source of truth pozostaje

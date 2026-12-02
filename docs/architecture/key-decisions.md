@@ -134,7 +134,7 @@ Decyzje:
   czytaja go przez wspolna konfiguracje; feature'y nie utrzymuja lokalnego
   property, endpointu ani stalej fallbackowej.
 - `app.ui.title` moze byc lokalnie nadpisane w Workspace Settings; override z
-  `${tdw.workspace.directory}/settings.json` ma pierwszenstwo przed
+  `~/.tdw/settings` ma pierwszenstwo przed
   `application.properties`.
 - Gdy `app.ui.title` nie ma tekstu, frontend pokazuje tylko
   `Team Delivery Workspace`.
@@ -1070,8 +1070,8 @@ properties podczas bootstrapu Spring Boot; brak pliku jest dozwolony, a
 niepoprawna zawartosc zatrzymuje start. Wybór workspace'u pochodzi z argumentu
 startowego albo `TDW_WORKSPACE_DIRECTORY`, domyslnie `tdw-data`. Launcher
 przekazuje absolutna sciezke, wiec odczyt nie zalezy od katalogu, z ktorego
-wywolano skrypt. Zmiana pliku wymaga restartu. Istniejace jawne nadpisania
-Workspace Settings w `settings.json` zachowuja swoja role.
+wywolano skrypt. Zmiana pliku wymaga restartu. Nadpisania pól Workspace
+Settings pochodzą z `~/.tdw/settings`.
 Import nie wylacza standardowych lokalizacji konfiguracji Spring Boot;
 lokalne nadpisania TDW utrzymujemy w wybranym workspace.
 
@@ -1085,13 +1085,13 @@ Decyzje MVP:
 - run moze byc zapisany juz po utworzeniu joba (`QUEUED`) i potem nadpisywany
   kolejnymi snapshotami progressu; jest to stan operator UI/history, a nie
   kolejka workerow ani gwarancja wznowienia po restarcie backendu,
-- `settings.json` lezy obok `index.json` i przechowuje lokalne override'y
-  workspace'u, w tym fine-grained PAT Copilota; PAT jest odczytywany przez
-  runtime z aktualnych ustawien workspace'u i nie jest czescia exportu,
-- starszy `tokens.json` moze pozostac obok `index.json`, ale nie jest juz
-  zrodlem PAT dla Copilota ani czescia exportu; pozostale pola ustawien maja
-  pierwszenstwo przed `application.properties`, a puste albo identyczne z
-  bazowa konfiguracja pole usuwa override,
+- `~/.tdw/settings` zawiera ustawienia V1 szyfrowane przez Windows DPAPI dla
+  konta, na którym działa aplikacja. Plik jest wspólny dla workspace’ów tego
+  konta. Runtime odczytuje z niego aktualny fine-grained PAT Copilota.
+- Wartości z magazynu mają pierwszeństwo przed konfiguracją Springa.
+  Puste pole lub wartość identyczna z konfiguracją bazową usuwa nadpisanie.
+  Import starszego `settings.json` uzupełnia niepuste wartości znanych pól
+  w formularzu. Zapis wymaga osobnego zatwierdzenia przez operatora.
 - stan Copilota jest pod `${tdw.workspace.directory}/copilot`, zeby
   `resumeSession` moglo korzystac z tego samego lokalnego workspace'u,
 - historia lokalnych runow jest shared/operator API pod `/api/analysis/runs`, a

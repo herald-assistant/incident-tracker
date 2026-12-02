@@ -19,7 +19,6 @@ import pl.mkn.tdw.api.workspacesettings.WorkspaceCopilotPatSource;
 import pl.mkn.tdw.localworkspace.LocalWorkspaceProperties;
 import pl.mkn.tdw.localworkspace.settings.FileSystemLocalWorkspaceSettingsStore;
 import pl.mkn.tdw.localworkspace.storage.LocalWorkspaceJsonFileStore;
-import pl.mkn.tdw.localworkspace.storage.LocalWorkspacePaths;
 import pl.mkn.tdw.aiplatform.copilot.runtime.auth.CopilotRunAuth;
 import pl.mkn.tdw.aiplatform.copilot.runtime.options.CopilotModelOptionsProvider;
 import pl.mkn.tdw.features.systemassistant.chat.SystemAssistantConversationService;
@@ -54,10 +53,9 @@ class SystemAssistantCopilotLiveTest {
     @TestBean(methodName = "operatorToken") CopilotPatSource patSource;
     static CopilotPatSource operatorToken() {
         var workspace = new LocalWorkspaceProperties();
-        workspace.setDirectory(System.getProperty("tdw.workspace.directory",
-                System.getenv().getOrDefault("TDW_WORKSPACE_DIRECTORY", workspace.getDirectory())));
-        return new WorkspaceCopilotPatSource(new FileSystemLocalWorkspaceSettingsStore(workspace, new LocalWorkspacePaths(workspace),
-                new LocalWorkspaceJsonFileStore(new ObjectMapper().findAndRegisterModules())));
+        var mapper = new ObjectMapper().findAndRegisterModules();
+        return new WorkspaceCopilotPatSource(new FileSystemLocalWorkspaceSettingsStore(
+                workspace, new LocalWorkspaceJsonFileStore(mapper), mapper, System.getProperty("user.home")));
     }
     @Autowired SystemAssistantConversationService chats;
     @Autowired SystemAssistantConfigurationService configurations;

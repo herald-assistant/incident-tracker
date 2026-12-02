@@ -2,6 +2,7 @@ package pl.mkn.tdw.api.workspacesettings;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import pl.mkn.tdw.api.uiconfig.UiConfigProperties;
@@ -23,6 +24,7 @@ import pl.mkn.tdw.localworkspace.settings.LocalWorkspaceJiraSettings;
 import pl.mkn.tdw.localworkspace.settings.LocalWorkspaceConfigDriftViewerGitLabSettings;
 import pl.mkn.tdw.localworkspace.settings.LocalWorkspaceSettingsFile;
 import pl.mkn.tdw.localworkspace.settings.LocalWorkspaceSettingsStore;
+import pl.mkn.tdw.localworkspace.settings.WorkspaceSettingsStorageException;
 
 import java.util.Objects;
 
@@ -50,6 +52,7 @@ import static pl.mkn.tdw.api.workspacesettings.WorkspaceSettingsDtos.WorkspaceSe
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class WorkspaceSettingsService {
 
     private static final String CONFIG_DRIFT_VIEWER_CONNECTION_ID = "runtime-config";
@@ -68,7 +71,11 @@ public class WorkspaceSettingsService {
     @PostConstruct
     void initialize() {
         applicationValues = snapshotApplicationValues();
-        applySettings(settingsStore.read());
+        try {
+            applySettings(settingsStore.read());
+        } catch (WorkspaceSettingsStorageException exception) {
+            log.warn("TDW settings unavailable at startup: {}", exception.getMessage());
+        }
     }
 
     public synchronized WorkspaceSettingsResponse currentSettings() {

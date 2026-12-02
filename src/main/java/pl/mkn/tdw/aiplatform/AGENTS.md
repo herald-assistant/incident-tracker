@@ -164,9 +164,9 @@ globalnie do konsumentow bez konfiguracji overflow.
 - `PackageDependencyGuardTest` pilnuje, zeby `aiplatform.*` nie importowalo
   warstw aplikacyjnych ani feature'ow.
 - Rzeczywisty test pary SDK/CLI uruchamia sie jawnie przez
-  `COPILOT_SDK_LIVE_TEST=true` oraz opcjonalne `COPILOT_CLI_PATH`,
-  `TDW_WORKSPACE_DIRECTORY` (domyslnie `tdw-data`, z PAT w `settings.json`)
-  i `COPILOT_TEST_MODEL`; pokrywa sekwencje
+  `COPILOT_SDK_LIVE_TEST=true` oraz opcjonalne `COPILOT_CLI_PATH`
+  i `COPILOT_TEST_MODEL`. PAT pochodzi z szyfrowanego `~/.tdw/settings`.
+  Test pokrywa sekwencje
   `create + send -> abort -> resume(long_context) -> options.update ->
   model.getCurrent -> continuation` oraz potwierdza wzrost `tokenLimit`.
 - Sam katalog modeli mozna sprawdzic bez tworzenia sesji i wysylania promptu:

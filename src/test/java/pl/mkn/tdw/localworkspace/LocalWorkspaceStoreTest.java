@@ -4,7 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.sun.jna.platform.win32.Crypt32Util;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import pl.mkn.tdw.localworkspace.analysisruns.FileSystemLocalAnalysisRunStore;
 import pl.mkn.tdw.localworkspace.analysisruns.LocalAnalysisRunContinuation;
@@ -20,6 +23,7 @@ import pl.mkn.tdw.localworkspace.settings.LocalWorkspaceGitLabSettings;
 import pl.mkn.tdw.localworkspace.settings.LocalWorkspaceJiraSettings;
 import pl.mkn.tdw.localworkspace.settings.LocalWorkspaceConfigDriftViewerGitLabSettings;
 import pl.mkn.tdw.localworkspace.settings.LocalWorkspaceSettingsFile;
+import pl.mkn.tdw.localworkspace.settings.WorkspaceSettingsStorageException;
 import pl.mkn.tdw.localworkspace.storage.LocalWorkspaceJsonFileStore;
 import pl.mkn.tdw.localworkspace.storage.LocalWorkspacePaths;
 import pl.mkn.tdw.localworkspace.tokens.FileSystemLocalAccessTokenStore;
@@ -36,7 +40,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LocalWorkspaceStoreTest {
@@ -188,106 +192,69 @@ class LocalWorkspaceStoreTest {
     }
 
     @Test
-    void shouldStoreWorkspaceSettingsInSettingsJson() throws Exception {
+    @EnabledOnOs(OS.WINDOWS)
+    void shouldEncryptSettingsAndShareThemAcrossWorkspaces() throws Exception {
         var fixture = fixture(true);
-
-        fixture.settingsStore.save(new LocalWorkspaceSettingsFile(
+        var saved = new LocalWorkspaceSettingsFile(
                 LocalWorkspaceSettingsFile.SCHEMA,
                 LocalWorkspaceSettingsFile.VERSION,
                 new LocalWorkspaceAppUiSettings("CRM workspace"),
-                new LocalWorkspaceCopilotSettings("ghu_copilot_secret"),
-                new LocalWorkspaceJiraSettings(
-                        "https://jira.example.com",
-                        "jira_secret"
-                ),
-                new LocalWorkspaceConfluenceSettings(
-                        "https://confluence.example.com",
-                        "confluence_secret"
-                ),
-                new LocalWorkspaceGitLabSettings(
-                        "https://gitlab.example.com",
-                        "platform/backend",
-                        "glpat_secret"
-                ),
+                new LocalWorkspaceCopilotSettings("github_pat_crm_sample"),
+                new LocalWorkspaceJiraSettings("https://jira.example.com", "crm-jira-token"),
+                new LocalWorkspaceConfluenceSettings("https://confluence.example.com", "crm-confluence-token"),
+                new LocalWorkspaceGitLabSettings("https://gitlab.example.com", "CRM/backend", "crm-gitlab-token"),
                 new LocalWorkspaceConfigDriftViewerGitLabSettings(
-                        "https://runtime-config.example.com",
-                        "glpat_runtime_config_secret"
-                ),
+                        "https://runtime-config.example.com", "crm-runtime-config-token"),
                 new LocalWorkspaceElasticsearchSettings(
-                        "https://elastic.example.com",
-                        "default",
-                        "logs-*",
-                        "Bearer elastic-secret"
-                ),
-                new LocalWorkspaceDynatraceSettings(
-                        "https://dynatrace.example.com",
-                        "dt0c01_secret"
-                )
-        ));
+                        "https://elastic.example.com", "default", "logs-*", "Bearer crm-elastic-token"),
+                new LocalWorkspaceDynatraceSettings("https://dynatrace.example.com", "crm-dynatrace-token")
+        );
 
-        assertTrue(Files.exists(fixture.paths.settingsFile()));
-        assertFalse(Files.exists(fixture.paths.indexFile()));
+        fixture.settingsStore.save(saved);
 
-        var settingsJson = Files.readString(fixture.paths.settingsFile(), StandardCharsets.UTF_8);
-        assertTrue(settingsJson.contains("\"schema\" : \"tdw.workspace-settings\""));
-        assertTrue(settingsJson.contains("\"version\" : 7"));
-        assertTrue(settingsJson.contains("\"title\" : \"CRM workspace\""));
-        assertTrue(settingsJson.contains("\"copilot\""));
-        assertTrue(settingsJson.contains("\"localGithubToken\" : \"ghu_copilot_secret\""));
-        assertTrue(settingsJson.contains("\"confluence\""));
-        assertTrue(settingsJson.contains("\"token\" : \"confluence_secret\""));
-        assertTrue(settingsJson.contains("\"token\" : \"glpat_secret\""));
-        assertTrue(settingsJson.contains("\"configDriftViewerGitLab\""));
-        assertTrue(settingsJson.contains("\"token\" : \"glpat_runtime_config_secret\""));
-        assertTrue(settingsJson.contains("\"elasticsearch\""));
-        assertTrue(settingsJson.contains("\"indexPattern\" : \"logs-*\""));
-        assertTrue(settingsJson.contains("\"authorizationHeader\" : \"Bearer elastic-secret\""));
-        assertTrue(settingsJson.contains("\"dynatrace\""));
-        assertTrue(settingsJson.contains("\"apiToken\" : \"dt0c01_secret\""));
+        var path = fixture.settingsStore.settingsPath();
+        assertEquals(tempDir.resolve("home").resolve(".tdw").resolve("settings"), path);
+        assertFalse(Files.exists(fixture.paths.root().resolve("settings.json")));
 
-        var settings = fixture.settingsStore.read();
-        assertEquals("CRM workspace", settings.appUi().title());
-        assertEquals("ghu_copilot_secret", settings.copilot().localGithubToken());
-        assertEquals("https://confluence.example.com", settings.confluence().baseUrl());
-        assertEquals("confluence_secret", settings.confluence().token());
-        assertEquals("https://gitlab.example.com", settings.gitLab().baseUrl());
-        assertEquals("platform/backend", settings.gitLab().group());
-        assertEquals("glpat_secret", settings.gitLab().token());
-        assertEquals("https://runtime-config.example.com", settings.configDriftViewerGitLab().baseUrl());
-        assertEquals("glpat_runtime_config_secret", settings.configDriftViewerGitLab().token());
-        assertEquals("https://elastic.example.com", settings.elasticsearch().baseUrl());
-        assertEquals("default", settings.elasticsearch().kibanaSpaceId());
-        assertEquals("logs-*", settings.elasticsearch().indexPattern());
-        assertEquals("Bearer elastic-secret", settings.elasticsearch().authorizationHeader());
-        assertEquals("https://dynatrace.example.com", settings.dynatrace().baseUrl());
-        assertEquals("dt0c01_secret", settings.dynatrace().apiToken());
+        var ciphertext = Files.readAllBytes(path);
+        var serialized = new String(ciphertext, StandardCharsets.ISO_8859_1);
+        assertFalse(serialized.contains("github_pat_crm_sample"));
+        assertFalse(serialized.contains("tdw.workspace-settings"));
+        var json = objectMapper.readTree(Crypt32Util.cryptUnprotectData(ciphertext));
+        assertEquals(1, json.path("version").asInt());
+
+        var otherWorkspace = new LocalWorkspaceProperties();
+        otherWorkspace.setDirectory(tempDir.resolve("crm-other").toString());
+        var restartedStore = settingsStore(otherWorkspace, new LocalWorkspaceJsonFileStore(objectMapper));
+        assertEquals(path, restartedStore.settingsPath());
+        assertEquals(saved, restartedStore.read());
     }
 
     @Test
-    void shouldReadVersionSixWorkspaceSettingsWithoutConfluenceSection() throws Exception {
+    @EnabledOnOs(OS.WINDOWS)
+    void shouldIgnoreLegacySettingsInTheWorkspaceAndRejectAnUnsupportedEncryptedVersion() throws Exception {
         var fixture = fixture(true);
-        Files.createDirectories(fixture.paths.settingsFile().getParent());
-        Files.writeString(fixture.paths.settingsFile(), """
+        var legacyPath = fixture.paths.root().resolve("settings.json");
+        Files.createDirectories(legacyPath.getParent());
+        var legacy = """
                 {
                   "schema": "tdw.workspace-settings",
                   "version": 6,
-                  "appUi": {
-                    "title": "Legacy workspace"
-                  },
-                  "jira": {
-                    "baseUrl": "https://jira.legacy.example.invalid",
-                    "token": "jira-legacy-token"
-                  }
+                  "appUi": { "title": "CRM legacy workspace" }
                 }
-                """, StandardCharsets.UTF_8);
+                """;
+        Files.writeString(legacyPath, legacy);
+        assertEquals(LocalWorkspaceSettingsFile.empty(), fixture.settingsStore.read());
+        var path = fixture.settingsStore.settingsPath();
+        assertFalse(Files.exists(path));
 
-        var settings = fixture.settingsStore.read();
-
-        assertEquals(6, settings.version());
-        assertEquals("Legacy workspace", settings.appUi().title());
-        assertEquals("https://jira.legacy.example.invalid", settings.jira().baseUrl());
-        assertNull(settings.confluence().baseUrl());
-        assertNull(settings.confluence().token());
+        Files.createDirectories(path.getParent());
+        Files.write(path, Crypt32Util.cryptProtectData(legacy.getBytes(StandardCharsets.UTF_8)));
+        assertThrows(WorkspaceSettingsStorageException.class, fixture.settingsStore::read);
+        assertThrows(WorkspaceSettingsStorageException.class,
+                () -> fixture.settingsStore.save(LocalWorkspaceSettingsFile.empty()));
+        assertEquals(legacy, new String(
+                Crypt32Util.cryptUnprotectData(Files.readAllBytes(path)), StandardCharsets.UTF_8));
     }
 
     @Test
@@ -350,8 +317,15 @@ class LocalWorkspaceStoreTest {
                 paths,
                 new FileSystemLocalAnalysisRunStore(properties, paths, jsonFileStore),
                 new FileSystemLocalAccessTokenStore(properties, paths, jsonFileStore),
-                new FileSystemLocalWorkspaceSettingsStore(properties, paths, jsonFileStore)
+                settingsStore(properties, jsonFileStore)
         );
+    }
+
+    private FileSystemLocalWorkspaceSettingsStore settingsStore(
+            LocalWorkspaceProperties properties, LocalWorkspaceJsonFileStore jsonFileStore
+    ) {
+        return new FileSystemLocalWorkspaceSettingsStore(
+                properties, jsonFileStore, objectMapper, tempDir.resolve("home").toString());
     }
 
     private LocalAnalysisRunIndexEntry indexEntry(String analysisId, String feature, String name) {

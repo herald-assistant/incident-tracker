@@ -15,6 +15,9 @@ import org.springframework.util.StringUtils;
 import pl.mkn.tdw.aiplatform.copilot.runtime.context.CopilotContextTierActivator;
 import pl.mkn.tdw.aiplatform.copilot.runtime.auth.CopilotRunAuth;
 import pl.mkn.tdw.aiplatform.copilot.runtime.auth.WorkspaceCopilotAccessTokenResolver;
+import pl.mkn.tdw.localworkspace.LocalWorkspaceProperties;
+import pl.mkn.tdw.localworkspace.settings.FileSystemLocalWorkspaceSettingsStore;
+import pl.mkn.tdw.localworkspace.storage.LocalWorkspaceJsonFileStore;
 
 import java.nio.file.Path;
 import java.util.UUID;
@@ -52,20 +55,17 @@ class CopilotSdkContextTierLiveTest {
                 System.getenv().getOrDefault("COPILOT_CLI_PATH", "copilot"),
                 System.getProperty("user.dir")
         );
+        var mapper = new ObjectMapper();
+        var settingsStore = new FileSystemLocalWorkspaceSettingsStore(new LocalWorkspaceProperties(),
+                new LocalWorkspaceJsonFileStore(mapper), mapper, System.getProperty("user.home"));
         return new CopilotClientOptions()
                 .setCliPath(cliPath)
                 .setCwd(System.getProperty("user.dir"))
                 .setCopilotHome(copilotHome.toString())
                 .setUseLoggedInUser(false)
-                .setGitHubToken(new WorkspaceCopilotAccessTokenResolver(() -> {
-                    try {
-                        var workspaceDirectory = System.getenv().getOrDefault("TDW_WORKSPACE_DIRECTORY", "tdw-data");
-                        var settings = new ObjectMapper().readTree(Path.of(workspaceDirectory, "settings.json").toFile());
-                        return settings.path("copilot").path("localGithubToken").asText("");
-                    } catch (Exception exception) {
-                        throw new IllegalStateException("Cannot read Copilot PAT from Workspace Settings", exception);
-                    }
-                }).resolve(CopilotRunAuth.localToken()).value());
+                .setGitHubToken(new WorkspaceCopilotAccessTokenResolver(
+                        () -> settingsStore.read().copilot().localGithubToken())
+                        .resolve(CopilotRunAuth.localToken()).value());
     }
 
     @Test

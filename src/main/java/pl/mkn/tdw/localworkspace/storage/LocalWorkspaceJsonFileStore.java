@@ -42,14 +42,23 @@ public class LocalWorkspaceJsonFileStore {
     }
 
     public void writeAtomic(Path path, Object value) {
+        writeAtomic(path, temporary -> objectMapper.writerWithDefaultPrettyPrinter()
+                .writeValue(temporary.toFile(), value));
+    }
+
+    public void writeBytesAtomic(Path path, byte[] bytes) {
+        writeAtomic(path, temporary -> Files.write(temporary, bytes));
+    }
+
+    private void writeAtomic(Path path, TemporaryFileWriter writer) {
         Path temporaryPath = null;
         try {
             Files.createDirectories(path.getParent());
             temporaryPath = path.resolveSibling(path.getFileName() + ".tmp-" + UUID.randomUUID());
-            objectMapper.writerWithDefaultPrettyPrinter().writeValue(temporaryPath.toFile(), value);
+            writer.write(temporaryPath);
             moveWithRetry(temporaryPath, path);
         } catch (IOException exception) {
-            throw new LocalWorkspaceStorageException("Failed to write local workspace JSON file: " + path, exception);
+            throw new LocalWorkspaceStorageException("Failed to write local workspace file: " + path, exception);
         } finally {
             deleteTemporary(temporaryPath);
         }
@@ -109,5 +118,10 @@ public class LocalWorkspaceJsonFileStore {
             return exception.getClass().getSimpleName() + ": " + jsonProcessingException.getOriginalMessage();
         }
         return exception.getClass().getSimpleName() + ": " + exception.getMessage();
+    }
+
+    @FunctionalInterface
+    private interface TemporaryFileWriter {
+        void write(Path path) throws IOException;
     }
 }

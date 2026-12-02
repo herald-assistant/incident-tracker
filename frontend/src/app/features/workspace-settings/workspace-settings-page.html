@@ -4,15 +4,15 @@
       <div class="workspace-settings-status__item">
         <span class="material-symbols-outlined" aria-hidden="true">folder_open</span>
         <div>
-          <span>settings.json</span>
-          <strong>{{ settings()?.settingsPath || 'tdw-data/settings.json' }}</strong>
+          <span>Encrypted settings</span>
+          <strong>{{ settings()?.settingsPath || '~/.tdw/settings' }}</strong>
         </div>
       </div>
 
       <div class="workspace-settings-status__item">
         <span class="material-symbols-outlined" aria-hidden="true">toggle_on</span>
         <div>
-          <span>Local workspace</span>
+          <span>Settings storage</span>
           <strong>{{ workspaceStatusLabel() }}</strong>
         </div>
       </div>
@@ -32,7 +32,7 @@
         matTooltip="Refresh"
         matTooltipPosition="above"
         [matTooltipShowDelay]="120"
-        [disabled]="isLoading() || isSaving()"
+        [disabled]="isLoading() || isSaving() || isImporting()"
         (click)="loadSettings()"
       >
         <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
@@ -46,7 +46,20 @@
             <p class="section-eyebrow">Platform</p>
             <h2 id="workspaceSettingsTitle">Workspace identity</h2>
           </div>
+          <input #legacySettingsFile type="file" accept=".json,application/json" hidden
+            (change)="importLegacySettings(legacySettingsFile)" />
+          <button class="secondary-button" type="button" [disabled]="!canEdit()"
+            (click)="legacySettingsFile.click()">
+            {{ isImporting() ? 'Reading settings...' : 'Import settings.json' }}
+          </button>
         </div>
+
+        @if (importError()) {
+          <p class="form-error" role="alert">{{ importError() }}</p>
+        }
+        @if (importMessage()) {
+          <p class="workspace-settings-success" role="status">{{ importMessage() }}</p>
+        }
 
         @if (settings(); as currentSettings) {
           <label class="workspace-settings-field" for="workspaceTitle">
@@ -1028,7 +1041,7 @@
       }
 
       <div class="workspace-settings-actions">
-        <button class="primary-button" type="submit" [disabled]="!settings() || isSaving()">
+        <button class="primary-button" type="submit" [disabled]="!canEdit()">
           <span class="material-symbols-outlined" aria-hidden="true">
             {{ isSaving() ? 'hourglass_top' : 'save' }}
           </span>

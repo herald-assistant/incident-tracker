@@ -401,7 +401,7 @@ class WorkspaceSettingsServiceTest {
 
         @Override
         public Path settingsPath() {
-            return Path.of("tdw-data/settings.json");
+            return Path.of(".tdw/settings");
         }
     }
 }

@@ -42,7 +42,7 @@ class WorkspaceSettingsControllerTest {
 
         mockMvc.perform(get("/api/workspace/settings"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.settingsPath").value("tdw-data/settings.json"))
+                .andExpect(jsonPath("$.settingsPath").value(".tdw/settings"))
                 .andExpect(jsonPath("$.values.appUi.title.value").value("CRM workspace"))
                 .andExpect(jsonPath("$.values.copilot.localGithubToken.value").value("github_pat_crm_secret"))
                 .andExpect(jsonPath("$.values.jira.baseUrl.value").value("https://jira.example.com"))
@@ -123,7 +123,7 @@ class WorkspaceSettingsControllerTest {
     private WorkspaceSettingsResponse response() {
         return new WorkspaceSettingsResponse(
                 true,
-                "tdw-data/settings.json",
+                ".tdw/settings",
                 new WorkspaceSettingsValuesResponse(
                         new WorkspaceSettingsAppUiResponse(new WorkspaceSettingsFieldResponse(
                                 "app.ui.title",
