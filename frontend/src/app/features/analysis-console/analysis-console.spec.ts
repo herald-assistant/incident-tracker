@@ -706,7 +706,7 @@ describe('AnalysisConsoleComponent auth flow', () => {
     const loader = fixture.nativeElement.querySelector('.analysis-chat__form > .analysis-chat__agent-loader') as HTMLElement | null;
 
     expect(copyButtons).toHaveLength(1);
-    expect(pendingAssistant?.textContent).toContain('AI analizuje polecenie');
+    expect(pendingAssistant?.textContent).toContain('Trwa analiza AI');
     expect(pendingAssistant?.querySelector('.chat-message__actions')).toBeNull();
     expect(loader).not.toBeNull();
     expect(loader?.getAttribute('aria-label')).toBe('AI przygotowuje odpowiedź');

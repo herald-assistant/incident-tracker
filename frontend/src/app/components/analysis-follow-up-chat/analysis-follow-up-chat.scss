@@ -31,6 +31,36 @@
 .chat-message--user .chat-attachments { justify-content: flex-end; }
 .chat-attachment-status { margin: 0; color: var(--text-muted); font-size: 12px; }
 
+.chat-message__activity {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.chat-message__activity-label {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@supports (background-clip: text) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .chat-message__activity-label {
+      background-image: linear-gradient(105deg, var(--text-muted) 38%,
+        var(--text-main) 50%, var(--text-muted) 62%);
+      background-size: 240% 100%;
+      background-clip: text;
+      color: transparent;
+      animation: chat-activity-reflection 2.8s linear infinite;
+    }
+  }
+}
+
+@keyframes chat-activity-reflection {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
 .analysis-chat__agent-loader {
   position: absolute;
   bottom: calc(100% + 8px);

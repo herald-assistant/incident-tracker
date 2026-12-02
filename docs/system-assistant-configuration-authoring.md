@@ -188,6 +188,12 @@ Wymagany header pozostaje blokadą importu. Auth jest wybierane osobno.
 PATCH zachowuje zadeklarowany schema i required; nie dopisuj pól całego DTO.
 Media types JSON Patch i Merge Patch nie są obecnie obsługiwane.
 
+Dodaj opcjonalne `x-tdw-activity-label` obok `operationId`, jeśli operator
+powinien widzieć biznesową nazwę trwającej operacji. Użyj krótkiego tekstu
+w jednym wierszu, np. „Pobieranie danych klienta” lub „Kalkulacja parametrów”.
+To stały tekst prezentacji, również podczas wywołania z panelu Browser Tools.
+Pominięcie pola lub pusta wartość oznacza brak etykiety dla danej operacji.
+
 Do 1000000 znaków na kontrakt, 250000 na projekcję argumentów narzędzia,
 1000000 na cały katalog schematów argumentów. Limit operacji pozostaje 60/100.
 

@@ -347,6 +347,16 @@ Assistant. Loader pozostaje widoczny bez hovera, nie zajmuje miejsca
 w układzie ani nie przechwytuje interakcji; respektuje `prefers-reduced-motion`
 i ma dostępny opis. Pasek akcji wiadomości nie zawiera loadera.
 
+W dymku asystenta ze statusem `IN_PROGRESS` czat pokazuje osobny wiersz dla
+każdego aktywnego `toolCallId` z jawną etykietą. Start i zakończenie
+odczytuje ze zdarzeń tej wiadomości. Przy pustej liście wyświetla „Trwa analiza AI”.
+Follow-up, który zwraca zdarzenia dopiero z gotową odpowiedzią, pokazuje w
+trakcie oczekiwania komunikat ogólny.
+Delikatny refleks przesuwa się cyklicznie po tekście, używając mocniejszego
+koloru tekstu z bieżącego motywu. Przy ograniczonym ruchu
+tekst jest statyczny. Etykiety zawijają się w panelu osadzonym. Zakończone
+wiadomości pokazują treść lub błąd oraz dotychczasowe References.
+
 ## Kompaktowy chat operacyjny
 
 Osadzony System Assistant używa palety Browser Tools: tło `#fbfcfe`, białe

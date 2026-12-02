@@ -185,6 +185,13 @@ Host pochodzi z servers, Auth z captured przypisania API–Auth w profilu.
 AI nie może przekazać URL, metody ani nagłówków poza zdefiniowanym schema.
 Skutki nadal określa `x-tdw-operation-effect`, bez zgadywania po metodzie.
 
+Opcjonalne `x-tdw-activity-label` na poziomie operacji definiuje jednowierszową
+etykietę biznesową wyświetlaną podczas jej wykonania. Selekcja i eksport
+zachowują pole w YAML. Pusty tekst oznacza brak etykiety. Przyjęta tura
+wiąże etykiety z dokładnymi nazwami narzędzi z wybranego profilu. Adapter
+dołącza `details.activityLabel` do zdarzenia `tool.execution_start`.
+SDK i MCP budują argumenty i opis narzędzia z dotychczasowej definicji operacji.
+
 Odpowiedź z `content: {'*/*': {schema: {}}}` zachowuje dowolny JSON (także
 application/*+json), tekst text/* z charset/UTF-8, wspierany plik według Content-Type albo reprezentację binarną
 `{encoding: "base64", contentType: "...", data: "..."}` dla innych typów
@@ -725,8 +732,10 @@ model/reasoning, chat i polling. Osadzony widok nie pokazuje
 konfiguracji, sidebaru ani zakładek pełnego ekranu. Rozmowa w obu miejscach
 ma kompaktowy układ: przewijana historia, edytor i jeden pasek akcji na dole.
 Model/reasoning korzysta z shared compact 32 px; kontekst strony jest pod
-ikoną informacji, nowa rozmowa pod ikoną. Tok AI i koszty nie są renderowane w panelu
-osadzonym; pełny ekran używa standardowego shared aside. Bez powtórzonych nagłówków i opisów. Enter wysyła, Shift+Enter wstawia
+ikoną informacji, nowa rozmowa pod ikoną. Oba widoki pokazują status pracy przy
+aktywnej odpowiedzi zgodnie ze [standardem czatu](frontend-ui-standards.md#wskaźnik-pracy-agenta-w-chacie).
+Pełny ekran udostępnia osobny „Tok działania AI” i koszty w standardowym aside.
+Enter wysyła, Shift+Enter wstawia
 nową linię. Ramka startuje z szerokością 700 px, ograniczoną dostępnym
 viewportem, i zajmuje wysokość viewportu z marginesem 8 px.
 Lewą krawędź można przeciągać (Pointer Events z capture i osłoną iframe);

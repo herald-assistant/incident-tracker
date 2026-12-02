@@ -4,6 +4,7 @@ import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject,
 
 import {
   AnalysisAiToolFeedback,
+  AnalysisAiActivityEvent,
   AnalysisChatMessageResponse,
   AnalysisEvidenceItem,
   AnalysisEvidenceSection
@@ -20,6 +21,26 @@ import type { TextDiffLine } from '../../core/utils/text-diff.utils';
 interface ReportChangeGroup {
   title: string;
   parts: { title: string | null; lines: TextDiffLine[] }[];
+}
+
+const TOOL_ACTIVITY_LABELS = new Map([
+  ['gitlab_search_repository_candidates', 'Wyszukiwanie kodu źródłowego'],
+  ['gitlab_read_repository_file', 'Odczyt kodu źródłowego'],
+  ['gitlab_read_repository_file_chunk', 'Odczyt kodu źródłowego']
+]);
+
+function activeToolLabels(events: AnalysisAiActivityEvent[]): { id: string; label: string }[] {
+  const completed = new Set(events.filter(event => event.type === 'tool.execution_complete')
+    .map(event => event.toolCallId));
+  const active = new Map<string, string>();
+  for (const event of events) {
+    const id = event.toolCallId;
+    if (event.type !== 'tool.execution_start' || !id || completed.has(id) || active.has(id)) continue;
+    const configured = event.details?.['activityLabel'];
+    const label = (typeof configured === 'string' ? configured.trim() : '') || TOOL_ACTIVITY_LABELS.get(event.toolName);
+    if (label) active.set(id, label);
+  }
+  return Array.from(active, ([id, label]) => ({ id, label }));
 }
 
 @Component({
@@ -50,7 +71,6 @@ export class AnalysisFollowUpChatComponent {
   readonly emptyText = input('Po zakończeniu analizy możesz dopytać AI o wynik albo zlecić dodatkową weryfikację.');
   readonly inputLabel = input('Wiadomość do AI');
   readonly placeholder = input('np. Poproś o doprecyzowanie wyniku albo dodatkową weryfikację.');
-  readonly pendingText = input('AI analizuje polecenie i w razie potrzeby korzysta z dostępnych narzędzi.');
   readonly submitLabel = input('Wyślij');
   readonly submittingLabel = input('Wysyłanie');
   readonly ariaLabel = input('Follow-up chat');
@@ -70,6 +90,10 @@ export class AnalysisFollowUpChatComponent {
   readonly hasActiveAssistantMessage = computed(() =>
     this.messages().some((message) => message.role === 'ASSISTANT' && message.status === 'IN_PROGRESS')
   );
+  protected readonly activeLabels = computed(() => {
+    const message = this.messages().find(item => item.role === 'ASSISTANT' && item.status === 'IN_PROGRESS');
+    return activeToolLabels(message?.aiActivityEvents ?? []);
+  });
   readonly displayedError = computed(() => this.localError() || this.error());
   readonly canSubmit = computed(
     () =>

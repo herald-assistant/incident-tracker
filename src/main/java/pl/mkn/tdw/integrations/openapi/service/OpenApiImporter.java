@@ -155,11 +155,22 @@ public class OpenApiImporter implements OpenApiImportPort {
                         op.path("summary").asText(operationId) + "\n" + op.path("description").asText("")
                                 + "\noperationId: " + operationId
                                 + "\nSkutki operacji: " + effect + ". " + String.join(" ", OpenApiSchemaDiagnostics.warnings(root, item, op)),
-                        method.toUpperCase(Locale.ROOT), server, path, parameters, toolSchema, input, effect, responseContentTypes, upload));
+                        method.toUpperCase(Locale.ROOT), server, path, parameters, toolSchema, input, effect, responseContentTypes,
+                        upload, activityLabel(op, path + "/" + method)));
                 if (result.size() > 60) error(path, "Maksymalnie 60 operacji w specyfikacji.");
             }
         }
         return List.copyOf(result);
+    }
+
+    private static String activityLabel(JsonNode operation, String pointer) {
+        var value = operation.get("x-tdw-activity-label");
+        if (value == null) return null;
+        if (!value.isTextual() || java.util.regex.Pattern.compile("\\R").matcher(value.asText()).find()) {
+            error(pointer + "/x-tdw-activity-label", "Oczekiwano jednowierszowego tekstu.");
+        }
+        var label = value.asText().strip();
+        return label.isEmpty() ? null : label;
     }
 
     private List<String> responseContent(JsonNode root, JsonNode content, String path) {

@@ -63,7 +63,30 @@ public class SystemAssistantCopilotRunner implements SystemAssistantAiPort {
                 "Używaj wyłącznie bieżących narzędzi OpenAPI tej tury.", false)
                 .withDurableSystemInstructions(prompts.instructions(profile));
         return new CopilotRunRequest(turnId, CopilotRunAuth.localToken(), CopilotSessionTarget.newSession(),
-                prompts.conversation(page, request.pageContext(), history, attachments), config, Map.of(), null, evidence, activity);
+                prompts.conversation(page, request.pageContext(), history, attachments), config, Map.of(), null, evidence,
+                activityWithLabels(profile, activity));
+    }
+
+    private Consumer<AnalysisAiActivityEvent> activityWithLabels(
+            SystemAssistantProfileResources profile, Consumer<AnalysisAiActivityEvent> activity) {
+        if (activity == null) return null;
+        var labels = new LinkedHashMap<String, String>();
+        for (var execution : profile.executions()) {
+            var operation = execution.operation();
+            if (operation.activityLabel() != null) labels.put(operation.name(), operation.activityLabel());
+        }
+        return event -> {
+            var label = labels.get(event.toolName());
+            if (label == null || !"tool.execution_start".equals(event.type())) {
+                activity.accept(event);
+                return;
+            }
+            var details = new LinkedHashMap<>(event.details());
+            details.put("activityLabel", label);
+            activity.accept(new AnalysisAiActivityEvent(event.eventId(), event.parentEventId(), event.type(),
+                    event.category(), event.status(), event.title(), event.summary(), event.turnId(),
+                    event.interactionId(), event.toolCallId(), event.toolName(), event.timestamp(), details));
+        };
     }
 
     @Override

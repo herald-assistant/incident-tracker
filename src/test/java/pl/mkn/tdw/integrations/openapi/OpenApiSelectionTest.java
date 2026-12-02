@@ -32,6 +32,30 @@ class OpenApiSelectionTest {
         return mapper.valueToTree(new Yaml(new SafeConstructor(new LoaderOptions()))
                 .load(Files.readString(Path.of("src/test/resources/openapi/crm-api.yaml"))));
     }
+
+    @Test void preservesOptionalActivityLabelThroughSelectionWithoutChangingToolArguments() throws Exception {
+        var source = fixture();
+        var key = new OperationKey("GET", "/tickets/{id}");
+        var original = importer.parse("crm", selection.select("crm", source.toString(), List.of(key)).yaml()).get(0);
+        var operation = (ObjectNode) source.path("paths").path(key.path()).path("get");
+        operation.put("x-tdw-activity-label", "  Pobieranie zgłoszenia  ");
+        var prepared = selection.select("crm", source.toString(), List.of(key));
+        var labeled = importer.parse("crm", prepared.yaml()).get(0);
+        assertThat(prepared.yaml()).contains("x-tdw-activity-label");
+        assertThat(labeled.activityLabel()).isEqualTo("Pobieranie zgłoszenia");
+        assertThat(labeled.description()).isEqualTo(original.description());
+        assertThat(labeled.inputSchema()).isEqualTo(original.inputSchema());
+        assertThat(labeled.validationSchema()).isEqualTo(original.validationSchema());
+
+        operation.put("x-tdw-activity-label", "  ");
+        assertThat(importer.parse("crm", source.toString()).get(0).activityLabel()).isNull();
+        operation.put("x-tdw-activity-label", 123);
+        assertThatThrownBy(() -> selection.select("crm", source.toString(), List.of(key)))
+                .isInstanceOf(OpenApiException.class).hasMessageContaining("x-tdw-activity-label");
+        operation.put("x-tdw-activity-label", "Pierwszy wiersz\nDrugi wiersz");
+        assertThatThrownBy(() -> importer.parse("crm", source.toString()))
+                .isInstanceOf(OpenApiException.class).hasMessageContaining("x-tdw-activity-label");
+    }
     @Test void extractsOneOperationFromLargeDocumentAndClosesOnlyItsReferences() throws Exception {
         var document = fixture();
         var paths = (ObjectNode) document.get("paths");

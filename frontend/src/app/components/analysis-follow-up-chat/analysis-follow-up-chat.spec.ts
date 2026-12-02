@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Component } from '@angular/core';
-import { AnalysisChatMessageResponse } from '../../core/models/analysis.models';
+import { AnalysisAiActivityEvent, AnalysisChatMessageResponse } from '../../core/models/analysis.models';
 import { AnalysisFollowUpChatComponent } from './analysis-follow-up-chat';
 
 @Component({ imports: [AnalysisFollowUpChatComponent], template: `
@@ -36,6 +36,43 @@ describe('AnalysisFollowUpChatComponent attachment names', () => {
 });
 
 describe('AnalysisFollowUpChatComponent agent progress', () => {
+  it.each([false, true])('shows labeled active calls and restores the fallback (compact=%s)', async compact => {
+    await TestBed.configureTestingModule({ imports: [AnalysisFollowUpChatComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(AnalysisFollowUpChatComponent);
+    fixture.componentRef.setInput('compact', compact);
+    fixture.componentRef.setInput('openByDefault', true);
+    const root = fixture.nativeElement as HTMLElement;
+    const pending = { ...assistantMessage(true), status: 'IN_PROGRESS' as const };
+    const start = (id: string, name: string, label?: string): AnalysisAiActivityEvent => ({
+      eventId: id, parentEventId: '', type: 'tool.execution_start', category: 'TOOL', status: 'STARTED',
+      title: '', summary: '', turnId: '', interactionId: '', toolCallId: id, toolName: name,
+      timestamp: '', details: label ? { activityLabel: label } : {}
+    });
+    const first = start('1', 'oa_customer_read', 'Pobieranie danych klienta');
+    const second = { ...first, eventId: '2', toolCallId: '2' };
+    const unlabelled = start('3', 'oa_customer_other');
+    const builtin = start('4', 'gitlab_read_repository_file');
+    const finish = (event: AnalysisAiActivityEvent) => ({ ...event, type: 'tool.execution_complete', status: 'FAILED' });
+    const update = (events: AnalysisAiActivityEvent[], status = pending.status as AnalysisChatMessageResponse['status']) => {
+      fixture.componentRef.setInput('messages', [{ ...pending, status, aiActivityEvents: events }]);
+      fixture.detectChanges();
+      return [...root.querySelectorAll('.chat-message__activity-label')].map(element => element.textContent?.trim());
+    };
+
+    expect(update([unlabelled])).toEqual(['Trwa analiza AI']);
+    expect(update([first, second, first, unlabelled, builtin])).toEqual([
+      'Pobieranie danych klienta', 'Pobieranie danych klienta', 'Odczyt kodu źródłowego'
+    ]);
+    expect(update([finish(first), first, second, unlabelled, builtin, finish(builtin)])).toEqual(['Pobieranie danych klienta']);
+    const labels = root.querySelector('.chat-message__activity-label');
+    expect(update([finish(first), first, { ...second }, unlabelled, builtin, finish(builtin)])).toEqual(['Pobieranie danych klienta']);
+    expect(root.querySelector('.chat-message__activity-label')).toBe(labels);
+    expect(update([first, finish(first), second, finish(second), unlabelled])).toEqual(['Trwa analiza AI']);
+    expect(update([first], 'COMPLETED')).toEqual([]);
+    expect(root.querySelector('.chat-message__evidence summary')?.textContent).toBe('References');
+    expect(update([first], 'FAILED')).toEqual([]);
+  });
+
   it.each([false, true])('keeps one composer loader throughout a turn (compact=%s)', async (compact) => {
     await TestBed.configureTestingModule({imports: [AnalysisFollowUpChatComponent]}).compileComponents();
     const fixture = TestBed.createComponent(AnalysisFollowUpChatComponent);

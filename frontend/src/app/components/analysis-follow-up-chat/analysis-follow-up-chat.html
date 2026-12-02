@@ -47,9 +47,13 @@
             }
             <div class="chat-message__content">
               @if (message.status === 'IN_PROGRESS') {
-                <p class="chat-message__pending">
-                  {{ pendingText() }}
-                </p>
+                <div class="chat-message__activity">
+                  @for (activity of activeLabels(); track activity.id) {
+                    <p class="chat-message__pending chat-message__activity-label">{{ activity.label }}</p>
+                  } @empty {
+                    <p class="chat-message__pending chat-message__activity-label">Trwa analiza AI</p>
+                  }
+                </div>
               } @else if (message.status === 'FAILED') {
                 <p class="chat-message__error">
                   {{ message.errorMessage || 'Nie udało się przygotować odpowiedzi.' }}

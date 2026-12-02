@@ -10,6 +10,8 @@ import pl.mkn.tdw.features.systemassistant.chat.SystemAssistantConversationServi
 import pl.mkn.tdw.features.systemassistant.config.SystemAssistantConfigurationService;
 import pl.mkn.tdw.features.systemassistant.config.SystemAssistantProfileResources;
 import pl.mkn.tdw.features.systemassistant.contract.*;
+import pl.mkn.tdw.integrations.openapi.contract.OpenApiExecution;
+import pl.mkn.tdw.integrations.openapi.service.OpenApiImporter;
 import pl.mkn.tdw.shared.ai.*;
 import pl.mkn.tdw.shared.evidence.*;
 import java.util.*;
@@ -227,5 +229,36 @@ class SystemAssistantChatTest {
         assertThat(run.prompt()).contains("Pytanie").doesNotContain("CURRENT");
         assertThat(run.initialReport()).isNull();
         assertThat(run.artifactContents()).isEmpty();
+    }
+
+    @Test
+    void startEventsUseTheLabelFromTheirOwnTurnProfile() throws Exception {
+        var mapper = new ObjectMapper();
+        var importer = new OpenApiImporter(mapper);
+        var sdkTools = new CopilotSdkToolFactory(List.of(), mapper, List.of(), mock(CopilotToolInvocationHandler.class));
+        var runner = new SystemAssistantCopilotRunner(() -> "synthetic-fixture", sdkTools,
+                new OpenApiToolSetFactory((execution, args) -> null, mapper), null, null, new SystemAssistantPrompt(mapper),
+                pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionCleanup.NO_OP);
+        var yaml = java.nio.file.Files.readString(java.nio.file.Path.of("src/test/resources/openapi/crm-api.yaml"));
+        var events = new ArrayList<AnalysisAiActivityEvent>();
+        for (var label : List.of("Pobieranie zgłoszenia", "Sprawdzanie statusu zgłoszenia")) {
+            var operations = importer.parse("crm", yaml.replace("operationId: getTicket",
+                    "operationId: getTicket\n      x-tdw-activity-label: " + label));
+            var operation = operations.get(0);
+            var profile = new SystemAssistantProfileResources(List.of(), List.of(new OpenApiExecution(operation, null)));
+            var run = runner.assemble("turn", profile, null, List.of(), message("Pytanie"),
+                    ignored -> {}, events::add, List.of());
+            assertThat(run.sessionConfigRequest().effectiveAvailableToolNames()).contains(operation.name());
+            assertThat(run.prompt()).doesNotContain(label);
+            run.activitySink().accept(new AnalysisAiActivityEvent("start", null, "tool.execution_start", "TOOL",
+                    "STARTED", "", "", null, null, "call", operation.name(), null, Map.of()));
+            run.activitySink().accept(new AnalysisAiActivityEvent("other", null, "tool.execution_start", "TOOL",
+                    "STARTED", "", "", null, null, "call-other", "oa_other", null, Map.of()));
+            run.activitySink().accept(new AnalysisAiActivityEvent("end", null, "tool.execution_complete", "TOOL",
+                    "COMPLETED", "", "", null, null, "call", operation.name(), null, Map.of()));
+            assertThat(events.get(events.size() - 3).details()).containsEntry("activityLabel", label);
+            assertThat(events.get(events.size() - 2).details()).doesNotContainKey("activityLabel");
+            assertThat(events.get(events.size() - 1).details()).doesNotContainKey("activityLabel");
+        }
     }
 }
