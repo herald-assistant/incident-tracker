@@ -352,10 +352,10 @@ na podstawie zdarzeń wiadomości. Każde wywołanie z jawną etykietą ma osobn
 wiersz identyfikowany przez `toolCallId`. Wywołania równoległe są widoczne
 jednocześnie. Zakończone wywołania dostają 🗸 i zachowują kolejność.
 
-„Trwa analiza AI” oznacza etap na początku tury lub między grupami wywołań
-z etykietami. Rozpoczęcie etykietowanego wywołania lub zdarzenie końca tury
-SDK zamyka ten etap z 🗸. Follow-up dostarczający zdarzenia razem z odpowiedzią
-pokazuje podczas oczekiwania jeden etap „Trwa analiza AI”.
+„Trwa analiza AI” zajmuje najwyżej jeden wiersz na końcu listy. Pojawia się,
+gdy żadne wywołanie z etykietą nie jest aktywne. Zdarzenie końca tury SDK
+domyka widoczny wiersz z 🗸. Follow-up dostarczający zdarzenia razem z odpowiedzią
+pokazuje podczas oczekiwania ten sam komunikat.
 
 Refleks przesuwa się cyklicznie po aktywnych pozycjach. Przy ograniczonym
 ruchu i wymuszonych kolorach tekst jest statyczny. Etykiety zawijają się

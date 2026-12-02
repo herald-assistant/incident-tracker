@@ -36,7 +36,7 @@ describe('AnalysisFollowUpChatComponent attachment names', () => {
 });
 
 describe('AnalysisFollowUpChatComponent agent progress', () => {
-  it.each([false, true])('keeps completed steps until the reply replaces them (compact=%s)', async compact => {
+  it.each([false, true])('keeps tool steps with one trailing analysis status when idle (compact=%s)', async compact => {
     await TestBed.configureTestingModule({ imports: [AnalysisFollowUpChatComponent] }).compileComponents();
     const fixture = TestBed.createComponent(AnalysisFollowUpChatComponent);
     fixture.componentRef.setInput('compact', compact);
@@ -66,14 +66,15 @@ describe('AnalysisFollowUpChatComponent agent progress', () => {
       });
     };
 
+    expect(update([])).toEqual(['Trwa analiza AI']);
     expect(update([unlabelled, finish(unlabelled)])).toEqual(['Trwa analiza AI']);
-    expect(update([first])).toEqual(['Trwa analiza AI 🗸', 'Pobieranie danych klienta']);
+    expect(update([first])).toEqual(['Pobieranie danych klienta']);
     expect(update([first, second, first, unlabelled, builtin])).toEqual([
-      'Trwa analiza AI 🗸', 'Pobieranie danych klienta', 'Pobieranie danych klienta', 'Odczyt kodu źródłowego'
+      'Pobieranie danych klienta', 'Pobieranie danych klienta', 'Odczyt kodu źródłowego'
     ]);
     const overlapping = [first, second, first, unlabelled, builtin, finish(first), finish(first), finish(builtin)];
     const partial = [
-      'Trwa analiza AI 🗸', 'Pobieranie danych klienta 🗸', 'Pobieranie danych klienta', 'Odczyt kodu źródłowego 🗸'
+      'Pobieranie danych klienta 🗸', 'Pobieranie danych klienta', 'Odczyt kodu źródłowego 🗸'
     ];
     expect(update(overlapping)).toEqual(partial);
     const runningLabel = root.querySelector('.chat-message__activity-label--active');
@@ -82,17 +83,19 @@ describe('AnalysisFollowUpChatComponent agent progress', () => {
 
     const finishedTools = [...overlapping, finish(second)];
     const completed = [
-      'Trwa analiza AI 🗸', 'Pobieranie danych klienta 🗸', 'Pobieranie danych klienta 🗸', 'Odczyt kodu źródłowego 🗸'
+      'Pobieranie danych klienta 🗸', 'Pobieranie danych klienta 🗸', 'Odczyt kodu źródłowego 🗸'
     ];
     expect(update(finishedTools)).toEqual([...completed, 'Trwa analiza AI']);
     expect(update([...finishedTools, turnEnd])).toEqual([...completed, 'Trwa analiza AI 🗸']);
-    expect(update([...finishedTools, turnEnd, turnStart])).toEqual([...completed, 'Trwa analiza AI 🗸', 'Trwa analiza AI']);
+    expect(update([...finishedTools, turnEnd, turnStart])).toEqual([...completed, 'Trwa analiza AI']);
 
-    const quickCall = ['Trwa analiza AI 🗸', 'Pobieranie danych klienta 🗸', 'Trwa analiza AI'];
+    const quickCall = ['Pobieranie danych klienta 🗸', 'Trwa analiza AI'];
     expect(update([first, finish(first)])).toEqual(quickCall);
     expect(update([finish(first), first])).toEqual(quickCall);
-    expect(update([first, finish(first), builtin])).toEqual([
-      'Trwa analiza AI 🗸', 'Pobieranie danych klienta 🗸', 'Trwa analiza AI 🗸', 'Odczyt kodu źródłowego'
+    const sequential = [first, finish(first), builtin];
+    expect(update(sequential)).toEqual(['Pobieranie danych klienta 🗸', 'Odczyt kodu źródłowego']);
+    expect(update([...sequential, finish(builtin), unlabelled])).toEqual([
+      'Pobieranie danych klienta 🗸', 'Odczyt kodu źródłowego 🗸', 'Trwa analiza AI'
     ]);
     expect(update(finishedTools, 'COMPLETED')).toEqual([]);
     expect(root.querySelector('.chat-message__evidence summary')?.textContent).toBe('References');

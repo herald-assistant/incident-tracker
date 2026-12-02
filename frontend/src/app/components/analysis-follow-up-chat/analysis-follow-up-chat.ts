@@ -36,30 +36,13 @@ const TOOL_ACTIVITY_LABELS = new Map([
 ]);
 
 function buildChatActivity(events: AnalysisAiActivityEvent[]): ChatActivityRow[] {
-  const rows: ChatActivityRow[] = [];
-  const tools = new Map<string, ChatActivityRow>();
+  const toolLabels = new Map<string, string>();
   const completedToolIds = new Set<string>();
-  let runningTools = 0;
-  const startAnalysis = (): ChatActivityRow => {
-    const row = { id: `analysis:${rows.length}`, label: 'Trwa analiza AI', completed: false };
-    rows.push(row);
-    return row;
-  };
-  let analysis: ChatActivityRow | undefined = startAnalysis();
-  const completeAnalysis = () => {
-    if (analysis) {
-      analysis.completed = true;
-      analysis = undefined;
-    }
-  };
+  let analysisCompleted = false;
 
   for (const event of events) {
-    if (event.type === 'assistant.turn_end') {
-      completeAnalysis();
-      continue;
-    }
-    if (event.type === 'assistant.turn_start') {
-      if (!analysis && runningTools === 0) analysis = startAnalysis();
+    if (event.type === 'assistant.turn_start' || event.type === 'assistant.turn_end') {
+      analysisCompleted = event.type === 'assistant.turn_end';
       continue;
     }
 
@@ -67,29 +50,25 @@ function buildChatActivity(events: AnalysisAiActivityEvent[]): ChatActivityRow[]
     if (!id) continue;
 
     if (event.type === 'tool.execution_complete') {
+      if (toolLabels.has(id) && !completedToolIds.has(id)) analysisCompleted = false;
       completedToolIds.add(id);
-      const tool = tools.get(id);
-      if (tool && !tool.completed) {
-        tool.completed = true;
-        if (--runningTools === 0) analysis = startAnalysis();
-      }
       continue;
     }
 
-    if (event.type !== 'tool.execution_start' || tools.has(id)) continue;
+    if (event.type !== 'tool.execution_start' || toolLabels.has(id)) continue;
     const configured = event.details?.['activityLabel'];
     const label = (typeof configured === 'string' ? configured.trim() : '') || TOOL_ACTIVITY_LABELS.get(event.toolName);
-    if (!label) continue;
-
-    completeAnalysis();
-    const tool = { id: `tool:${id}`, label, completed: completedToolIds.has(id) };
-    tools.set(id, tool);
-    rows.push(tool);
-    if (!tool.completed) {
-      runningTools++;
-    } else if (runningTools === 0) {
-      analysis = startAnalysis();
+    if (label) {
+      toolLabels.set(id, label);
+      analysisCompleted = false;
     }
+  }
+
+  const rows = Array.from(toolLabels, ([id, label]) => ({
+    id: `tool:${id}`, label, completed: completedToolIds.has(id)
+  }));
+  if (rows.every(row => row.completed)) {
+    rows.push({ id: 'analysis', label: 'Trwa analiza AI', completed: analysisCompleted });
   }
   return rows;
 }
