@@ -221,6 +221,45 @@ class CopilotSessionConfigFactoryTest {
     }
 
     @Test
+    void shouldEnableToolSearchOnlyWhenToolsRequestDeferral() {
+        var properties = new CopilotSdkProperties();
+        properties.setCopilotHome(crmWorkspace.toString());
+        properties.getToolSearch().setDeferThreshold(3);
+        var factory = CopilotSessionConfigFactoryTestCreator.create(properties);
+        var deferred = tools("crm_find_contact").stream()
+                .map(tool -> tool.defer(com.github.copilot.rpc.ToolDefer.AUTO)).toList();
+        var request = new CopilotSessionConfigRequest("crm-defer-session", deferred, List.of("crm_find_contact"),
+                CopilotModelSelection.DEFAULT, null, false);
+        var plain = new CopilotSessionConfigRequest("crm-plain-session", tools("crm_find_contact"),
+                List.of("crm_find_contact"), CopilotModelSelection.DEFAULT, null, false);
+
+        var create = factory.sessionConfig(request);
+        var resume = factory.resumeSessionConfig(request);
+
+        for (var toolSearch : List.of(create.getToolSearch(), resume.getToolSearch())) {
+            assertTrue(toolSearch.getEnabled());
+            assertEquals(3, toolSearch.getDeferThreshold());
+        }
+        assertTrue(create.getAvailableTools().contains("tool_search_tool"));
+        assertEquals(create.getAvailableTools(), resume.getAvailableTools());
+        assertEquals("allow", create.getHooks().getOnPreToolUse()
+                .handle(new PreToolUseHookInput().setToolName("tool_search_tool"), null).join().permissionDecision());
+        assertEquals(com.github.copilot.rpc.ToolDefer.AUTO, create.getTools().get(0).defer());
+
+        var plainConfig = factory.sessionConfig(plain);
+        assertNull(plainConfig.getToolSearch());
+        assertFalse(plainConfig.getAvailableTools().contains("tool_search_tool"));
+    }
+
+    @Test
+    void shouldRejectNegativeToolSearchDeferThreshold() {
+        var properties = new CopilotSdkProperties();
+        properties.getToolSearch().setDeferThreshold(-1);
+
+        assertThrows(IllegalStateException.class, properties::validateContextManagementConfiguration);
+    }
+
+    @Test
     void shouldRejectBlankCopilotHome() {
         var properties = new CopilotSdkProperties();
         properties.setWorkingDirectory("C:\\workspace");

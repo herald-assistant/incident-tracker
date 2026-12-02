@@ -43,7 +43,8 @@ public class OpenApiToolSetFactory {
             private final pl.mkn.tdw.integrations.openapi.contract.OpenApiOperation operation = execution.operation();
             @Override
             public ToolDefinition getToolDefinition() {
-                return new DefaultToolDefinition(operation.name(), operation.description(), operation.inputSchema().toString());
+                return new DefaultToolDefinition(operation.name(), operation.description(),
+                        OpenApiToolSchema.compact(operation.inputSchema()).toString());
             }
 
             @Override

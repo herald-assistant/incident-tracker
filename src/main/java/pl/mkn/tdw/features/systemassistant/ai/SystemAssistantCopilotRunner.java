@@ -1,5 +1,6 @@
 package pl.mkn.tdw.features.systemassistant.ai;
 
+import com.github.copilot.rpc.ToolDefer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -55,7 +56,8 @@ public class SystemAssistantCopilotRunner implements SystemAssistantAiPort {
         var names = callbacks.stream().map(callback -> callback.getToolDefinition().name()).toList();
         var session = new CopilotToolSessionContext(turnId, "system-assistant-" + turnId, Map.of());
         var definitions = sdkTools.createToolDefinitions(session, CopilotToolDescriptionContext.profile("system-assistant"), callbacks)
-                .stream().filter(tool -> names.contains(tool.name())).toList();
+                .stream().filter(tool -> names.contains(tool.name()))
+                .map(tool -> tool.defer(ToolDefer.AUTO)).toList();
         var config = new CopilotSessionConfigRequest(session.copilotSessionId(), definitions, names,
                 new CopilotModelSelection(request.model(), request.reasoningEffort()),
                 "Używaj wyłącznie bieżących narzędzi OpenAPI tej tury.", false)

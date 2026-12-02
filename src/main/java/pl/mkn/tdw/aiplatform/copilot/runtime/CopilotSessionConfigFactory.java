@@ -13,6 +13,8 @@ import com.github.copilot.rpc.SessionConfig;
 import com.github.copilot.rpc.SessionHooks;
 import com.github.copilot.rpc.SystemMessageConfig;
 import com.github.copilot.rpc.TelemetryConfig;
+import com.github.copilot.rpc.ToolDefer;
+import com.github.copilot.rpc.ToolSearchConfig;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -28,6 +30,8 @@ import java.util.concurrent.CompletableFuture;
 @Component
 @RequiredArgsConstructor
 public class CopilotSessionConfigFactory {
+
+    static final String TOOL_SEARCH_TOOL_NAME = "tool_search_tool";
 
     private final CopilotSdkProperties properties;
     private final CopilotAccessTokenResolver accessTokenResolver;
@@ -80,6 +84,7 @@ public class CopilotSessionConfigFactory {
                 .setLargeOutput(largeOutput())
                 .setSystemMessage(systemMessage(CopilotToolOutputReader.instructions(request.durableSystemInstructions())))
                 .setAvailableTools(availableToolNames)
+                .setToolSearch(toolSearch(request))
                 .setSkillDirectories(effectiveSkillDirectories(request))
                 .setHooks(toolAccessHooks(availableToolNames, request.deniedToolUseMessage()))
                 .setOnPermissionRequest(permissionHandler())
@@ -108,6 +113,7 @@ public class CopilotSessionConfigFactory {
                 .setLargeOutput(largeOutput())
                 .setSystemMessage(systemMessage(CopilotToolOutputReader.instructions(request.durableSystemInstructions())))
                 .setAvailableTools(availableToolNames)
+                .setToolSearch(toolSearch(request))
                 .setSkillDirectories(effectiveSkillDirectories(request))
                 .setHooks(toolAccessHooks(availableToolNames, request.deniedToolUseMessage()))
                 .setOnPermissionRequest(permissionHandler())
@@ -134,7 +140,23 @@ public class CopilotSessionConfigFactory {
         }
         var effective = new ArrayList<>(names);
         effective.add(CopilotToolOutputReader.TOOL_NAME);
+        if (hasDeferredTools(request) && !effective.contains(TOOL_SEARCH_TOOL_NAME)) {
+            effective.add(TOOL_SEARCH_TOOL_NAME);
+        }
         return List.copyOf(effective);
+    }
+
+    private boolean hasDeferredTools(CopilotSessionConfigRequest request) {
+        return request.tools().stream().anyMatch(tool -> tool.defer() == ToolDefer.AUTO);
+    }
+
+    private ToolSearchConfig toolSearch(CopilotSessionConfigRequest request) {
+        if (!hasDeferredTools(request)) {
+            return null;
+        }
+        return new ToolSearchConfig()
+                .setEnabled(true)
+                .setDeferThreshold(properties.getToolSearch().getDeferThreshold());
     }
 
     private LargeToolOutputConfig largeOutput() {

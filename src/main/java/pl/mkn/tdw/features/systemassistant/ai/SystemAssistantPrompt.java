@@ -38,6 +38,10 @@ public class SystemAssistantPrompt {
                 .append(json(profile.executions().stream().map(execution -> execution.operation().name()).toList()))
                 .append(". Liczba narzędzi: ").append(profile.executions().size()).append(".\n")
                 .append("Jeżeli katalog jest pusty, NIE masz narzędzi API. Nie deklaruj ich dostępności na podstawie poprzednich tur.\n");
+        if (!toolNames.isEmpty())
+            result.append("Schematy narzędzi z katalogu są ładowane na żądanie: gdy potrzebnego narzędzia nie ma wśród aktywnych, ")
+                    .append("wyszukaj je przez tool_search_tool po nazwie z katalogu i dopiero potem wywołaj. ")
+                    .append("To jedyne dozwolone narzędzie spoza katalogu.\n");
         for (var skill : profile.skills())
             result.append("\n<skill name=\"").append(skill.id()).append("\">\n")
                     .append(skill.name()).append('\n').append(skill.content()).append("\n</skill>\n");

@@ -12,6 +12,7 @@ import org.springframework.web.servlet.function.RouterFunction;
 import org.springframework.web.servlet.function.ServerResponse;
 import pl.mkn.tdw.agenttools.openapi.OpenApiToolCatalog;
 import pl.mkn.tdw.agenttools.openapi.OpenApiToolSetFactory;
+import pl.mkn.tdw.agenttools.openapi.OpenApiToolSchema;
 import pl.mkn.tdw.integrations.openapi.contract.OpenApiExecution;
 import pl.mkn.tdw.agenttools.content.ToolContentCallback;
 import pl.mkn.tdw.agenttools.content.ToolContentResult;
@@ -103,7 +104,8 @@ public class OpenApiMcpEndpoint implements AutoCloseable {
                 var operation = execution.operation();
                 if (operation.upload() != null) continue;
                 var tool = McpSchema.Tool.builder().name(operation.name()).description(operation.description())
-                        .inputSchema(new JacksonMcpJsonMapper(mapper), operation.inputSchema().toString()).build();
+                        .inputSchema(new JacksonMcpJsonMapper(mapper),
+                                OpenApiToolSchema.compact(operation.inputSchema()).toString()).build();
                 var name = operation.name();
                 removed.remove(name);
                 if (tool.equals(registered.get(name))) continue;

@@ -153,7 +153,7 @@ z lokalizacją przed zapisem.
 | Parametry | Scalar path/query, query array ze scalar items, płaski query object z form/explode true; path required, opcjonalny jawny catch-all na ostatnim segmencie; dziedziczenie i override; opcjonalne header są dokumentacją | Wymagane header, cookies, array path, zagnieżdżone/null wartości query object, pozostałe style/content i nullable tablice query |
 | Body | POST/PUT/PATCH oraz DELETE w 3.1 z opcjonalnym lub wymaganym JSON, multipart z częściami plikowymi albo surowym plikiem. `schema: {}` dla JSON dopuszcza dowolny JSON | GET body, DELETE body w 3.0, alternatywy JSON/multipart i własne nagłówki części |
 | Schema | object/array/scalars, properties/items/required/enum, `allOf`/`oneOf`/`anyOf`, discriminator jako guidance wariantów, boolean lub typowane additionalProperties, uniqueItems, pattern, limity, readOnly/writeOnly, format i metadata; w 3.0 nullable, w 3.1 null/tablica typów/const | not, patternProperties, multipleOf, inne nieobsługiwane keywords i niestandardowe dialekty |
-| References | Lokalne `#/components/schemas/...`; requesty: acykliczna projekcja inline do 30000 węzłów i 64 poziomów; odpowiedzi: ograniczony graf z produktywną rekursją; rodzeństwo schema `$ref` w 3.1 zachowuje przecięcie ograniczeń | Zewnętrzne refs, cykliczne aliasy, rekurencyjne requesty, rodzeństwo `$ref` w 3.0, przekroczenie budżetu |
+| References | Lokalne `#/components/schemas/...`; requesty: acykliczna projekcja inline do 30000 węzłów i 64 poziomów (walidacja, limity i UI używają jej w całości); schemat wysyłany do modelu (`agenttools.openapi.OpenApiToolSchema`, Copilot tools i MCP) zastępuje identyczne podschematy powtórzone co najmniej dwa razy odwołaniami `$ref` do `$defs`, bez zmiany znaczenia; odpowiedzi: ograniczony graf z produktywną rekursją; rodzeństwo schema `$ref` w 3.1 zachowuje przecięcie ograniczeń | Zewnętrzne refs, cykliczne aliasy, rekurencyjne requesty, rodzeństwo `$ref` w 3.0, przekroczenie budżetu |
 | Responses | Kody liczbowe 100–599 lub default, description, opcjonalne application/json, text/plain ze string schema, wspierane MIME plików lub application/octet-stream ze string/binary schema lub */* | Response refs, headers, links, pozostałe jawne content types |
 | Auth | security i components.securitySchemes dla Basic/Bearer/OAuth2/openIdConnect; wykonanie według wybranego profilu Auth | apiKey, digest, credentials w URL i model-facing Authorization |
 
@@ -534,6 +534,11 @@ Analysis History. Nie ma importu rozmowy z pliku.
    Historia zawiera wiadomości i wyniki działań, bez dawnych promptów,
    YAML-i i skilli jako aktywnej konfiguracji.
 6. Gateway wykonuje sesję z istniejącą allowlistą/hook i publikuje activity.
+   Wszystkie tools OpenAPI mają `defer=AUTO`, więc platforma włącza tool search
+   (`analysis.ai.copilot.tool-search.defer-threshold`, domyślnie 0), dopisuje do allowlisty
+   `tool_search_tool` i na starcie sesji nie wczytuje schematów. Model wyszukuje narzędzie
+   po nazwie z katalogu z instrukcji, a dopiero wtedy jego schemat trafia do kontekstu.
+   Wysoki próg (np. 1000) przywraca wczytywanie wszystkich schematów na starcie.
    Feature-owned listener, ograniczony do sesji `system-assistant-*` i tools
    `oa_*`, przechwytuje argumenty, wynik, outcome i latency jako evidence.
 7. Odpowiedź i usage zamykają wiadomość. Błąd zachowuje wykonane tool evidence;

@@ -45,6 +45,7 @@ public class CopilotSdkProperties {
     private List<String> disabledSkills = List.of();
     private ContextTierPolicy contextTier = new ContextTierPolicy();
     private InfiniteSessions infiniteSessions = new InfiniteSessions();
+    private ToolSearch toolSearch = new ToolSearch();
     private Telemetry telemetry = new Telemetry();
 
     @PostConstruct
@@ -118,6 +119,11 @@ public class CopilotSdkProperties {
     }
 
     public void validateContextManagementConfiguration() {
+        if (toolSearch == null || toolSearch.getDeferThreshold() < 0) {
+            throw new IllegalStateException(
+                    "analysis.ai.copilot.tool-search.defer-threshold must be zero or positive"
+            );
+        }
         if (contextTier == null) {
             throw new IllegalStateException("analysis.ai.copilot.context-tier must be configured");
         }
@@ -190,6 +196,17 @@ public class CopilotSdkProperties {
         private double estimatedCharactersPerToken = 3.5D;
         private int reservedTokens = 16_000;
         private Duration verificationTimeout = Duration.ofSeconds(20);
+    }
+
+    /**
+     * Applies only to sessions whose tools request deferral. Tools are deferred behind tool search
+     * when the session has more tools than this value; 0 defers every tool that allows it.
+     */
+    @Getter
+    @Setter
+    public static class ToolSearch {
+
+        private int deferThreshold = 0;
     }
 
     @Getter
