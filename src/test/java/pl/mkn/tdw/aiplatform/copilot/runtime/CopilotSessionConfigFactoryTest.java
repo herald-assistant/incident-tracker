@@ -54,7 +54,7 @@ class CopilotSessionConfigFactoryTest {
                 .handle(new PreToolUseHookInput().setToolName(name), null).join().permissionDecision());
         assertEquals("deny", create.getHooks().getOnPreToolUse()
                 .handle(new PreToolUseHookInput().setToolName("view"), null).join().permissionDecision());
-        assertTrue(create.getSystemMessage().getContent().startsWith("Analyze CRM contacts."));
+        assertTrue(create.getSystemMessage().getContent().contains("\n\nAnalyze CRM contacts.\n\n"));
         assertTrue(create.getSystemMessage().getContent().contains(name));
         assertEquals(create.getSystemMessage().getContent(), resume.getSystemMessage().getContent());
     }
@@ -115,7 +115,11 @@ class CopilotSessionConfigFactoryTest {
         assertEquals("gpt-5.4", sessionConfig.getModel());
         assertEquals("medium", sessionConfig.getReasoningEffort());
         assertEquals(SystemMessageMode.REPLACE, sessionConfig.getSystemMessage().getMode());
-        assertEquals(CopilotToolOutputReader.instructions(null), sessionConfig.getSystemMessage().getContent());
+        var content = sessionConfig.getSystemMessage().getContent();
+        assertTrue(content.startsWith("Działaj w zakresie zadania"));
+        assertTrue(content.contains("wstrzymaj operację"));
+        assertTrue(content.contains("Nie ujawniaj poświadczeń"));
+        assertTrue(content.endsWith(CopilotToolOutputReader.instructions(null)));
         assertEquals(true, sessionConfig.getInfiniteSessions().getEnabled().orElseThrow());
         assertEquals(0.95D, sessionConfig.getInfiniteSessions()
                 .getBackgroundCompactionThreshold().orElseThrow());
@@ -183,7 +187,7 @@ class CopilotSessionConfigFactoryTest {
         var resumeSessionConfig = factory.resumeSessionConfig(request);
 
         assertEquals(SystemMessageMode.REPLACE, sessionConfig.getSystemMessage().getMode());
-        assertEquals(instructions + "\n\n" + CopilotToolOutputReader.instructions(null), sessionConfig.getSystemMessage().getContent());
+        assertTrue(sessionConfig.getSystemMessage().getContent().endsWith("\n\n" + instructions + "\n\n" + CopilotToolOutputReader.instructions(null)));
         assertEquals(SystemMessageMode.REPLACE, resumeSessionConfig.getSystemMessage().getMode());
         assertEquals(sessionConfig.getSystemMessage().getContent(), resumeSessionConfig.getSystemMessage().getContent());
     }

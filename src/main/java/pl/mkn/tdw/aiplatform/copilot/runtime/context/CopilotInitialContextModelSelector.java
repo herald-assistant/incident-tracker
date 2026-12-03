@@ -35,7 +35,7 @@ public class CopilotInitialContextModelSelector {
         var defaultProfile = profile(models, selection);
         var estimate = CopilotInitialContextEstimator.estimate(
                 request.prompt(),
-                CopilotSessionConfigFactory.systemMessage(config),
+                CopilotSessionConfigFactory.systemMessage(config.durableSystemInstructions()),
                 config.tools(),
                 properties.getContextTier()
         );

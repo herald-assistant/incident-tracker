@@ -833,7 +833,8 @@ Szczegolowy diagram runtime/data-flow i compile-time importow jest w
   persistent effective katalog skilli, jego seed/save/restore, `SessionConfig`, `MessageOptions`
   i prepared session bez znajomosci incident promptu ani incident policy.
   Platforma ustawia `SystemMessageMode.REPLACE` dla każdej sesji create i resume.
-  Treść składa się z opcjonalnych trwałych instrukcji feature'a oraz wspólnej
+  Treść składa się ze wspólnych zasad bezpiecznej pracy z danymi i narzędziami,
+  opcjonalnych trwałych instrukcji feature'a oraz wspólnej
   wskazówki użycia `tool_output_read_chunk`. Preflight wyboru modelu uwzględnia
   tę samą wiadomość systemową. `CopilotClientOptions`
   moze tez miec opcjonalny exporter OTLP procesu CLI do Agent Scanner;

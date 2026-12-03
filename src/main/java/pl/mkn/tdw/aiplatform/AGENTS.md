@@ -133,7 +133,8 @@ globalnie do konsumentow bez konfiguracji overflow.
   hidden context, evidence sink i response handling jako parametry
   uruchomienia.
 - Dla create i resume `CopilotSessionConfigFactory` ustawia `SystemMessageMode.REPLACE`.
-  Feature przekazuje opcjonalne trwałe instrukcje. Platforma dołącza wskazówkę
+  Wspólne zasady zakresu zadania, użycia narzędzi i ochrony poświadczeń
+  poprzedzają opcjonalne trwałe instrukcje feature'a. Platforma dołącza wskazówkę
   użycia `tool_output_read_chunk` i uwzględnia tę samą treść przy wyborze modelu.
 - `CopilotSkillRuntimeLoader` traktuje packaged resources jako immutable seed i
   przy starcie dopisuje do persistent effective katalogu pod

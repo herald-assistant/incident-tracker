@@ -7,7 +7,7 @@ import pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSdkProperties;
 import pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionConfigRequest;
 import pl.mkn.tdw.aiplatform.copilot.runtime.options.CopilotModelOption;
 import pl.mkn.tdw.aiplatform.copilot.runtime.options.CopilotModelOptionsResponse;
-import pl.mkn.tdw.aiplatform.copilot.tools.output.CopilotToolOutputReader;
+import pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionConfigFactory;
 import pl.mkn.tdw.shared.ai.AnalysisAiActivityEvent;
 
 import java.util.ArrayList;
@@ -21,7 +21,7 @@ class CopilotInitialContextModelSelectorTest {
 
     private static final CopilotModelSelection OVERFLOW = new CopilotModelSelection("crm-extended", "high");
     // The test estimator counts one token per character.
-    private static final int PLATFORM_TOKENS = CopilotToolOutputReader.instructions(null).length();
+    private static final int PLATFORM_TOKENS = CopilotSessionConfigFactory.systemMessage(null).getContent().length();
 
     @Test
     void shouldKeepDefaultBelowWindowAndPublishDecisionBeforeReturningRequest() {
