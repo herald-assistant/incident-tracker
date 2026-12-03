@@ -17,7 +17,7 @@ class GitLabNamedConnectionRegistryTest {
         var properties = new GitLabNamedConnectionsProperties();
         var configured = new GitLabNamedConnectionsProperties.Connection();
         configured.setBaseUrl("https://config.example.com");
-        configured.setToken("never-show-this-token");
+        configured.setTn("never-show-this-token");
         properties.setConnections(Map.of("config", configured));
         var registry = new GitLabNamedConnectionRegistry(properties);
 

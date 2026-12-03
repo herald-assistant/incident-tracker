@@ -119,11 +119,11 @@ public class DatabaseToolProperties implements DatabaseSqlPolicyPort {
         if (StringUtils.hasText(source.getDriverClassName())) {
             target.setDriverClassName(source.getDriverClassName());
         }
-        if (StringUtils.hasText(source.getUsername())) {
-            target.setUsername(source.getUsername());
+        if (StringUtils.hasText(source.getUn())) {
+            target.setUsername(source.getUn());
         }
-        if (StringUtils.hasText(source.getPassword())) {
-            target.setPassword(source.getPassword());
+        if (StringUtils.hasText(source.getPn())) {
+            target.setPassword(source.getPn());
         }
         if (StringUtils.hasText(source.getDatabaseAlias())) {
             target.setDatabaseAlias(source.getDatabaseAlias());

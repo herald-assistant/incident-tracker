@@ -15,7 +15,7 @@ import java.util.List;
 public class JiraProperties {
 
     private String baseUrl;
-    private String token;
+    private String tn;
     private List<String> acceptanceCriteriaFieldIds = new ArrayList<>();
     private int maxComments = 20;
     private int maxRemoteLinks = 50;

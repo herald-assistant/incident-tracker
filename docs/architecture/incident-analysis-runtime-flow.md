@@ -875,8 +875,8 @@ ma dostepnych effortow w SDK, UI nie wysyla `reasoningEffort`.
 
 ```properties
 analysis.database.enabled=false
-analysis.database.connection-defaults.username=INCIDENT_TRACKER_RO
-analysis.database.connection-defaults.password=${INCIDENT_TRACKER_DB_PASSWORD}
+analysis.database.connection-defaults.un=
+analysis.database.connection-defaults.pn=${INCIDENT_TRACKER_DB_PN}
 analysis.database.connections.dev.jdbc-url=jdbc:oracle:thin:@//db-dev.example.internal:1521/service
 analysis.database.applications.crm-service.database-user=CRM_APP
 analysis.database.applications.crm-service.application-patterns=crm-service,CRM_APP

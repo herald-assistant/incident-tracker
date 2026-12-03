@@ -221,7 +221,7 @@ class ConfigDriftViewerDeepPreflightServiceTest {
         var properties = new GitLabProperties();
         properties.setBaseUrl("https://code-gitlab.invalid");
         properties.setGroup("platform");
-        properties.setToken("secret-code-token");
+        properties.setTn("secret-code-token");
         return properties;
     }
 

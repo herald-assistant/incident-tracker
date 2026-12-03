@@ -143,7 +143,7 @@ class JiraRestIssueSearchAdapterTest {
     private static Fixture fixture() {
         var properties = new JiraProperties();
         properties.setBaseUrl("https://jira.example.com");
-        properties.setToken("jira-token");
+        properties.setTn("jira-token");
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
         return new Fixture(

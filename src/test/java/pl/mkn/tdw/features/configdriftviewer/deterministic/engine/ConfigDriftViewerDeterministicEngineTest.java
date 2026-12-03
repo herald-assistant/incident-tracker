@@ -30,6 +30,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConfigDriftViewerDeterministicEngineTest {
 
+    @Test
+    void shouldClassifyAbbreviatedCredentialKeysAsSensitive() {
+        var classifier = new ConfigDriftViewerSensitivityClassifier();
+        for (var key : List.of("analysis.gitlab.tn", "analysis.dynatrace.api-tn",
+                "analysis.database.connection-defaults.pn", "analysis.database.connection-defaults.un", "client.sn")) {
+            assertEquals(ConfigDriftViewerSensitivity.SENSITIVE, classifier.classify(key), key);
+        }
+    }
+
     private final ConfigDriftViewerYamlParser yamlParser = new ConfigDriftViewerYamlParser();
     private final ConfigDriftViewerVarParser varParser = new ConfigDriftViewerVarParser();
     private final ConfigDriftViewerDeterministicEngine engine =

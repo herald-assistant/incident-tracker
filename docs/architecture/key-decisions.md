@@ -182,16 +182,16 @@ Decyzje:
   Workspace: workspace settings, effective katalogu `AI Skills`,
   personalizacji, autentykacji, konfiguracji modeli i podobnych ustawien.
 - Zakres Workspace Settings obejmuje `app.ui.title`, podstawowe connection
-  settings Jiry (`analysis.jira.base-url`, `analysis.jira.token`) i Confluence
-  (`analysis.confluence.base-url`, `analysis.confluence.token`) oraz GitLaba
+  settings Jiry (`analysis.jira.base-url`, `analysis.jira.tn`) i Confluence
+  (`analysis.confluence.base-url`, `analysis.confluence.tn`) oraz GitLaba
   (`analysis.gitlab.base-url`, `analysis.gitlab.group`,
-  `analysis.gitlab.token`), a takze GitLaba konfiguracji runtime
+  `analysis.gitlab.tn`), a takze GitLaba konfiguracji runtime
   (`integrations.gitlab.named.connections.runtime-config.base-url`,
-  `integrations.gitlab.named.connections.runtime-config.token`), Elasticsearch (`analysis.elasticsearch.base-url`,
+  `integrations.gitlab.named.connections.runtime-config.tn`), Elasticsearch (`analysis.elasticsearch.base-url`,
   `analysis.elasticsearch.kibana-space-id`,
   `analysis.elasticsearch.index-pattern`,
   `analysis.elasticsearch.authorization-header`) oraz Dynatrace
-  (`analysis.dynatrace.base-url`, `analysis.dynatrace.api-token`) oraz
+  (`analysis.dynatrace.base-url`, `analysis.dynatrace.api-tn`) oraz
   fine-grained PAT Copilota zapisany w workspace. Ekran nie wystawia flag SSL ani technicznych
   limitow odpowiedzi integracji. W szczegolnosci Workspace Settings nie
   wystawia `analysis.confluence.url-pattern` ani

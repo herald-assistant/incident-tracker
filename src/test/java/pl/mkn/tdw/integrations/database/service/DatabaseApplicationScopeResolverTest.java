@@ -94,8 +94,8 @@ class DatabaseApplicationScopeResolverTest {
         var databaseProperties = new DatabaseToolProperties();
         var connectionDefaults = new DatabaseConnectionProperties();
         connectionDefaults.setDriverClassName("oracle.jdbc.OracleDriver");
-        connectionDefaults.setUsername("CRM_READONLY");
-        connectionDefaults.setPassword("secret");
+        connectionDefaults.setUn("CRM_READONLY");
+        connectionDefaults.setPn("secret");
         databaseProperties.setConnectionDefaults(connectionDefaults);
 
         var sharedDevConnection = new DatabaseConnectionProperties();
@@ -152,8 +152,8 @@ class DatabaseApplicationScopeResolverTest {
     @Test
     void shouldBindCurrentConnectionAndApplicationCatalogModel() {
         var environment = new MockEnvironment()
-                .withProperty("analysis.database.connection-defaults.username", "CRM_READONLY")
-                .withProperty("analysis.database.connection-defaults.password", "secret")
+                .withProperty("analysis.database.connection-defaults.un", "CRM_READONLY")
+                .withProperty("analysis.database.connection-defaults.pn", "secret")
                 .withProperty("analysis.database.connections.dev.jdbc-url", "jdbc:oracle:thin:@//db-dev.example.internal:1521/dev")
                 .withProperty("analysis.database.applications.crm-service.database-user", "CRM_APP")
                 .withProperty("analysis.database.applications.crm-service.application-patterns", "crm-service")
@@ -165,6 +165,7 @@ class DatabaseApplicationScopeResolverTest {
 
         var effectiveEnvironment = databaseProperties.resolveEnvironment("sandbox-1");
 
+        assertEquals("CRM_READONLY", effectiveEnvironment.getUsername());
         assertEquals("jdbc:oracle:thin:@//db-dev.example.internal:1521/dev", effectiveEnvironment.getJdbcUrl());
         assertEquals(List.of("crm-service"), effectiveEnvironment.getApplications().keySet().stream().toList());
         assertEquals(

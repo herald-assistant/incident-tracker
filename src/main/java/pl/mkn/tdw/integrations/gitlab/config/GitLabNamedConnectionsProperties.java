@@ -22,6 +22,6 @@ public class GitLabNamedConnectionsProperties {
     public static class Connection {
 
         private String baseUrl;
-        private String token;
+        private String tn;
     }
 }

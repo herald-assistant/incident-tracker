@@ -503,7 +503,7 @@ export function parseArguments(argv, environment = process.env) {
     directory: process.cwd(),
     outputDirectory: DEFAULT_OUTPUT_DIRECTORY,
     baseUrl: (environment.JIRA_BASE_URL ?? environment.ANALYSIS_JIRA_BASE_URL)?.trim() ?? '',
-    token: (environment.JIRA_TOKEN ?? environment.ANALYSIS_JIRA_TOKEN)?.trim() ?? '',
+    token: (environment.JIRA_TOKEN ?? environment.ANALYSIS_JIRA_TN)?.trim() ?? '',
     concurrency: DEFAULT_CONCURRENCY,
     timeoutMs: DEFAULT_TIMEOUT_MS,
     retries: DEFAULT_RETRIES,
@@ -601,7 +601,7 @@ Uzycie w PowerShell:
   $env:JIRA_TOKEN = "personal-access-token"
   node "C:\\sciezka\\do\\enrich-assessment-csv-time-tracking.mjs"
 
-Obslugiwane sa tez ANALYSIS_JIRA_BASE_URL i ANALYSIS_JIRA_TOKEN.
+Obslugiwane sa tez ANALYSIS_JIRA_BASE_URL i ANALYSIS_JIRA_TN.
 
 Opcje:
   --directory <katalog>         katalog z CSV; domyslnie aktualny katalog
@@ -628,7 +628,7 @@ export async function runCli(argv = process.argv.slice(2), environment = process
     throw new Error('Brak JIRA_BASE_URL/ANALYSIS_JIRA_BASE_URL albo opcji --base-url.');
   }
   if (!options.token) {
-    throw new Error('Brak JIRA_TOKEN/ANALYSIS_JIRA_TOKEN. Token nie jest przyjmowany jako argument CLI.');
+    throw new Error('Brak JIRA_TOKEN/ANALYSIS_JIRA_TN. Token nie jest przyjmowany jako argument CLI.');
   }
 
   console.log(`Katalog: ${path.resolve(options.directory)}`);

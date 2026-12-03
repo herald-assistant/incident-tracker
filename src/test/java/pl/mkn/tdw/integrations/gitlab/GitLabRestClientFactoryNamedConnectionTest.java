@@ -27,7 +27,7 @@ class GitLabRestClientFactoryNamedConnectionTest {
         stub(namedBuilder);
 
         var properties = new GitLabProperties();
-        properties.setToken("default-token");
+        properties.setTn("default-token");
         var factory = new GitLabRestClientFactory(
                 properties,
                 IntegrationRestClientBuilderFactoryTestCreator.create(rootBuilder, true)

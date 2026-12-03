@@ -1439,7 +1439,7 @@ function workspaceSettingsResponse(): Record<string, unknown> {
           secret: false
         },
         token: {
-          propertyKey: 'analysis.jira.token',
+          propertyKey: 'analysis.jira.tn',
           value: 'jira_secret',
           applicationValue: '',
           workspaceValue: 'jira_secret',
@@ -1457,7 +1457,7 @@ function workspaceSettingsResponse(): Record<string, unknown> {
           secret: false
         },
         token: {
-          propertyKey: 'analysis.confluence.token',
+          propertyKey: 'analysis.confluence.tn',
           value: 'confluence_secret',
           applicationValue: '',
           workspaceValue: 'confluence_secret',
@@ -1483,7 +1483,7 @@ function workspaceSettingsResponse(): Record<string, unknown> {
           secret: false
         },
         token: {
-          propertyKey: 'analysis.gitlab.token',
+          propertyKey: 'analysis.gitlab.tn',
           value: 'glpat_secret',
           applicationValue: '',
           workspaceValue: 'glpat_secret',
@@ -1501,7 +1501,7 @@ function workspaceSettingsResponse(): Record<string, unknown> {
           secret: false
         },
         token: {
-          propertyKey: 'integrations.gitlab.named.connections.runtime-config.token',
+          propertyKey: 'integrations.gitlab.named.connections.runtime-config.tn',
           value: 'glpat_runtime_config_secret',
           applicationValue: '',
           workspaceValue: 'glpat_runtime_config_secret',
@@ -1553,7 +1553,7 @@ function workspaceSettingsResponse(): Record<string, unknown> {
           secret: false
         },
         apiToken: {
-          propertyKey: 'analysis.dynatrace.api-token',
+          propertyKey: 'analysis.dynatrace.api-tn',
           value: 'dt0c01_secret',
           applicationValue: '',
           workspaceValue: 'dt0c01_secret',

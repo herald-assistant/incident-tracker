@@ -18,7 +18,7 @@ class ConfigDriftViewerRepositoryCatalogTest {
         var namedProperties = new GitLabNamedConnectionsProperties();
         var connection = new GitLabNamedConnectionsProperties.Connection();
         connection.setBaseUrl("https://config.example.com");
-        connection.setToken("backend-only-token");
+        connection.setTn("backend-only-token");
         namedProperties.setConnections(Map.of("config-gitlab", connection));
 
         var repositoryProperties = new ConfigDriftViewerRepositoryProperties();

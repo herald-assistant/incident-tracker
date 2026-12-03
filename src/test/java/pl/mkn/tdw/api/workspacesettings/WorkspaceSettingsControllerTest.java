@@ -52,7 +52,7 @@ class WorkspaceSettingsControllerTest {
                         .value("analysis.confluence.base-url"))
                 .andExpect(jsonPath("$.values.confluence.baseUrl.source").value("WORKSPACE_SETTINGS"))
                 .andExpect(jsonPath("$.values.confluence.token.propertyKey")
-                        .value("analysis.confluence.token"))
+                        .value("analysis.confluence.tn"))
                 .andExpect(jsonPath("$.values.confluence.token.secret").value(true))
                 .andExpect(jsonPath("$.values.gitLab.group.source").value("WORKSPACE_SETTINGS"))
                 .andExpect(jsonPath("$.values.configDriftViewerGitLab.baseUrl.value")
@@ -151,7 +151,7 @@ class WorkspaceSettingsControllerTest {
                                         false
                                 ),
                                 new WorkspaceSettingsFieldResponse(
-                                        "analysis.jira.token",
+                                        "analysis.jira.tn",
                                         "jira_secret",
                                         "",
                                         "jira_secret",
@@ -169,7 +169,7 @@ class WorkspaceSettingsControllerTest {
                                         false
                                 ),
                                 new WorkspaceSettingsFieldResponse(
-                                        "analysis.confluence.token",
+                                        "analysis.confluence.tn",
                                         "confluence_secret",
                                         "",
                                         "confluence_secret",
@@ -195,7 +195,7 @@ class WorkspaceSettingsControllerTest {
                                         false
                                 ),
                                 new WorkspaceSettingsFieldResponse(
-                                        "analysis.gitlab.token",
+                                        "analysis.gitlab.tn",
                                         "glpat_secret",
                                         "",
                                         "glpat_secret",
@@ -213,7 +213,7 @@ class WorkspaceSettingsControllerTest {
                                         false
                                 ),
                                 new WorkspaceSettingsFieldResponse(
-                                        "integrations.gitlab.named.connections.runtime-config.token",
+                                        "integrations.gitlab.named.connections.runtime-config.tn",
                                         "glpat_runtime_config_secret",
                                         "",
                                         "glpat_runtime_config_secret",
@@ -265,7 +265,7 @@ class WorkspaceSettingsControllerTest {
                                         false
                                 ),
                                 new WorkspaceSettingsFieldResponse(
-                                        "analysis.dynatrace.api-token",
+                                        "analysis.dynatrace.api-tn",
                                         "dt0c01_secret",
                                         "",
                                         "dt0c01_secret",

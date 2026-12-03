@@ -9,8 +9,8 @@ public class DatabaseConnectionProperties {
 
     private String jdbcUrl;
     private String driverClassName;
-    private String username;
-    private String password;
+    private String un;
+    private String pn;
     private String databaseAlias = "oracle";
     private String description;
 }

@@ -326,7 +326,7 @@ test('argumenty nie przyjmuja tokenu w CLI i domyslnie uzywaja aktualnego katalo
   );
   assert.equal(parseArguments([], {
     ANALYSIS_JIRA_BASE_URL: 'https://jira.internal',
-    ANALYSIS_JIRA_TOKEN: 'application-token'
+    ANALYSIS_JIRA_TN: 'application-token'
   }).token, 'application-token');
   assert.equal(parseArguments(['--insecure'], {}).insecureTls, true);
   assert.equal(parseArguments([], { JIRA_INSECURE_TLS: 'true' }).insecureTls, true);

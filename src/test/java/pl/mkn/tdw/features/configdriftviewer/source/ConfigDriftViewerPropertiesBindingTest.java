@@ -19,7 +19,7 @@ class ConfigDriftViewerPropertiesBindingTest {
         var source = new MapConfigurationPropertySource(Map.of(
                 "integrations.gitlab.named.connections.config-one.base-url",
                 "https://config-one.example.com",
-                "integrations.gitlab.named.connections.config-one.token",
+                "integrations.gitlab.named.connections.config-one.tn",
                 "token-one",
                 "integrations.http.ignore-ssl-errors",
                 "true",
@@ -53,7 +53,7 @@ class ConfigDriftViewerPropertiesBindingTest {
         assertEquals(2, namedConnections.getConnections().size());
         assertEquals(
                 "token-one",
-                namedConnections.getConnections().get("config-one").getToken()
+                namedConnections.getConnections().get("config-one").getTn()
         );
         assertTrue(httpProperties.isIgnoreSslErrors());
         assertEquals(

@@ -19,7 +19,7 @@ public class GitLabRestClientFactory {
         return create(new GitLabConnectionDetails(
                 "analysis.gitlab",
                 properties.getBaseUrl(),
-                properties.getToken()
+                properties.getTn()
         ));
     }
 

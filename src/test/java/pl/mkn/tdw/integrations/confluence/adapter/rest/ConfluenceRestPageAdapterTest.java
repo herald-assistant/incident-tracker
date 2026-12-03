@@ -69,7 +69,7 @@ class ConfluenceRestPageAdapterTest {
 
     private static ConfluenceProperties confluenceProperties() {
         var properties = new ConfluenceProperties();
-        properties.setToken("confluence-token");
+        properties.setTn("confluence-token");
         properties.setUrlPattern("^https://confluence\\.example\\.com:9999/.*$");
         return properties;
     }

@@ -281,7 +281,7 @@ class GitLabSourceResolveServiceTest {
     private ServiceFixture newServiceFixture() {
         var properties = new GitLabProperties();
         properties.setBaseUrl("https://gitlab.example.com");
-        properties.setToken("glpat-test");
+        properties.setTn("glpat-test");
         var restClientBuilder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(restClientBuilder).build();
         var factory = new GitLabRestClientFactory(properties, IntegrationRestClientBuilderFactoryTestCreator.create(restClientBuilder));

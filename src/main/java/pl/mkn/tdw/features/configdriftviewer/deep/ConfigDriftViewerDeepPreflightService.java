@@ -350,7 +350,7 @@ public class ConfigDriftViewerDeepPreflightService {
     private boolean codeGitLabConfigured() {
         return StringUtils.hasText(gitLabProperties.getBaseUrl())
                 && StringUtils.hasText(gitLabProperties.getGroup())
-                && StringUtils.hasText(gitLabProperties.getToken());
+                && StringUtils.hasText(gitLabProperties.getTn());
     }
 
     private String configuredGroup() {

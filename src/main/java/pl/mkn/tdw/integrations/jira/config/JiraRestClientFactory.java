@@ -19,8 +19,8 @@ public class JiraRestClientFactory {
         var builder = restClientBuilderFactory.newBuilder()
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
 
-        if (StringUtils.hasText(properties.getToken())) {
-            builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + properties.getToken().trim());
+        if (StringUtils.hasText(properties.getTn())) {
+            builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + properties.getTn().trim());
         }
 
         return builder.build();

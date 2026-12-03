@@ -7,6 +7,9 @@ import java.util.Set;
 final class ConfigDriftViewerSensitivityClassifier {
 
     private static final Set<String> SENSITIVE_TOKENS = Set.of(
+            "pn",
+            "sn",
+            "tn",
             "password",
             "passwd",
             "pwd",
@@ -20,6 +23,7 @@ final class ConfigDriftViewerSensitivityClassifier {
             "keystore",
             "truststore",
             "certificate",
+            "un",
             "username",
             "user"
     );

@@ -998,7 +998,7 @@ class GitLabRestRepositoryAdapterTest {
         var properties = new GitLabProperties();
         properties.setBaseUrl("https://gitlab.example.com");
         properties.setGroup(group);
-        properties.setToken("glpat-test");
+        properties.setTn("glpat-test");
         return properties;
     }
 

@@ -24,7 +24,7 @@ class GitLabRepositoryBranchServiceTest {
     void listsFilteredBranchesFromNestedProjectAndReportsMoreResults() {
         var properties = new GitLabProperties();
         properties.setBaseUrl("https://gitlab.example.com/");
-        properties.setToken("test-read-api-token");
+        properties.setTn("test-read-api-token");
         var restClientBuilder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(restClientBuilder).build();
         var service = new GitLabRepositoryBranchService(

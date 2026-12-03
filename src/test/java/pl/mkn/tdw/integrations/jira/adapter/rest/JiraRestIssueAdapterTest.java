@@ -516,7 +516,7 @@ class JiraRestIssueAdapterTest {
     private static JiraProperties jiraProperties() {
         var properties = new JiraProperties();
         properties.setBaseUrl("https://jira.example.com");
-        properties.setToken("jira-token");
+        properties.setTn("jira-token");
         properties.setAcceptanceCriteriaFieldIds(List.of("customfield_10042"));
         return properties;
     }

@@ -15,7 +15,7 @@ public class GitLabProperties implements GitLabSettingsPort {
 
     private String baseUrl;
     private String group;
-    private String token;
+    private String tn;
     private int searchResultsPerTerm = 20;
     private int maxCandidateCount = 10;
     private int maxMergeRequests = 10;

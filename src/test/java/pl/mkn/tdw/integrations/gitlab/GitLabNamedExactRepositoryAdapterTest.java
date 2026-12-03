@@ -312,7 +312,7 @@ class GitLabNamedExactRepositoryAdapterTest {
     ) {
         var connection = new GitLabNamedConnectionsProperties.Connection();
         connection.setBaseUrl(baseUrl);
-        connection.setToken(token);
+        connection.setTn(token);
         return connection;
     }
 

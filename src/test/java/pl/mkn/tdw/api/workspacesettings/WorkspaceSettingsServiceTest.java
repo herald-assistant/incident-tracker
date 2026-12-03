@@ -77,9 +77,9 @@ class WorkspaceSettingsServiceTest {
         assertThat(response.values().dynatrace().apiToken().value()).isEqualTo("dt0c01.app-token");
         assertThat(response.values().dynatrace().apiToken().secret()).isTrue();
         assertThat(fixture.jiraProperties.getBaseUrl()).isEqualTo("https://jira.crm.example.invalid");
-        assertThat(fixture.jiraProperties.getToken()).isEqualTo("jira-app-token");
+        assertThat(fixture.jiraProperties.getTn()).isEqualTo("jira-app-token");
         assertThat(fixture.confluenceProperties.getBaseUrl()).isEqualTo("https://confluence.crm.example.invalid");
-        assertThat(fixture.confluenceProperties.getToken()).isEqualTo("confluence-app-token");
+        assertThat(fixture.confluenceProperties.getTn()).isEqualTo("confluence-app-token");
         assertThat(fixture.gitLabProperties.getBaseUrl()).isEqualTo("https://gitlab.crm.example.invalid");
         assertThat(fixture.configDriftViewerConnection().getBaseUrl()).isEqualTo("https://runtime-config.crm.example.invalid");
         assertThat(fixture.elasticProperties.getBaseUrl()).isEqualTo("https://elastic.crm.example.invalid");
@@ -109,7 +109,7 @@ class WorkspaceSettingsServiceTest {
         var response = fixture.service.currentSettings();
 
         assertThat(fixture.confluenceProperties.getBaseUrl()).isEqualTo("https://confluence.workspace.example.invalid");
-        assertThat(fixture.confluenceProperties.getToken()).isEqualTo("confluence-workspace-token");
+        assertThat(fixture.confluenceProperties.getTn()).isEqualTo("confluence-workspace-token");
         assertThat(response.values().confluence().baseUrl().applicationValue())
                 .isEqualTo("https://confluence.crm.example.invalid");
         assertThat(response.values().confluence().baseUrl().source())
@@ -196,22 +196,22 @@ class WorkspaceSettingsServiceTest {
                 .isEqualTo(WorkspaceSettingsSource.WORKSPACE_SETTINGS);
         assertThat(fixture.uiConfigProperties.getTitle()).isEqualTo("Workspace override");
         assertThat(fixture.jiraProperties.getBaseUrl()).isEqualTo("https://jira.crm.example.invalid");
-        assertThat(fixture.jiraProperties.getToken()).isEqualTo("jira-workspace-token");
+        assertThat(fixture.jiraProperties.getTn()).isEqualTo("jira-workspace-token");
         assertThat(fixture.confluenceProperties.getBaseUrl()).isEqualTo("https://confluence.workspace.example.invalid");
-        assertThat(fixture.confluenceProperties.getToken()).isEqualTo("confluence-workspace-token");
+        assertThat(fixture.confluenceProperties.getTn()).isEqualTo("confluence-workspace-token");
         assertThat(fixture.gitLabProperties.getBaseUrl()).isEqualTo("https://gitlab.crm.example.invalid");
         assertThat(fixture.gitLabProperties.getGroup()).isEqualTo("workspace/group");
-        assertThat(fixture.gitLabProperties.getToken()).isEqualTo("workspace-token");
+        assertThat(fixture.gitLabProperties.getTn()).isEqualTo("workspace-token");
         assertThat(fixture.configDriftViewerConnection().getBaseUrl())
                 .isEqualTo("https://runtime-config.workspace.example.invalid");
-        assertThat(fixture.configDriftViewerConnection().getToken())
+        assertThat(fixture.configDriftViewerConnection().getTn())
                 .isEqualTo("runtime-config-workspace-token");
         assertThat(fixture.elasticProperties.getBaseUrl()).isEqualTo("https://elastic.workspace.example.invalid");
         assertThat(fixture.elasticProperties.getKibanaSpaceId()).isEqualTo("default");
         assertThat(fixture.elasticProperties.getIndexPattern()).isEqualTo("logs-platform-*");
         assertThat(fixture.elasticProperties.getAuthorizationHeader()).isEqualTo("Bearer workspace-token");
         assertThat(fixture.dynatraceProperties.getBaseUrl()).isEqualTo("https://dynatrace.crm.example.invalid");
-        assertThat(fixture.dynatraceProperties.getApiToken()).isEqualTo("dt0c01.workspace-token");
+        assertThat(fixture.dynatraceProperties.getApiTn()).isEqualTo("dt0c01.workspace-token");
     }
 
     @Test
@@ -303,14 +303,14 @@ class WorkspaceSettingsServiceTest {
         assertThat(response.values().elasticsearch().indexPattern().source())
                 .isEqualTo(WorkspaceSettingsSource.APPLICATION_PROPERTIES);
         assertThat(fixture.uiConfigProperties.getTitle()).isEqualTo("App workspace");
-        assertThat(fixture.jiraProperties.getToken()).isEqualTo("jira-app-token");
+        assertThat(fixture.jiraProperties.getTn()).isEqualTo("jira-app-token");
         assertThat(fixture.confluenceProperties.getBaseUrl()).isEqualTo("https://confluence.crm.example.invalid");
-        assertThat(fixture.confluenceProperties.getToken()).isEqualTo("confluence-app-token");
+        assertThat(fixture.confluenceProperties.getTn()).isEqualTo("confluence-app-token");
         assertThat(fixture.gitLabProperties.getGroup()).isEqualTo("app/group");
         assertThat(fixture.configDriftViewerConnection().getBaseUrl()).isEqualTo("https://runtime-config.crm.example.invalid");
-        assertThat(fixture.configDriftViewerConnection().getToken()).isEqualTo("runtime-config-app-token");
+        assertThat(fixture.configDriftViewerConnection().getTn()).isEqualTo("runtime-config-app-token");
         assertThat(fixture.elasticProperties.getIndexPattern()).isEqualTo("logs-*");
-        assertThat(fixture.dynatraceProperties.getApiToken()).isEqualTo("dt0c01.app-token");
+        assertThat(fixture.dynatraceProperties.getApiTn()).isEqualTo("dt0c01.app-token");
     }
 
     private Fixture fixture() {
@@ -318,18 +318,18 @@ class WorkspaceSettingsServiceTest {
         uiConfigProperties.setTitle("App workspace");
         var jiraProperties = new JiraProperties();
         jiraProperties.setBaseUrl("https://jira.crm.example.invalid");
-        jiraProperties.setToken("jira-app-token");
+        jiraProperties.setTn("jira-app-token");
         var confluenceProperties = new ConfluenceProperties();
         confluenceProperties.setBaseUrl("https://confluence.crm.example.invalid");
-        confluenceProperties.setToken("confluence-app-token");
+        confluenceProperties.setTn("confluence-app-token");
         var gitLabProperties = new GitLabProperties();
         gitLabProperties.setBaseUrl("https://gitlab.crm.example.invalid");
         gitLabProperties.setGroup("app/group");
-        gitLabProperties.setToken("app-token");
+        gitLabProperties.setTn("app-token");
         var gitLabNamedConnectionsProperties = new GitLabNamedConnectionsProperties();
         var configDriftViewerConnection = new GitLabNamedConnectionsProperties.Connection();
         configDriftViewerConnection.setBaseUrl("https://runtime-config.crm.example.invalid");
-        configDriftViewerConnection.setToken("runtime-config-app-token");
+        configDriftViewerConnection.setTn("runtime-config-app-token");
         gitLabNamedConnectionsProperties.getConnections().put("runtime-config", configDriftViewerConnection);
         var elasticProperties = new ElasticProperties();
         elasticProperties.setBaseUrl("https://elastic.crm.example.invalid");
@@ -338,7 +338,7 @@ class WorkspaceSettingsServiceTest {
         elasticProperties.setAuthorizationHeader("Bearer app-token");
         var dynatraceProperties = new DynatraceProperties();
         dynatraceProperties.setBaseUrl("https://dynatrace.crm.example.invalid");
-        dynatraceProperties.setApiToken("dt0c01.app-token");
+        dynatraceProperties.setApiTn("dt0c01.app-token");
         var store = new InMemoryLocalWorkspaceSettingsStore();
         return new Fixture(
                 uiConfigProperties,

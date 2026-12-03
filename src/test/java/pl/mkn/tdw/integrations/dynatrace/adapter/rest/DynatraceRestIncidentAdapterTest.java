@@ -264,7 +264,7 @@ class DynatraceRestIncidentAdapterTest {
     private static DynatraceProperties dynatraceProperties() {
         var properties = new DynatraceProperties();
         properties.setBaseUrl("https://managed.example.com/e/environment-id");
-        properties.setApiToken("dt0c01.test-token");
+        properties.setApiTn("dt0c01.test-token");
         properties.setEntityCandidateLimit(1);
         properties.setMetricEntityLimit(1);
         return properties;

@@ -18,8 +18,8 @@ public class DynatraceRestClientFactory {
         var builder = restClientBuilderFactory.newBuilder()
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
 
-        if (StringUtils.hasText(properties.getApiToken())) {
-            builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Api-Token " + properties.getApiToken().trim());
+        if (StringUtils.hasText(properties.getApiTn())) {
+            builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Api-Token " + properties.getApiTn().trim());
         }
 
         return builder.build();

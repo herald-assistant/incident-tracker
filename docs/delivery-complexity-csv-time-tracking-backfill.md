@@ -25,7 +25,7 @@ Remove-Item Env:JIRA_TOKEN
 ```
 
 Alternatywnie skrypt rozpoznaje nazwy zgodne z konfiguracja Spring:
-`ANALYSIS_JIRA_BASE_URL` i `ANALYSIS_JIRA_TOKEN`. Krotsze zmienne `JIRA_*` maja
+`ANALYSIS_JIRA_BASE_URL` i `ANALYSIS_JIRA_TN`. Krotsze zmienne `JIRA_*` maja
 pierwszenstwo, gdy ustawione sa oba warianty.
 
 Domyslnie zrodla pozostaja bez zmian. Wzbogacone pliki o tych samych nazwach
@@ -99,7 +99,7 @@ ostrzezenie. Nie zmienia ustawien systemu ani aplikacji.
   kodem `2` i wypisuje liste problemow.
 - Brak wartosci Jira pozostaje pusta komorka, a nie zero.
 - Token jest przyjmowany tylko przez `JIRA_TOKEN` albo
-  `ANALYSIS_JIRA_TOKEN`, nie przez argument CLI.
+  `ANALYSIS_JIRA_TN`, nie przez argument CLI.
 - Istniejace pliki wynikowe nie sa nadpisywane bez `--overwrite`.
 
 Jezeli certyfikat CA jest dostepny, wskaz go zamiast uzywac `--insecure`:

@@ -192,7 +192,7 @@ public class WorkspaceSettingsService {
                         )),
                         new WorkspaceSettingsJiraResponse(
                                 field("analysis.jira.base-url", app.jira().baseUrl(), file.jira().baseUrl(), false),
-                                field("analysis.jira.token", app.jira().token(), file.jira().token(), true)
+                                field("analysis.jira.tn", app.jira().token(), file.jira().token(), true)
                         ),
                         new WorkspaceSettingsConfluenceResponse(
                                 field(
@@ -202,7 +202,7 @@ public class WorkspaceSettingsService {
                                         false
                                 ),
                                 field(
-                                        "analysis.confluence.token",
+                                        "analysis.confluence.tn",
                                         app.confluence().token(),
                                         file.confluence().token(),
                                         true
@@ -211,7 +211,7 @@ public class WorkspaceSettingsService {
                         new WorkspaceSettingsGitLabResponse(
                                 field("analysis.gitlab.base-url", app.gitLab().baseUrl(), file.gitLab().baseUrl(), false),
                                 field("analysis.gitlab.group", app.gitLab().group(), file.gitLab().group(), false),
-                                field("analysis.gitlab.token", app.gitLab().token(), file.gitLab().token(), true)
+                                field("analysis.gitlab.tn", app.gitLab().token(), file.gitLab().token(), true)
                         ),
                         new WorkspaceSettingsConfigDriftViewerGitLabResponse(
                                 field(
@@ -221,7 +221,7 @@ public class WorkspaceSettingsService {
                                         false
                                 ),
                                 field(
-                                        "integrations.gitlab.named.connections.runtime-config.token",
+                                        "integrations.gitlab.named.connections.runtime-config.tn",
                                         app.configDriftViewerGitLab().token(),
                                         file.configDriftViewerGitLab().token(),
                                         true
@@ -261,7 +261,7 @@ public class WorkspaceSettingsService {
                                         false
                                 ),
                                 field(
-                                        "analysis.dynatrace.api-token",
+                                        "analysis.dynatrace.api-tn",
                                         app.dynatrace().apiToken(),
                                         file.dynatrace().apiToken(),
                                         true
@@ -298,21 +298,21 @@ public class WorkspaceSettingsService {
 
         uiConfigProperties.setTitle(effectiveValue(file.appUi().title(), app.appUi().title()));
         jiraProperties.setBaseUrl(effectiveValue(file.jira().baseUrl(), app.jira().baseUrl()));
-        jiraProperties.setToken(effectiveValue(file.jira().token(), app.jira().token()));
+        jiraProperties.setTn(effectiveValue(file.jira().token(), app.jira().token()));
         confluenceProperties.setBaseUrl(effectiveValue(
                 file.confluence().baseUrl(),
                 app.confluence().baseUrl()
         ));
-        confluenceProperties.setToken(effectiveValue(file.confluence().token(), app.confluence().token()));
+        confluenceProperties.setTn(effectiveValue(file.confluence().token(), app.confluence().token()));
         gitLabProperties.setBaseUrl(effectiveValue(file.gitLab().baseUrl(), app.gitLab().baseUrl()));
         gitLabProperties.setGroup(effectiveValue(file.gitLab().group(), app.gitLab().group()));
-        gitLabProperties.setToken(effectiveValue(file.gitLab().token(), app.gitLab().token()));
+        gitLabProperties.setTn(effectiveValue(file.gitLab().token(), app.gitLab().token()));
         var configDriftViewerConnection = configDriftViewerGitLabConnection();
         configDriftViewerConnection.setBaseUrl(effectiveValue(
                 file.configDriftViewerGitLab().baseUrl(),
                 app.configDriftViewerGitLab().baseUrl()
         ));
-        configDriftViewerConnection.setToken(effectiveValue(
+        configDriftViewerConnection.setTn(effectiveValue(
                 file.configDriftViewerGitLab().token(),
                 app.configDriftViewerGitLab().token()
         ));
@@ -330,7 +330,7 @@ public class WorkspaceSettingsService {
                 app.elasticsearch().authorizationHeader()
         ));
         dynatraceProperties.setBaseUrl(effectiveValue(file.dynatrace().baseUrl(), app.dynatrace().baseUrl()));
-        dynatraceProperties.setApiToken(effectiveValue(file.dynatrace().apiToken(), app.dynatrace().apiToken()));
+        dynatraceProperties.setApiTn(effectiveValue(file.dynatrace().apiToken(), app.dynatrace().apiToken()));
     }
 
     private WorkspaceSettingsValues application() {
@@ -348,20 +348,20 @@ public class WorkspaceSettingsService {
                 new CopilotSettings(null),
                 new JiraSettings(
                         normalize(jiraProperties.getBaseUrl()),
-                        normalize(jiraProperties.getToken())
+                        normalize(jiraProperties.getTn())
                 ),
                 new ConfluenceSettings(
                         normalize(confluenceProperties.getBaseUrl()),
-                        normalize(confluenceProperties.getToken())
+                        normalize(confluenceProperties.getTn())
                 ),
                 new GitLabSettings(
                         normalize(gitLabProperties.getBaseUrl()),
                         normalize(gitLabProperties.getGroup()),
-                        normalize(gitLabProperties.getToken())
+                        normalize(gitLabProperties.getTn())
                 ),
                 new ConfigDriftViewerGitLabSettings(
                         normalize(configDriftViewerConnection != null ? configDriftViewerConnection.getBaseUrl() : null),
-                        normalize(configDriftViewerConnection != null ? configDriftViewerConnection.getToken() : null)
+                        normalize(configDriftViewerConnection != null ? configDriftViewerConnection.getTn() : null)
                 ),
                 new ElasticsearchSettings(
                         normalize(elasticProperties.getBaseUrl()),
@@ -371,7 +371,7 @@ public class WorkspaceSettingsService {
                 ),
                 new DynatraceSettings(
                         normalize(dynatraceProperties.getBaseUrl()),
-                        normalize(dynatraceProperties.getApiToken())
+                        normalize(dynatraceProperties.getApiTn())
                 )
         );
     }

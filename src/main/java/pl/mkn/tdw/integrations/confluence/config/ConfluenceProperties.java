@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 public class ConfluenceProperties {
 
     private String baseUrl;
-    private String token;
+    private String tn;
     private String urlPattern;
     private int maxTextCharacters = 20_000;
 }

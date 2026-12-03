@@ -15,7 +15,7 @@ import java.time.Duration;
 public class DynatraceProperties {
 
     private String baseUrl;
-    private String apiToken;
+    private String apiTn;
     private int entityPageSize = 200;
     private int entityFetchMaxPages = 5;
     private int entityCandidateLimit = 3;
@@ -28,7 +28,7 @@ public class DynatraceProperties {
     private Duration queryPaddingAfter = Duration.ofMinutes(15);
 
     public boolean isConfigured() {
-        return StringUtils.hasText(baseUrl) && StringUtils.hasText(apiToken);
+        return StringUtils.hasText(baseUrl) && StringUtils.hasText(apiTn);
     }
 
 }

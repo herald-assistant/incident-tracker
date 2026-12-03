@@ -40,8 +40,8 @@ class DatabaseConnectionRouterTest {
         var connectionProperties = new DatabaseConnectionProperties();
         connectionProperties.setJdbcUrl("jdbc:example:thin:@db-sandbox.example.internal:1551:CRM");
         connectionProperties.setDriverClassName("missing.Driver");
-        connectionProperties.setUsername("CRM");
-        connectionProperties.setPassword("secret");
+        connectionProperties.setUn("CRM");
+        connectionProperties.setPn("secret");
         properties.getConnections().put("sandbox-b-db", connectionProperties);
 
         var environmentProperties = new DatabaseEnvironmentProperties();
@@ -65,8 +65,8 @@ class DatabaseConnectionRouterTest {
         var connectionProperties = new DatabaseConnectionProperties();
         connectionProperties.setJdbcUrl("jdbc:oracle:thin:@db-sandbox.example.internal:1551:CRM");
         connectionProperties.setDriverClassName("missing.Driver");
-        connectionProperties.setUsername("CRM");
-        connectionProperties.setPassword("secret");
+        connectionProperties.setUn("CRM");
+        connectionProperties.setPn("secret");
         properties.getConnections().put("dev", connectionProperties);
 
         var environmentProperties = new DatabaseEnvironmentProperties();
