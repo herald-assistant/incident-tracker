@@ -132,6 +132,9 @@ globalnie do konsumentow bez konfiguracji overflow.
 - Feature ma dostarczac prompt, opcjonalne guidance do uzycia skilli, available tools,
   hidden context, evidence sink i response handling jako parametry
   uruchomienia.
+- Dla create i resume `CopilotSessionConfigFactory` ustawia `SystemMessageMode.REPLACE`.
+  Feature przekazuje opcjonalne trwałe instrukcje. Platforma dołącza wskazówkę
+  użycia `tool_output_read_chunk` i uwzględnia tę samą treść przy wyborze modelu.
 - `CopilotSkillRuntimeLoader` traktuje packaged resources jako immutable seed i
   przy starcie dopisuje do persistent effective katalogu pod
   `${analysis.ai.copilot.copilot-home}/skills` tylko brakujace pliki. Save i
@@ -147,12 +150,9 @@ globalnie do konsumentow bez konfiguracji overflow.
   CLI nie ladowal root `AGENTS.md` TDW do system instructions. Wspolna sciezka
   trafia do klienta oraz create/resume, a deweloperski fallback zasobow skilli
   ma odrebny `skill-resource-project-directory`.
-- Platforma nie utrzymuje niewidocznego magazynu telemetryki sesji. Zdarzenia
-  SDK usage sa agregowane do `AnalysisAiUsage` w job state/UI. Opt-in
-  `analysis.ai.copilot.telemetry` konfiguruje eksport OTLP z procesu CLI do
-  osobnego Agent Scanner jako jawna diagnostyke operatora. Obecny
-  `application.properties` wlacza eksport na lokalny port 8081 z
-  `capture-content=true`. Nie kopiuj raw OTLP do TDW.
+- Usage SDK pozostaje w `AnalysisAiUsage` w job state/UI. Jawna diagnostyka
+  `analysis.ai.copilot.telemetry` jest domyślnie wyłączona. Po włączeniu zapisuje natywny JSONL dla każdego `sessionId`
+  z `capture-content=true`. Fabryka klienta dobiera plik z ID tworzonej lub wznawianej sesji. Tryb `otlp-http` wysyła sygnały do Agent Scanner.
 - Platforma nie moze zakladac `correlationId`, GitLaba, Database ani
   semantyki incident analysis jako stalego wymogu runtime.
 - Jesli kiedys wydzielasz kolejny runtime element z dawnego obszaru Copilota,

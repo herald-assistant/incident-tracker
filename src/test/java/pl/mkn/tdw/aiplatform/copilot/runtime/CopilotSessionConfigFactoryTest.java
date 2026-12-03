@@ -114,7 +114,8 @@ class CopilotSessionConfigFactoryTest {
         assertEquals(List.of("incident-code-grounding"), sessionConfig.getDisabledSkills());
         assertEquals("gpt-5.4", sessionConfig.getModel());
         assertEquals("medium", sessionConfig.getReasoningEffort());
-        assertTrue(sessionConfig.getSystemMessage().getContent().contains(CopilotToolOutputReader.TOOL_NAME));
+        assertEquals(SystemMessageMode.REPLACE, sessionConfig.getSystemMessage().getMode());
+        assertEquals(CopilotToolOutputReader.instructions(null), sessionConfig.getSystemMessage().getContent());
         assertEquals(true, sessionConfig.getInfiniteSessions().getEnabled().orElseThrow());
         assertEquals(0.95D, sessionConfig.getInfiniteSessions()
                 .getBackgroundCompactionThreshold().orElseThrow());
@@ -134,6 +135,7 @@ class CopilotSessionConfigFactoryTest {
         assertEquals(List.of("incident-code-grounding"), resumeSessionConfig.getDisabledSkills());
         assertEquals("gpt-5.4", resumeSessionConfig.getModel());
         assertEquals("medium", resumeSessionConfig.getReasoningEffort());
+        assertEquals(SystemMessageMode.REPLACE, resumeSessionConfig.getSystemMessage().getMode());
         assertEquals(sessionConfig.getSystemMessage().getContent(), resumeSessionConfig.getSystemMessage().getContent());
         assertEquals(true, resumeSessionConfig.getInfiniteSessions().getEnabled().orElseThrow());
         assertEquals(0.95D, resumeSessionConfig.getInfiniteSessions()
@@ -163,7 +165,7 @@ class CopilotSessionConfigFactoryTest {
     }
 
     @Test
-    void shouldAppendDurableCrmInstructionsToNewAndResumedSession() {
+    void shouldReplaceCliInstructionsWithFeatureAndPlatformInstructionsForCreateAndResume() {
         var properties = new CopilotSdkProperties();
         properties.setCopilotHome(crmWorkspace.toString());
         properties.setWorkingDirectory("C:\\workspace");
@@ -180,9 +182,9 @@ class CopilotSessionConfigFactoryTest {
         var sessionConfig = factory.sessionConfig(request);
         var resumeSessionConfig = factory.resumeSessionConfig(request);
 
-        assertEquals(SystemMessageMode.APPEND, sessionConfig.getSystemMessage().getMode());
-        assertTrue(sessionConfig.getSystemMessage().getContent().startsWith(instructions + "\n\n"));
-        assertEquals(SystemMessageMode.APPEND, resumeSessionConfig.getSystemMessage().getMode());
+        assertEquals(SystemMessageMode.REPLACE, sessionConfig.getSystemMessage().getMode());
+        assertEquals(instructions + "\n\n" + CopilotToolOutputReader.instructions(null), sessionConfig.getSystemMessage().getContent());
+        assertEquals(SystemMessageMode.REPLACE, resumeSessionConfig.getSystemMessage().getMode());
         assertEquals(sessionConfig.getSystemMessage().getContent(), resumeSessionConfig.getSystemMessage().getContent());
     }
 
@@ -379,11 +381,40 @@ class CopilotSessionConfigFactoryTest {
     }
 
     @Test
+    void usesSessionIdAsTheExportFilenameAndSkipsClientsWithoutASession() {
+        var properties = new CopilotSdkProperties();
+        properties.setCopilotHome(crmWorkspace.toString());
+        var settings = properties.getTelemetry();
+        var directory = crmWorkspace.resolve("telemetry");
+        settings.setDirectory(directory);
+        settings.setEnabled(true);
+        var factory = CopilotSessionConfigFactoryTestCreator.create(properties);
+        var auth = pl.mkn.tdw.aiplatform.copilot.runtime.auth.CopilotRunAuth.localToken();
+        var sessionId = "system-assistant-" + java.util.UUID.randomUUID();
+        assertEquals(directory.resolve(sessionId + ".jsonl").toString(),
+                factory.clientOptions(auth, sessionId).getTelemetry().getFilePath());
+        for (var unsafe : List.of("../outside", "NUL", "COM1.trace", "x".repeat(250))) {
+            var path = settings.fileForSession(unsafe);
+            assertEquals(directory, path.getParent());
+            assertTrue(path.getFileName().toString().startsWith("~"));
+            assertEquals(path, settings.fileForSession(unsafe));
+        }
+        var administrative = factory.clientOptions(auth);
+        assertNull(administrative.getTelemetry());
+        assertEquals("false", administrative.getEnvironment().get("COPILOT_OTEL_ENABLED"));
+        settings.setEnabled(false);
+        var disabled = factory.clientOptions(auth, sessionId);
+        assertNull(disabled.getTelemetry());
+        assertEquals("false", disabled.getEnvironment().get("COPILOT_OTEL_ENABLED"));
+    }
+
+    @Test
     void shouldConfigureOptInCliOtlpExportWithoutContentCapture() {
         var properties = new CopilotSdkProperties();
         properties.setCopilotHome(crmWorkspace.toString());
         properties.setWorkingDirectory("C:\\workspace");
         properties.getTelemetry().setEnabled(true);
+        properties.getTelemetry().setExporterType(CopilotSdkProperties.Telemetry.ExporterType.OTLP_HTTP);
         properties.getTelemetry().setOtlpEndpoint("  http://127.0.0.1:8081  ");
         var factory = CopilotSessionConfigFactoryTestCreator.create(properties);
 
@@ -402,6 +433,7 @@ class CopilotSessionConfigFactoryTest {
         properties.setCopilotHome(crmWorkspace.toString());
         properties.setWorkingDirectory("C:\\workspace");
         properties.getTelemetry().setEnabled(true);
+        properties.getTelemetry().setExporterType(CopilotSdkProperties.Telemetry.ExporterType.OTLP_HTTP);
         properties.getTelemetry().setOtlpEndpoint("http://127.0.0.1:8081");
         properties.getTelemetry().setCaptureContent(true);
 
@@ -418,6 +450,7 @@ class CopilotSessionConfigFactoryTest {
         properties.setCopilotHome(crmWorkspace.toString());
         properties.setWorkingDirectory("C:\\workspace");
         properties.getTelemetry().setEnabled(true);
+        properties.getTelemetry().setExporterType(CopilotSdkProperties.Telemetry.ExporterType.OTLP_HTTP);
         var factory = CopilotSessionConfigFactoryTestCreator.create(properties);
 
         assertThrows(IllegalStateException.class, factory::clientOptions);

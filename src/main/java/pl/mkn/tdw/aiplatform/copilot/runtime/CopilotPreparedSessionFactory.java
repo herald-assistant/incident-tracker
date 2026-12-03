@@ -11,10 +11,13 @@ public class CopilotPreparedSessionFactory {
     private final CopilotSessionConfigFactory sessionConfigFactory;
 
     public CopilotPreparedSession prepare(CopilotRunRequest request) {
+        var sessionId = request.sessionTarget().existing()
+                ? request.sessionTarget().sessionId()
+                : request.sessionConfigRequest().sessionId();
         return new CopilotPreparedSession(
                 request.runReference(),
                 request.sessionTarget(),
-                sessionConfigFactory.clientOptions(request.auth()),
+                sessionConfigFactory.clientOptions(request.auth(), sessionId),
                 sessionConfigFactory.sessionConfig(request.sessionConfigRequest()),
                 sessionConfigFactory.resumeSessionConfig(request.sessionConfigRequest()),
                 new MessageOptions().setPrompt(request.prompt()),

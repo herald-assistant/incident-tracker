@@ -11,6 +11,7 @@ import pl.mkn.tdw.features.systemassistant.contract.SystemAssistantConversation;
 import pl.mkn.tdw.features.systemassistant.contract.SystemAssistantException;
 import pl.mkn.tdw.features.systemassistant.contract.SystemAssistantAttachment;
 import pl.mkn.tdw.features.systemassistant.ai.SystemAssistantAiPort;
+import pl.mkn.tdw.integrations.openapi.contract.OpenApiFile;
 import pl.mkn.tdw.localworkspace.storage.LocalWorkspacePaths;
 import pl.mkn.tdw.localworkspace.LocalWorkspaceProperties;
 import pl.mkn.tdw.localworkspace.analysisruns.*;
@@ -21,7 +22,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Locale;
-import java.util.ArrayList;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.nio.file.Path;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.io.IOException;
@@ -40,7 +43,9 @@ public class SystemAssistantConversationHistory {
 
     public record Archive(String schema, int version, Instant createdAt, SystemAssistantConversation conversation) { }
 
-    public Archive load(String id) {
+    public record Stored(Instant createdAt, SystemAssistantConversation conversation, String sessionId) { }
+
+    public Stored load(String id) {
         requireEnabled();
         synchronized (store) {
             if (store.listRuns().stream().noneMatch(entry -> entry.feature().equals(FEATURE) && entry.analysisId().equals(id)))
@@ -66,9 +71,9 @@ public class SystemAssistantConversationHistory {
                 List<SystemAssistantAttachment> attachments = attachmentState == null ? List.of()
                         : mapper.convertValue(attachmentState, new TypeReference<List<SystemAssistantAttachment>>() { });
                 var conversation = archive.conversation();
-                return new Archive(archive.schema(), archive.version(), archive.createdAt(),
-                        new SystemAssistantConversation(conversation.id(), conversation.busy(), conversation.pageContext(),
-                                conversation.messages(), attachments));
+                return new Stored(archive.createdAt(),
+                        new SystemAssistantConversation(conversation.id(), conversation.profileId(), conversation.busy(), conversation.pageContext(),
+                                conversation.messages(), attachments), record.continuation().copilotSessionId());
             } catch (Exception exception) {
                 throw new SystemAssistantException("CONVERSATION_UNAVAILABLE", UserFacingErrorType.SERVICE_UNAVAILABLE,
                         "Nie udało się odczytać zapisu rozmowy. Nie odtworzono innej wersji.");
@@ -82,7 +87,7 @@ public class SystemAssistantConversationHistory {
     }
 
     /** Returns the generated title at this checkpoint so the next save can recognize an operator rename. */
-    public String save(Instant createdAt, SystemAssistantConversation conversation, String previousDefaultName) {
+    public String save(Instant createdAt, SystemAssistantConversation conversation, String previousDefaultName, String sessionId) {
         requireEnabled();
         try {
             synchronized (store) {
@@ -98,7 +103,9 @@ public class SystemAssistantConversationHistory {
                 ((ObjectNode) envelope.get("conversation")).remove("attachments");
                 var attachments = new LocalAnalysisRunStoreSnapshot(
                         mapper.valueToTree(Map.of("attachments", conversation.attachments())), Instant.now(), FEATURE, 0);
-                LocalAnalysisRunSnapshotWriter.save(store, envelope, null, attachments,
+                // System Assistant owns its chat endpoint. Shared history uses this ID to clean up the SDK session.
+                var continuation = new LocalAnalysisRunContinuation(false, null, null, null).withLatestCopilotSession(sessionId);
+                LocalAnalysisRunSnapshotWriter.save(store, envelope, continuation, attachments,
                         new LocalAnalysisRunSnapshotWriter.Metadata(conversation.id(), FEATURE, name, status, createdAt, Instant.now(),
                                 conversation.busy() || last == null ? null : last.completedAt()));
                 return defaultName;
@@ -109,7 +116,7 @@ public class SystemAssistantConversationHistory {
         }
     }
 
-    public void delete(String id) { load(id); store.delete(id); }
+    public void delete(String id) { store.delete(id); }
 
     /** Called under the same run operation lease as send/delete. Files are retained until run deletion. */
     public SystemAssistantAttachment writeAttachment(String id, String originalName, InputStream input) {
@@ -132,16 +139,22 @@ public class SystemAssistantConversationHistory {
         }
     }
 
-    public List<SystemAssistantAiPort.Attachment> readAttachments(String id, List<SystemAssistantAttachment> attachments) {
-        var result = new ArrayList<SystemAssistantAiPort.Attachment>();
+    public SystemAssistantAiPort.TurnAttachments attachmentsForTurn(String id, List<SystemAssistantAttachment> attachments,
+                                                                   String messageId) {
+        if (attachments.isEmpty()) return SystemAssistantAiPort.TurnAttachments.EMPTY;
+        var current = attachments.stream().filter(file -> messageId.equals(file.messageId())).toList();
+        var byId = attachments.stream().collect(Collectors.toUnmodifiableMap(SystemAssistantAttachment::id, Function.identity()));
         var directory = new LocalWorkspacePaths(workspace).runDirectory(id).resolve("attachments");
+        return new SystemAssistantAiPort.TurnAttachments(current, attachmentId -> {
+            var file = byId.get(attachmentId);
+            return file == null ? null : readOriginal(directory, file);
+        });
+    }
+
+    private OpenApiFile readOriginal(Path directory, SystemAssistantAttachment attachment) {
+        var path = directory.resolve(UUID.fromString(attachment.id()) + "." + extension(attachment.name()));
         try {
-            for (var attachment : attachments) {
-                var file = directory.resolve(UUID.fromString(attachment.id()) + "." + extension(attachment.name()));
-                result.add(new SystemAssistantAiPort.Attachment(attachment.id(), attachment.messageId(), attachment.name(),
-                        attachment.mimeType(), Files.readAllBytes(file)));
-            }
-            return List.copyOf(result);
+            return new OpenApiFile(attachment.name(), attachment.mimeType(), Files.readAllBytes(path));
         } catch (IOException exception) {
             throw new SystemAssistantException("ATTACHMENT_UNAVAILABLE", UserFacingErrorType.SERVICE_UNAVAILABLE,
                     "Nie udało się odczytać zapisanego załącznika rozmowy.");

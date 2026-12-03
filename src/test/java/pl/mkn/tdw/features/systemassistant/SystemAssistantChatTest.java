@@ -6,6 +6,7 @@ import pl.mkn.tdw.agenttools.openapi.OpenApiToolSetFactory;
 import pl.mkn.tdw.aiplatform.copilot.tools.CopilotSdkToolFactory;
 import pl.mkn.tdw.aiplatform.copilot.tools.CopilotToolInvocationHandler;
 import pl.mkn.tdw.features.systemassistant.ai.*;
+import pl.mkn.tdw.features.systemassistant.ai.SystemAssistantAiPort.TurnAttachments;
 import pl.mkn.tdw.features.systemassistant.chat.SystemAssistantConversationService;
 import pl.mkn.tdw.features.systemassistant.config.SystemAssistantConfigurationService;
 import pl.mkn.tdw.features.systemassistant.config.SystemAssistantProfileResources;
@@ -78,7 +79,8 @@ class SystemAssistantChatTest {
         var ai = mock(SystemAssistantAiPort.class);
         when(ai.answer(any(), any(), any(), any(), any(), any(), any(), any())).thenAnswer(call -> {
             SystemAssistantMessageRequest turn = call.getArgument(4);
-            seen.add(prompts.conversation(call.getArgument(2), turn.pageContext(), call.getArgument(3), call.getArgument(7)));
+            TurnAttachments files = call.getArgument(7);
+            seen.add(prompts.message(call.getArgument(2), turn, files.currentMessage()));
             return new SystemAssistantAiPort.Reply("OK", null);
         });
         var a = new SystemAssistantMessageRequest.CurrentPage("https://crm.example", "/cases/1",
@@ -104,7 +106,7 @@ class SystemAssistantChatTest {
     }
 
     @Test
-    void acceptsLongMessagesAndPassesFullHistoryWithToolResultsToAi() throws Exception {
+    void preservesLongMessagesAndToolEvidenceWithoutReplayingThemInFollowUps() throws Exception {
         var mapper = new ObjectMapper();
         var prompts = new SystemAssistantPrompt(mapper);
         var longMessage = "Pytanie " + "ą".repeat(13_000) + " KONIEC_WIADOMOSCI";
@@ -112,7 +114,8 @@ class SystemAssistantChatTest {
         var seenPrompts = new CopyOnWriteArrayList<String>();
         var ai = mock(SystemAssistantAiPort.class);
         when(ai.answer(any(), any(), any(), any(), any(), any(), any(), any())).thenAnswer(invocation -> {
-            seenPrompts.add(prompts.conversation(invocation.getArgument(2), ((SystemAssistantMessageRequest) invocation.getArgument(4)).pageContext(), invocation.getArgument(3), invocation.getArgument(7)));
+            TurnAttachments files = invocation.getArgument(7);
+            seenPrompts.add(prompts.message(invocation.getArgument(2), invocation.getArgument(4), files.currentMessage()));
             Consumer<AnalysisEvidenceSection> sink = invocation.getArgument(5);
             sink.accept(new AnalysisEvidenceSection("openapi", "call", List.of(new AnalysisEvidenceItem("result",
                     List.of(new AnalysisEvidenceAttribute("result", longResult))))));
@@ -137,8 +140,9 @@ class SystemAssistantChatTest {
                     .contentType("application/json").content(mapper.writeValueAsString(message("Kontynuuj"))))
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isAccepted());
             await().atMost(5, TimeUnit.SECONDS).until(() -> !service.get(id).busy());
-            assertThat(seenPrompts).hasSize(2);
-            assertThat(seenPrompts.get(1)).hasSizeGreaterThan(120_000).contains(longMessage, longResult, "Kontynuuj");
+            assertThat(seenPrompts).containsExactly(longMessage, "Kontynuuj");
+            assertThat(service.get(id).messages().get(1).toolEvidenceSections().get(0).items().get(0)
+                    .attributes().get(0).value()).isEqualTo(longResult);
             assertThat(service.get(id).messages()).hasSize(4)
                     .allSatisfy(message -> assertThat(message.status()).isEqualTo("COMPLETED"));
         } finally { service.close(); }
@@ -177,14 +181,16 @@ class SystemAssistantChatTest {
         configurations.save(config("FIRST"));
         var entered = new CountDownLatch(1); var release = new CountDownLatch(1);
         var seen = new CopyOnWriteArrayList<String>();
-        var historySeen = new AtomicReference<List<AnalysisChatMessageResponse>>();
+        var sessions = new CopyOnWriteArrayList<SystemAssistantAiPort.SessionTurn>();
+        var deleted = new AtomicReference<String>();
         var ai = new SystemAssistantAiPort() {
             public void requireReady() {}
+            public void deleteSession(String id) { deleted.set(id); }
             public Reply answer(String turnId, SystemAssistantProfileResources configuration,
-                    SystemAssistantConversation.PageContext page, List<AnalysisChatMessageResponse> history,
+                    SystemAssistantConversation.PageContext page, SessionTurn session,
                     SystemAssistantMessageRequest request, Consumer<AnalysisEvidenceSection> evidence,
-                    Consumer<AnalysisAiActivityEvent> activity, List<SystemAssistantAiPort.Attachment> attachments) {
-                seen.add(configuration.skills().get(0).content()); historySeen.set(history);
+                    Consumer<AnalysisAiActivityEvent> activity, TurnAttachments attachments) {
+                seen.add(configuration.skills().get(0).content()); sessions.add(session);
                 entered.countDown();
                 try { if (!release.await(5, TimeUnit.SECONDS)) throw new IllegalStateException(); }
                 catch (InterruptedException e) { throw new IllegalStateException(e); }
@@ -207,8 +213,10 @@ class SystemAssistantChatTest {
             service.send(id, message("second"));
             await().atMost(5, TimeUnit.SECONDS).until(() -> !service.get(id).busy());
             assertThat(seen).containsExactly("FIRST", "SECOND");
-            assertThat(historySeen.get()).hasSize(3);
+            assertThat(sessions).extracting(SystemAssistantAiPort.SessionTurn::followUp).containsExactly(false, true);
+            assertThat(sessions).extracting(SystemAssistantAiPort.SessionTurn::sessionId).containsOnly("system-assistant-" + id);
             service.remove(id);
+            assertThat(deleted.get()).isEqualTo(sessions.get(0).sessionId());
             assertThatThrownBy(() -> service.get(id)).isInstanceOf(SystemAssistantException.class);
         } finally { release.countDown(); service.close(); }
     }
@@ -219,9 +227,9 @@ class SystemAssistantChatTest {
         var sdkTools = new CopilotSdkToolFactory(List.of(), mapper, List.of(), mock(CopilotToolInvocationHandler.class));
         var runner = new SystemAssistantCopilotRunner(() -> "synthetic-fixture", sdkTools,
                 new OpenApiToolSetFactory((execution, args) -> null, mapper), null, null, new SystemAssistantPrompt(mapper), pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionCleanup.NO_OP);
-        var history = List.of(pl.mkn.tdw.shared.ai.chat.AnalysisChatMessageState.completedUser("user", "Pytanie", java.time.Instant.now()).snapshot());
+        var session = new SystemAssistantAiPort.SessionTurn("system-assistant-one", false, "user");
         var run = runner.assemble("one", new SystemAssistantProfileResources(config("CURRENT").skills(), List.of()),
-                null, history, message("Pytanie"), ignored -> {}, ignored -> {}, List.of());
+                null, session, message("Pytanie"), ignored -> {}, ignored -> {}, TurnAttachments.EMPTY);
         assertThat(run.sessionTarget().existing()).isFalse();
         assertThat(run.sessionConfigRequest().skillsEnabled()).isFalse();
         assertThat(run.sessionConfigRequest().effectiveAvailableToolNames()).isEmpty();
@@ -229,6 +237,32 @@ class SystemAssistantChatTest {
         assertThat(run.prompt()).contains("Pytanie").doesNotContain("CURRENT");
         assertThat(run.initialReport()).isNull();
         assertThat(run.artifactContents()).isEmpty();
+    }
+
+    @Test
+    void exposesOpenApiSchemasImmediatelyUpToFiveAndDefersLargerProfiles() throws Exception {
+        var mapper = new ObjectMapper();
+        var importer = new OpenApiImporter(mapper);
+        org.springframework.ai.tool.ToolCallbackProvider unrelated = () -> {
+            throw new AssertionError("A System Assistant turn must not load the global catalog");
+        };
+        var sdkTools = new CopilotSdkToolFactory(List.of(unrelated), mapper, List.of(), mock(CopilotToolInvocationHandler.class));
+        var runner = new SystemAssistantCopilotRunner(() -> "synthetic-fixture", sdkTools,
+                new OpenApiToolSetFactory((execution, args) -> null, mapper), null, null, new SystemAssistantPrompt(mapper),
+                pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionCleanup.NO_OP);
+        var yaml = java.nio.file.Files.readString(java.nio.file.Path.of("src/test/resources/openapi/crm-api.yaml"));
+        var operations = new ArrayList<OpenApiExecution>();
+        for (int i = 0; i < 6; i++) {
+            operations.add(new OpenApiExecution(importer.parse("crm" + i, yaml).get(0), null));
+            if (i < 4) continue;
+            var profile = new SystemAssistantProfileResources(List.of(), operations);
+            var config = runner.assemble("turn", profile, null, new SystemAssistantAiPort.SessionTurn("system-assistant-chat", false, "user"), message("Pytanie"), null, null, TurnAttachments.EMPTY)
+                    .sessionConfigRequest();
+            var expected = i == 4 ? com.github.copilot.rpc.ToolDefer.NEVER : com.github.copilot.rpc.ToolDefer.AUTO;
+            assertThat(config.tools()).hasSize(i + 1).allSatisfy(tool -> assertThat(tool.defer()).isEqualTo(expected));
+            if (i == 4) assertThat(config.durableSystemInstructions()).doesNotContain("tool_search_tool");
+            else assertThat(config.durableSystemInstructions()).contains("tool_search_tool", operations.get(0).operation().name());
+        }
     }
 
     @Test
@@ -246,8 +280,8 @@ class SystemAssistantChatTest {
                     "operationId: getTicket\n      x-tdw-activity-label: " + label));
             var operation = operations.get(0);
             var profile = new SystemAssistantProfileResources(List.of(), List.of(new OpenApiExecution(operation, null)));
-            var run = runner.assemble("turn", profile, null, List.of(), message("Pytanie"),
-                    ignored -> {}, events::add, List.of());
+            var run = runner.assemble("turn", profile, null, new SystemAssistantAiPort.SessionTurn("system-assistant-chat", false, "user"), message("Pytanie"),
+                    ignored -> {}, events::add, TurnAttachments.EMPTY);
             assertThat(run.sessionConfigRequest().effectiveAvailableToolNames()).contains(operation.name());
             assertThat(run.prompt()).doesNotContain(label);
             run.activitySink().accept(new AnalysisAiActivityEvent("start", null, "tool.execution_start", "TOOL",

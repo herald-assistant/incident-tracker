@@ -4,7 +4,7 @@ import pl.mkn.tdw.shared.ai.AnalysisChatMessageResponse;
 
 import java.util.List;
 
-public record SystemAssistantConversation(String id, boolean busy, PageContext pageContext,
+public record SystemAssistantConversation(String id, String profileId, boolean busy, PageContext pageContext,
                                           List<AnalysisChatMessageResponse> messages,
                                           List<SystemAssistantAttachment> attachments) {
     public SystemAssistantConversation {

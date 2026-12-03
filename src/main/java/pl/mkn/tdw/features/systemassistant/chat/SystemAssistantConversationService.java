@@ -80,6 +80,8 @@ public class SystemAssistantConversationService {
 
     public void remove(String id) {
         try (var lease = lease(id)) {
+            var stored = history.load(id);
+            if (stored.sessionId() != null) ai.deleteSession(stored.sessionId());
             history.delete(id);
             conversations.remove(id);
         }
@@ -101,20 +103,32 @@ public class SystemAssistantConversationService {
 
     public SystemAssistantConversation send(String id, SystemAssistantMessageRequest request) {
         validateCurrentPage(request.pageContext());
-        ai.requireReady();
         var lease = lease(id);
         try {
             var conversation = find(id, true);
             synchronized (conversation) {
                 requireIdleAndPersistPending(conversation);
+                if (!conversation.messages.isEmpty() && conversation.profileId == null) {
+                    throw error("CONVERSATION_PROFILE_UNKNOWN", UserFacingErrorType.CONFLICT,
+                            "Rozmowa nie ma zapisanego profilu. Rozpocznij nową rozmowę, aby wysłać wiadomość.");
+                }
+                if (conversation.profileId != null && !conversation.profileId.equals(request.profileId())) {
+                    throw error("CONVERSATION_PROFILE_LOCKED", UserFacingErrorType.CONFLICT,
+                            "Aby użyć innego profilu, rozpocznij nową rozmowę.");
+                }
+                if (!conversation.messages.isEmpty() && conversation.sessionId == null) {
+                    throw error("CONVERSATION_SESSION_UNAVAILABLE", UserFacingErrorType.CONFLICT,
+                            "Ta rozmowa nie ma zachowanej sesji Copilota. Rozpocznij nową rozmowę.");
+                }
+                ai.requireReady();
                 var profile = configurations.snapshot().forProfile(request.profileId());
                 requireApiAuthentication(profile);
                 var previousAttachments = List.copyOf(conversation.attachments);
-                conversation.begin(request.message());
+                var sessionTurn = conversation.begin(request);
                 conversations.put(id, conversation);
                 try {
                     persist(conversation);
-                    worker.execute(() -> executeTurn(conversation, profile, request, lease));
+                    worker.execute(() -> executeTurn(conversation, profile, request, sessionTurn, lease));
                 } catch (RuntimeException failure) {
                     conversation.undoAcceptance(previousAttachments);
                     if (failure instanceof RejectedExecutionException) {
@@ -133,10 +147,11 @@ public class SystemAssistantConversationService {
     }
 
     private void executeTurn(Conversation conversation, SystemAssistantProfileResources profile,
-                             SystemAssistantMessageRequest request, LocalAnalysisRunOperationGuard.Lease lease) {
+                             SystemAssistantMessageRequest request, SystemAssistantAiPort.SessionTurn sessionTurn,
+                             LocalAnalysisRunOperationGuard.Lease lease) {
         var assistant = conversation.active;
         try {
-            var reply = ai.answer(assistant.id(), profile, conversation.page, List.copyOf(conversation.messages), request,
+            var reply = ai.answer(assistant.id(), profile, conversation.page, sessionTurn, request,
                     section -> {
                         synchronized (conversation) {
                             assistant.addToolEvidence(section);
@@ -148,7 +163,7 @@ public class SystemAssistantConversationService {
                             assistant.addActivity(activity);
                             persist(conversation);
                         }
-                    }, history.readAttachments(conversation.id, conversation.attachments));
+                    }, history.attachmentsForTurn(conversation.id, conversation.attachments, sessionTurn.userMessageId()));
             synchronized (conversation) {
                 assistant.complete(reply.content(), null, reply.usage());
             }
@@ -218,6 +233,8 @@ public class SystemAssistantConversationService {
             if (current != null) return current;
             var stored = history.load(id);
             var conversation = new Conversation(id, stored.conversation().pageContext(), stored.createdAt(), stored.conversation().messages());
+            conversation.profileId = stored.conversation().profileId();
+            conversation.sessionId = stored.sessionId();
             conversation.attachments.addAll(stored.conversation().attachments());
             conversation.persistedDefaultName = SystemAssistantConversationHistory.defaultName(stored.conversation());
             validate(conversation.page);
@@ -238,7 +255,7 @@ public class SystemAssistantConversationService {
 
     private void persist(Conversation conversation) {
         conversation.dirty = true;
-        conversation.persistedDefaultName = history.save(conversation.createdAt, conversation.snapshot(), conversation.persistedDefaultName);
+        conversation.persistedDefaultName = history.save(conversation.createdAt, conversation.snapshot(), conversation.persistedDefaultName, conversation.sessionId);
         conversation.dirty = false;
     }
 
@@ -284,6 +301,8 @@ public class SystemAssistantConversationService {
         final Instant createdAt;
         final List<AnalysisChatMessageResponse> messages;
         final List<SystemAssistantAttachment> attachments = new ArrayList<>();
+        String profileId;
+        String sessionId;
         AnalysisChatMessageState active;
         boolean dirty;
         String persistedDefaultName;
@@ -295,16 +314,24 @@ public class SystemAssistantConversationService {
             this.messages = new ArrayList<>(messages);
         }
 
-        void begin(String message) {
-            var user = AnalysisChatMessageState.completedUser(UUID.randomUUID().toString(), message, Instant.now());
+        SystemAssistantAiPort.SessionTurn begin(SystemAssistantMessageRequest request) {
+            boolean followUp = sessionId != null;
+            if (!followUp) sessionId = "system-assistant-" + id;
+            profileId = request.profileId();
+            var user = AnalysisChatMessageState.completedUser(UUID.randomUUID().toString(), request.message(), Instant.now());
             attachments.replaceAll(file -> file.messageId() != null ? file
                     : new SystemAssistantAttachment(file.id(), file.name(), file.mimeType(), file.size(), user.id()));
             messages.add(user.snapshot());
             active = AnalysisChatMessageState.inProgressAssistant(UUID.randomUUID().toString(), Instant.now());
+            return new SystemAssistantAiPort.SessionTurn(sessionId, followUp, user.id());
         }
 
         void undoAcceptance(List<SystemAssistantAttachment> previousAttachments) {
             messages.remove(messages.size() - 1);
+            if (messages.isEmpty()) {
+                profileId = null;
+                sessionId = null;
+            }
             active = null;
             attachments.clear();
             attachments.addAll(previousAttachments);
@@ -317,7 +344,7 @@ public class SystemAssistantConversationService {
         synchronized SystemAssistantConversation snapshot() {
             var transcript = new ArrayList<>(messages);
             if (active != null) transcript.add(active.snapshot());
-            return new SystemAssistantConversation(id, busy(), page, List.copyOf(transcript), List.copyOf(attachments));
+            return new SystemAssistantConversation(id, profileId, busy(), page, List.copyOf(transcript), List.copyOf(attachments));
         }
     }
 }

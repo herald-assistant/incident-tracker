@@ -105,7 +105,7 @@ class SystemAssistantOpenApiUploadTest {
         var auth = new HttpAuthenticationService(null, null);
         var rest = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, auth);
         var bearer = new HttpAuthProfile("crm", "Demo", "BEARER", null, null, "fixture-token", null, null, null, null, null, null, null);
-        return new OpenApiToolSetFactory(rest, mapper).create(List.of(new OpenApiExecution(operation, bearer)), new AtomicBoolean(), available).get(0);
+        return new OpenApiToolSetFactory(rest, mapper).create(List.of(new OpenApiExecution(operation, bearer)), new AtomicBoolean(), available::get).get(0);
     }
 
     private static Map<String, String> ref(String id) { return Map.of("attachmentId", id); }
@@ -208,7 +208,12 @@ class SystemAssistantOpenApiUploadTest {
         var operation = selected(source("crm-gallery-upload"), "PUT", "/gallery/{id}");
         var args = mapper.valueToTree(Map.of("path", Map.of("id", "CRM-3"),
                 "body", Map.of("cover", ref("crm-cover"), "pages", List.of(ref("crm-cover")))));
-        var resolved = operation.upload().bind(args, files);
+        var reads = new java.util.ArrayList<String>();
+        var resolved = operation.upload().bind(args, id -> {
+            reads.add(id);
+            return files.get(id);
+        });
+        assertThat(reads).containsExactly("crm-cover");
         assertThat(resolved.files()).containsOnlyKeys("crm-cover");
         assertThat(mapper.readTree(mapper.writeValueAsBytes(resolved)).size()).isEqualTo(1);
         assertThat(callback(operation, files).call(args.toString())).contains("CRM-314");

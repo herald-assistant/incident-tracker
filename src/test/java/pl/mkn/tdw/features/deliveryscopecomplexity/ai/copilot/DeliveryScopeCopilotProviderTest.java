@@ -90,8 +90,8 @@ class DeliveryScopeCopilotProviderTest {
         sdkProperties.getContextTier().setReservedTokens(10);
         var selector = new CopilotInitialContextModelSelector(sdkProperties, auth ->
                 new CopilotModelOptionsResponse(null, null, List.of(), List.of(
-                        new CopilotModelOption("crm-default", "CRM", true, List.of("low"), "low", 100, 0),
-                        new CopilotModelOption("crm-extended", "CRM", true, List.of("high"), "high", 200, 1000)
+                        new CopilotModelOption("crm-default", "CRM", true, List.of("low"), "low", 1000, 0),
+                        new CopilotModelOption("crm-extended", "CRM", true, List.of("high"), "high", 2000, 10000)
                 )));
         var events = new ArrayList<AnalysisAiActivityEvent>();
         var requests = new ArrayList<CopilotRunRequest>();
@@ -106,7 +106,7 @@ class DeliveryScopeCopilotProviderTest {
         var provider = new DeliveryScopeCopilotProvider(
                 new DeliveryScopeCopilotRunRequestAssembler(new CopilotRunAuthMapper()),
                 preparationService, gateway, parser, selector, properties);
-        for (var size : List.of(20, 120)) {
+        for (var size : List.of(20, 1200)) {
             provider.analyze("crm-run:" + size, new AnalysisAiOptions("crm-default", "low"),
                     AnalysisAiAuthRef.localToken("test"), mock(DeliveryEvidencePacket.class),
                     new DeliveryPromptPreparation("C".repeat(size), Map.of("crm.md", "inline evidence")),
@@ -120,7 +120,7 @@ class DeliveryScopeCopilotProviderTest {
         assertThat(requests.get(1).sessionConfigRequest().contextTierPreference())
                 .isEqualTo(CopilotContextTierPreference.LONG_CONTEXT_REQUIRED);
         assertThat(requests.get(0).prompt()).isEqualTo("C".repeat(20));
-        assertThat(requests.get(1).prompt()).isEqualTo("C".repeat(120));
+        assertThat(requests.get(1).prompt()).isEqualTo("C".repeat(1200));
         assertThat(requests).allSatisfy(request -> {
             assertThat(request.sessionConfigRequest().skillsEnabled()).isFalse();
             assertThat(request.sessionConfigRequest().effectiveAvailableToolNames()).isEmpty();

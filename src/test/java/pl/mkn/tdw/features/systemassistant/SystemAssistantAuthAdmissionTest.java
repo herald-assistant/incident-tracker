@@ -50,6 +50,7 @@ class SystemAssistantAuthAdmissionTest {
                     .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("AUTH_LOGIN_REQUIRED"))
                     .andExpect(jsonPath("$.authProfileId").value("crm_oidc"))
                     .andExpect(header().string("Cache-Control", "no-store"));
+            assertThat(service.get(id).profileId()).isNull();
             assertThat(service.get(id).messages()).isEmpty();
             assertThat(service.get(id).busy()).isFalse();
             verify(ai, never()).answer(any(), any(), any(), any(), any(), any(), any(), any());
@@ -58,8 +59,13 @@ class SystemAssistantAuthAdmissionTest {
             assertThat(service.get(id).messages()).hasSize(2);
             // Three API operations share one OIDC profile: one preflight per turn.
             verify(oidc, times(2)).authorization(auth);
-            service.send(id, new SystemAssistantMessageRequest("Rozmowa bez usuniętego API", "missing", null, null, null));
-            await().until(() -> !service.get(id).busy());
+            mvc.perform(post("/api/system-assistant/conversations/{id}/messages", id).contentType("application/json")
+                            .content("{\"message\":\"Zmiana profilu\",\"profileId\":\"missing\"}"))
+                    .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONVERSATION_PROFILE_LOCKED"));
+            assertThat(service.get(id).messages()).hasSize(2);
+            var anotherId = service.create(null).id();
+            service.send(anotherId, new SystemAssistantMessageRequest("Rozmowa bez usuniętego API", "missing", null, null, null));
+            await().until(() -> !service.get(anotherId).busy());
             verifyNoMoreInteractions(oidc);
         } finally { service.close(); }
     }

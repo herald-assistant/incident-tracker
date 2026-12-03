@@ -11,11 +11,13 @@ import pl.mkn.tdw.aiplatform.copilot.runtime.*;
 import pl.mkn.tdw.aiplatform.copilot.runtime.execution.*;
 import pl.mkn.tdw.aiplatform.copilot.tools.CopilotSdkToolFactory;
 import pl.mkn.tdw.features.systemassistant.ai.*;
+import pl.mkn.tdw.features.systemassistant.ai.SystemAssistantAiPort.TurnAttachments;
 import pl.mkn.tdw.features.systemassistant.api.SystemAssistantConversationController;
 import pl.mkn.tdw.features.systemassistant.chat.SystemAssistantConversationService;
 import pl.mkn.tdw.features.systemassistant.config.SystemAssistantProfileResources;
 import pl.mkn.tdw.features.systemassistant.contract.*;
 import pl.mkn.tdw.integrations.httpauth.OidcLoginPort;
+import pl.mkn.tdw.integrations.openapi.contract.OpenApiFile;
 import pl.mkn.tdw.localworkspace.analysisruns.LocalAnalysisRunOperationGuard;
 import pl.mkn.tdw.testsupport.openapi.OpenApiFileFixtures;
 
@@ -106,7 +108,7 @@ class SystemAssistantAttachmentsTest {
 
         var restarted = service(ai);
         var arrived = new CountDownLatch(2);
-        var captures = new ConcurrentHashMap<String, List<SystemAssistantAiPort.Attachment>>();
+        var captures = new ConcurrentHashMap<String, TurnAttachments>();
         when(ai.answer(any(), any(), any(), any(), any(), any(), any(), any())).thenAnswer(call -> {
             SystemAssistantMessageRequest request = call.getArgument(4);
             captures.put(request.message(), call.getArgument(7));
@@ -120,13 +122,15 @@ class SystemAssistantAttachmentsTest {
             await().atMost(10, TimeUnit.SECONDS).until(() -> !restarted.get(first).busy() && !restarted.get(second).busy());
             for (var id : List.of(first, second)) {
                 var conversation = restarted.get(id);
-                assertThat(captures.get(id)).singleElement().satisfies(file -> {
+                var files = captures.get(id);
+                assertThat(files.currentMessage()).singleElement().satisfies(file -> {
                     assertThat(file.id()).isEqualTo(conversation.attachments().get(0).id());
                     assertThat(file.messageId()).isEqualTo(conversation.messages().get(0).id());
-                    assertThat(file.content()).containsExactly(id.equals(first) ? 11 : 22);
+                    assertThat(files.originalById().apply(file.id()).content()).containsExactly(id.equals(first) ? 11 : 22);
                 });
+                var otherId = restarted.get(id.equals(first) ? second : first).attachments().get(0).id();
+                assertThat(files.originalById().apply(otherId)).isNull();
             }
-            assertThat(captures.get(first).get(0).id()).isNotEqualTo(captures.get(second).get(0).id());
         } finally { restarted.close(); }
     }
 
@@ -162,14 +166,14 @@ class SystemAssistantAttachmentsTest {
         } finally { reopened.close(); }
     }
 
-    @Test void passesAllDurableAttachmentsToEveryTurnAndRejectsUploadsWhileBusy() throws Exception {
+    @Test void readsOnlyNewBlobsAndResolvesAnOlderOriginalOnDemand() throws Exception {
         var ai = mock(SystemAssistantAiPort.class);
         var release = new CountDownLatch(1);
         var entered = new CountDownLatch(1);
         var bitmap = OpenApiFileFixtures.bmp("CRM-215");
-        var seen = new CopyOnWriteArrayList<List<SystemAssistantAiPort.Attachment>>();
+        var seen = new CopyOnWriteArrayList<TurnAttachments>();
         when(ai.answer(any(), any(), any(), any(), any(), any(), any(), any())).thenAnswer(call -> {
-            List<SystemAssistantAiPort.Attachment> files = call.getArgument(7);
+            TurnAttachments files = call.getArgument(7);
             seen.add(files); entered.countDown();
             assertThat(Files.readString(workspace.resolve("runs").resolve(SystemAssistantTestSupport.history(workspace)
                     .interruptedIds().get(0)).resolve("run.json"))).contains("report.BMP");
@@ -186,14 +190,23 @@ class SystemAssistantAttachmentsTest {
                     .isInstanceOfSatisfying(SystemAssistantException.class, error -> assertThat(error.code()).isEqualTo("CHAT_BUSY"));
             release.countDown();
             await().atMost(5, TimeUnit.SECONDS).until(() -> !service.get(id).busy());
+            var metadata = service.get(id).attachments().get(0);
+            var path = workspace.resolve("runs").resolve(id).resolve("attachments").resolve(metadata.id() + ".bmp");
+            Files.delete(path);
             service.send(id, new SystemAssistantMessageRequest("Drugie pytanie", "test_profile", null, null, null));
             await().atMost(5, TimeUnit.SECONDS).until(() -> !service.get(id).busy());
-            assertThat(seen).hasSize(2).allSatisfy(files -> {
-                assertThat(files).hasSize(1);
-                assertThat(files.get(0).content()).isEqualTo(bitmap);
-                assertThat(files.get(0).name()).isEqualTo("report.BMP");
-                assertThat(files.get(0).mimeType()).isEqualTo("image/bmp");
-            });
+            assertThat(service.get(id).messages()).last().satisfies(message -> assertThat(message.status()).isEqualTo("COMPLETED"));
+            assertThat(seen).hasSize(2);
+            assertThat(seen.get(0).currentMessage()).containsExactly(metadata);
+            var resumed = seen.get(1);
+            assertThat(resumed.currentMessage()).isEmpty();
+            assertThatThrownBy(() -> resumed.originalById().apply(metadata.id()))
+                    .isInstanceOfSatisfying(SystemAssistantException.class, error -> assertThat(error.code()).isEqualTo("ATTACHMENT_UNAVAILABLE"));
+            Files.write(path, bitmap);
+            var original = resumed.originalById().apply(metadata.id());
+            assertThat(original.name()).isEqualTo("report.BMP");
+            assertThat(original.mimeType()).isEqualTo("image/bmp");
+            assertThat(original.content()).isEqualTo(bitmap);
         } finally { release.countDown(); service.close(); }
     }
 
@@ -222,10 +235,11 @@ class SystemAssistantAttachmentsTest {
         var runner = new SystemAssistantCopilotRunner(() -> "fixture", new CopilotSdkToolFactory(List.of(), mapper, List.of(), null),
                 new OpenApiToolSetFactory((execution, arguments) -> null, mapper), preparation, gateway,
                 new SystemAssistantPrompt(mapper), CopilotSessionCleanup.NO_OP);
+        var attachments = SystemAssistantTestSupport.attachments(new OpenApiFile("image.png", "image/png", new byte[]{1, 2, 3}),
+                new OpenApiFile("crm.BMP", "image/bmp", OpenApiFileFixtures.bmp("CRM-215")));
         runner.answer("turn", new SystemAssistantProfileResources(List.of(), List.of()),
-                null, List.of(), new SystemAssistantMessageRequest("Pytanie", "test_profile", null, null, null), ignored -> {}, ignored -> {},
-                List.of(new SystemAssistantAiPort.Attachment("id-image.png", "user", "image.png", "image/png", new byte[]{1, 2, 3}),
-                        new SystemAssistantAiPort.Attachment("id-crm.BMP", "user", "crm.BMP", "image/bmp", OpenApiFileFixtures.bmp("CRM-215"))));
+                null, new SystemAssistantAiPort.SessionTurn("system-assistant-chat", true, "user"), new SystemAssistantMessageRequest("Pytanie", "test_profile", null, null, null), ignored -> {}, ignored -> {},
+                attachments);
         assertThat(options.getAttachments()).hasSize(2);
         assertThat(options.getAttachments().get(0)).isInstanceOfSatisfying(BlobAttachment.class, blob -> {
             assertThat(blob.getDisplayName()).isEqualTo("[id-image.png] image.png");

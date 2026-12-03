@@ -38,16 +38,32 @@ public class CopilotSdkToolFactory {
             CopilotToolDescriptionContext descriptionContext,
             List<ToolCallback> sessionCallbacks
     ) {
-        return toolCallbacksByName(sessionCallbacks).values().stream()
+        return definitions(sessionContext, descriptionContext, toolCallbackProviders, sessionCallbacks);
+    }
+
+    /** Uses only callbacks supplied by the session, without loading the global MCP catalog. */
+    public List<ToolDefinition> createSessionToolDefinitions(
+            CopilotToolSessionContext sessionContext,
+            CopilotToolDescriptionContext descriptionContext,
+            List<ToolCallback> sessionCallbacks
+    ) {
+        return definitions(sessionContext, descriptionContext, List.of(), sessionCallbacks);
+    }
+
+    private List<ToolDefinition> definitions(CopilotToolSessionContext sessionContext,
+                                             CopilotToolDescriptionContext descriptionContext,
+                                             List<ToolCallbackProvider> providers,
+                                             List<ToolCallback> sessionCallbacks) {
+        return toolCallbacksByName(providers, sessionCallbacks).values().stream()
                 .sorted(Comparator.comparing(callback -> callback.getToolDefinition().name()))
                 .map(callback -> toCopilotToolDefinition(callback, sessionContext, descriptionContext))
                 .toList();
     }
 
-    private Map<String, ToolCallback> toolCallbacksByName(List<ToolCallback> sessionCallbacks) {
+    private Map<String, ToolCallback> toolCallbacksByName(List<ToolCallbackProvider> providers, List<ToolCallback> sessionCallbacks) {
         var callbacksByName = new LinkedHashMap<String, ToolCallback>();
 
-        for (var provider : toolCallbackProviders) {
+        for (var provider : providers) {
             for (var callback : provider.getToolCallbacks()) {
                 callbacksByName.putIfAbsent(callback.getToolDefinition().name(), callback);
             }

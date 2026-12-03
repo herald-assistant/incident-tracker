@@ -11,12 +11,13 @@ import java.util.List;
 final class SystemAssistantAttachments {
     private SystemAssistantAttachments() {}
 
-    static List<BlobAttachment> prepare(List<SystemAssistantAiPort.Attachment> files) {
+    static List<BlobAttachment> prepare(SystemAssistantAiPort.TurnAttachments attachments) {
         var result = new ArrayList<BlobAttachment>();
-        for (var file : files) {
+        for (var entry : attachments.currentMessage()) {
+            var file = attachments.originalById().apply(entry.id());
             try {
                 for (var prepared : DocumentAttachmentPreparer.prepare(file.name(), file.mimeType(), file.content()))
-                    result.add(blob("[" + file.id() + "] " + prepared.name(), prepared.mimeType(), prepared.content()));
+                    result.add(blob("[" + entry.id() + "] " + prepared.name(), prepared.mimeType(), prepared.content()));
             } catch (IllegalArgumentException failure) {
                 throw new SystemAssistantException("ATTACHMENT_INVALID", UserFacingErrorType.BAD_REQUEST,
                         "Nie można odczytać załącznika „" + file.name() + "”. Sprawdź jego zawartość i format.");

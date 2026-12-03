@@ -55,7 +55,7 @@ class SystemAssistantProfilesTest {
         assertThat(configurations.current()).isEqualTo(current);
     }
 
-    @Test void switchesProfileWithinTheSameHistoryAndAcceptsProfilesWithOnlyMissingResources() throws Exception {
+    @Test void pinsTheFirstProfileAndRequiresANewConversationForAnotherProfile() throws Exception {
         configurations.save(configuration("CURRENT"));
         var seen = new java.util.concurrent.CopyOnWriteArrayList<SystemAssistantProfileResources>();
         var ai = org.mockito.Mockito.mock(pl.mkn.tdw.features.systemassistant.ai.SystemAssistantAiPort.class);
@@ -68,19 +68,24 @@ class SystemAssistantProfilesTest {
         var service = new pl.mkn.tdw.features.systemassistant.chat.SystemAssistantConversationService(configurations, ai,
                 SystemAssistantTestSupport.history(workspace), new pl.mkn.tdw.localworkspace.analysisruns.LocalAnalysisRunOperationGuard(), org.mockito.Mockito.mock(pl.mkn.tdw.integrations.httpauth.OidcLoginPort.class));
         try {
-            var id = service.create(null).id();
             for (var profile : List.of("first", "second", "empty")) {
-                service.send(id, new pl.mkn.tdw.features.systemassistant.contract.SystemAssistantMessageRequest("Dalej", profile, null, null, null));
-                org.awaitility.Awaitility.await().until(() -> !service.get(id).busy());
+                var draft = service.create(null);
+                assertThat(draft.profileId()).isNull();
+                var turn = new pl.mkn.tdw.features.systemassistant.contract.SystemAssistantMessageRequest("Dalej", profile, null, null, null);
+                assertThat(service.send(draft.id(), turn).profileId()).isEqualTo(profile);
+                org.awaitility.Awaitility.await().until(() -> !service.get(draft.id()).busy());
+                var other = profile.equals("first") ? "second" : "first";
+                assertThatThrownBy(() -> service.send(draft.id(),
+                        new pl.mkn.tdw.features.systemassistant.contract.SystemAssistantMessageRequest("Zmiana", other, null, null, null)))
+                        .isInstanceOfSatisfying(SystemAssistantException.class,
+                                error -> assertThat(error.code()).isEqualTo("CONVERSATION_PROFILE_LOCKED"));
+                assertThat(service.get(draft.id()).messages()).hasSize(2);
+                assertThat(service.get(draft.id()).profileId()).isEqualTo(profile);
             }
-            assertThat(service.get(id).messages()).hasSize(6);
+            assertThat(seen).hasSize(3);
             assertThat(seen.get(0).skills()).extracting(Skill::id).containsExactly("shared");
             assertThat(seen.get(1).skills()).extracting(Skill::id).containsExactly("shared", "private");
             assertThat(seen.get(2).executions()).isEmpty();
-            assertThatThrownBy(() -> service.send(id,
-                    new pl.mkn.tdw.features.systemassistant.contract.SystemAssistantMessageRequest("Nie wykonuj", "gone", null, null, null)))
-                    .isInstanceOf(SystemAssistantException.class);
-            assertThat(service.get(id).messages()).hasSize(6);
         } finally { service.close(); }
     }
 }

@@ -20,8 +20,8 @@ logowania do TDW ani GitHub PAT. [Kontrakt](http-api-authentication.md).
 System Assistant (`system-assistant.enabled=false` domyślnie) używa
 neutralnego importera/REST `integrations.openapi`, callbacków i osobnego MCP
 `agenttools.openapi`. Chat-first feature `features.systemassistant` posiada
-bieżącą konfigurację i tworzy NEW per tura bez raportu analitycznego.
-Trwałe rozmowy są zapisywane we wspólnej Analysis History. Pliki rozmowy są zapisywane w katalogu runu i dołączane jako SDK blobs w każdej turze; PDF jest renderowany w pamięci do obrazów wszystkich stron dla każdego modelu. Metadane pozostają poza eksportowanym transkryptem. Browser Tools
+bieżącą konfigurację i wznawia tę samą sesję SDK od drugiej tury bez raportu analitycznego.
+Trwałe rozmowy są zapisywane we wspólnej Analysis History. Pliki rozmowy są zapisywane w katalogu runu i dołączane jako SDK blobs przy wysłaniu wiadomości, do której należą; PDF jest renderowany w pamięci do obrazów wszystkich stron dla każdego modelu. Metadane pozostają poza eksportowanym transkryptem. Browser Tools
 pozwala wybrać nową lub wcześniejszą rozmowę w osadzonym panelu bez pełnego TDW.
 Kontynuacja zachowuje pierwotny kontekst, a narzędzia i skille pobiera z aktualnej
 konfiguracji. Obecne analizy i globalny katalog
@@ -832,9 +832,10 @@ Szczegolowy diagram runtime/data-flow i compile-time importow jest w
   Neutralne elementy runtime SDK: properties, model listing, client options,
   persistent effective katalog skilli, jego seed/save/restore, `SessionConfig`, `MessageOptions`
   i prepared session bez znajomosci incident promptu ani incident policy.
-  Opcjonalne feature-owned durable system instructions mapuje 1:1 na SDK
-  `systemMessage` w trybie `APPEND` dla create i resume. Platforma nie buduje
-  ich tresci ani nie interpretuje kontraktu feature'a. `CopilotClientOptions`
+  Platforma ustawia `SystemMessageMode.REPLACE` dla każdej sesji create i resume.
+  Treść składa się z opcjonalnych trwałych instrukcji feature'a oraz wspólnej
+  wskazówki użycia `tool_output_read_chunk`. Preflight wyboru modelu uwzględnia
+  tę samą wiadomość systemową. `CopilotClientOptions`
   moze tez miec opcjonalny exporter OTLP procesu CLI do Agent Scanner;
   konfiguracja jest platformowa i wspolna dla feature'ow. CLI oraz sesje
   create/resume uzywaja dedykowanego katalogu roboczego poza checkoutem TDW,
@@ -1120,11 +1121,9 @@ Znaczenie grup UI:
   tez opcjonalne cache read/write oraz reasoning. Brak metryki w dowolnym
   wywolaniu daje jawny brak danych w agregacie. Reasoning jest czescia output;
   suma tokenow to input + output. Aplikacja nie utrzymuje cennika modeli.
-- Diagnostyka OTLP z procesu Copilot CLI jest wlaczona w
-  `application.properties` dla lokalnego Agent Scanner na porcie 8081.
-  Pelne tresci pozostaja
-  wylaczone bez osobnego opt-in. TDW loguje status eksportu przy starcie i
-  nie trzyma raw OTLP we wlasnej bazie.
+- Diagnostyka Copilot CLI domyślnie zapisuje pełną treść udostępnioną przez
+  CLI w `tdw-data/telemetry/<sessionId>.jsonl`. Operator może wybrać
+  wysyłkę OTLP/HTTP do Agent Scanner. TDW loguje ustawienia przy starcie.
 - Aktywnosc sesji Copilota jest productized i widoczna w job state jako
   generyczne `shared.ai.AnalysisAiActivityEvent`: turny, komunikaty,
   wywolania tooli, snapshoty context tokens/messages i usage eventy. Frontend

@@ -7,6 +7,7 @@ import pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSdkProperties;
 import pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionConfigRequest;
 import pl.mkn.tdw.aiplatform.copilot.runtime.options.CopilotModelOption;
 import pl.mkn.tdw.aiplatform.copilot.runtime.options.CopilotModelOptionsResponse;
+import pl.mkn.tdw.aiplatform.copilot.tools.output.CopilotToolOutputReader;
 import pl.mkn.tdw.shared.ai.AnalysisAiActivityEvent;
 
 import java.util.ArrayList;
@@ -19,6 +20,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CopilotInitialContextModelSelectorTest {
 
     private static final CopilotModelSelection OVERFLOW = new CopilotModelSelection("crm-extended", "high");
+    // The test estimator counts one token per character.
+    private static final int PLATFORM_TOKENS = CopilotToolOutputReader.instructions(null).length();
 
     @Test
     void shouldKeepDefaultBelowWindowAndPublishDecisionBeforeReturningRequest() {
@@ -32,7 +35,7 @@ class CopilotInitialContextModelSelectorTest {
         assertThat(result.sessionConfigRequest().tools()).isEmpty();
         assertThat(events).singleElement().satisfies(event -> assertThat(event.details())
                 .containsEntry("selectedModel", "crm-default")
-                .containsEntry("estimatedInitialTokens", 79L));
+                .containsEntry("estimatedInitialTokens", PLATFORM_TOKENS + 79L));
     }
 
     @Test
@@ -43,7 +46,7 @@ class CopilotInitialContextModelSelectorTest {
         assertThat(result.sessionConfigRequest().contextTierPreference()).isEqualTo(CopilotContextTierPreference.LONG_CONTEXT_REQUIRED);
         assertThat(events).singleElement().satisfies(event -> assertThat(event.details())
                 .containsEntry("reasoningEffort", "high")
-                .containsEntry("estimatedInitialTokens", 100L));
+                .containsEntry("estimatedInitialTokens", PLATFORM_TOKENS + 100L));
     }
 
     @Test
@@ -57,7 +60,7 @@ class CopilotInitialContextModelSelectorTest {
     @Test
     void shouldRespectInputLimitEvenWhenTotalWindowHasSpace() {
         var limited = new CopilotModelOption("crm-default", "CRM", true, List.of("low"), "low",
-                200, 0, "", null, 50, 0);
+                PLATFORM_TOKENS + 200, 0, "", null, PLATFORM_TOKENS + 50, 0);
         var result = selector(settings(), List.of(limited, models(false).get(1)))
                 .select(request(50, new ArrayList<>()), OVERFLOW);
         assertThat(result.sessionConfigRequest().modelSelection()).isEqualTo(OVERFLOW);
@@ -114,8 +117,10 @@ class CopilotInitialContextModelSelectorTest {
 
     private List<CopilotModelOption> models(boolean defaultExtended) {
         return List.of(
-                new CopilotModelOption("crm-default", "CRM default", true, List.of("low"), "low", 100, defaultExtended ? 1000 : 0),
-                new CopilotModelOption("crm-extended", "CRM extended", true, List.of("high"), "high", 200, 1000)
+                new CopilotModelOption("crm-default", "CRM default", true, List.of("low"), "low",
+                        PLATFORM_TOKENS + 100, defaultExtended ? PLATFORM_TOKENS + 1000 : 0),
+                new CopilotModelOption("crm-extended", "CRM extended", true, List.of("high"), "high",
+                        PLATFORM_TOKENS + 200, PLATFORM_TOKENS + 1000)
         );
     }
 

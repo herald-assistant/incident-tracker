@@ -64,10 +64,21 @@ export class SystemAssistantPage implements OnInit, FormTourSource {
     const page = this.ingress.context();
     return page ? matchesProfileUrl(profile.urlPattern, page.origin + page.pathname) : profile.urlPattern === '*';
   }));
-  readonly profileOptions = computed(() => this.availableProfiles().map(profile => ({value: profile.id, label: profile.name})));
-  readonly selectedProfileId = computed(() => this.availableProfiles().some(profile => profile.id === this.profileId()) ? this.profileId() : '');
-  readonly profileNotice = computed(() => this.availableProfiles().length ? 'Wybierz profil i model przed wysłaniem wiadomości.'
-    : this.embedded ? 'Brak profili pasujących do strony. Dodaj lub popraw profil w konfiguracji TDW.' : 'Dodaj profil w zakładce Profile.');
+  readonly profileLocked = computed(() => !!this.conversation()?.profileId || this.messages().length > 0);
+  readonly displayedProfileId = computed(() => this.profileLocked() ? this.conversation()?.profileId || '' : this.profileId());
+  readonly profileOptions = computed(() => {
+    const pinned = this.conversation()?.profileId;
+    if (pinned) return [{value: pinned, label: this.activeProfiles().find(profile => profile.id === pinned)?.name ?? pinned}];
+    return this.availableProfiles().map(profile => ({value: profile.id, label: profile.name}));
+  });
+  readonly selectedProfileId = computed(() => this.availableProfiles().some(profile => profile.id === this.displayedProfileId()) ? this.displayedProfileId() : '');
+  readonly profileNotice = computed(() => {
+    if (this.profileLocked()) return this.conversation()?.profileId
+      ? 'Profil tej rozmowy jest niedostępny w tym widoku. Aby użyć innego profilu, rozpocznij nową rozmowę.'
+      : 'Rozmowa nie ma zapisanego profilu. Rozpocznij nową rozmowę, aby wysłać wiadomość.';
+    return this.availableProfiles().length ? 'Wybierz profil i model przed wysłaniem wiadomości.'
+      : this.embedded ? 'Brak profili pasujących do strony. Dodaj lub popraw profil w konfiguracji TDW.' : 'Dodaj profil w zakładce Profile.';
+  });
   readonly workspaceView = signal('skills');
   readonly workspaceTabs = [
     {id: 'skills', tabLabel: 'Skille'},
@@ -154,7 +165,7 @@ export class SystemAssistantPage implements OnInit, FormTourSource {
       onCleanup(() => this.browser.removeEventListener('beforeunload', beforeUnload));
     });
     effect(() => {
-      if (this.embedded && this.ready() && this.ingress.status() === 'received' && this.profileId() && !this.selectedProfileId()) this.profileId.set('');
+      if (!this.profileLocked() && this.embedded && this.ready() && this.ingress.status() === 'received' && this.profileId() && !this.selectedProfileId()) this.profileId.set('');
     });
     afterRenderEffect(() => {
       const pending = this.pendingLoginMessage();

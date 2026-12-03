@@ -1,6 +1,7 @@
 package pl.mkn.tdw.features.systemassistant.ai;
 
 import com.github.copilot.rpc.ToolDefer;
+import com.github.copilot.rpc.ToolDefinition;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -16,12 +17,9 @@ import pl.mkn.tdw.aiplatform.copilot.tools.description.CopilotToolDescriptionCon
 import pl.mkn.tdw.features.systemassistant.config.SystemAssistantProfileResources;
 import pl.mkn.tdw.features.systemassistant.contract.SystemAssistantConversation;
 import pl.mkn.tdw.features.systemassistant.contract.SystemAssistantMessageRequest;
-import pl.mkn.tdw.integrations.openapi.contract.OpenApiFile;
 import pl.mkn.tdw.shared.ai.AnalysisAiActivityEvent;
-import pl.mkn.tdw.shared.ai.AnalysisChatMessageResponse;
 import pl.mkn.tdw.shared.evidence.AnalysisEvidenceSection;
 
-import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -46,24 +44,24 @@ public class SystemAssistantCopilotRunner implements SystemAssistantAiPort {
     }
 
     public CopilotRunRequest assemble(String turnId, SystemAssistantProfileResources profile,
-                                      SystemAssistantConversation.PageContext page, List<AnalysisChatMessageResponse> history,
+                                      SystemAssistantConversation.PageContext page, SessionTurn sessionTurn,
                                       SystemAssistantMessageRequest request, Consumer<AnalysisEvidenceSection> evidence,
-                                      Consumer<AnalysisAiActivityEvent> activity, List<Attachment> attachments) {
-        var originals = new LinkedHashMap<String, OpenApiFile>();
-        for (var file : attachments)
-            originals.put(file.id(), new OpenApiFile(file.name(), file.mimeType(), file.content()));
-        var callbacks = tools.create(profile.executions(), new AtomicBoolean(), originals);
-        var names = callbacks.stream().map(callback -> callback.getToolDefinition().name()).toList();
-        var session = new CopilotToolSessionContext(turnId, "system-assistant-" + turnId, Map.of());
-        var definitions = sdkTools.createToolDefinitions(session, CopilotToolDescriptionContext.profile("system-assistant"), callbacks)
-                .stream().filter(tool -> names.contains(tool.name()))
-                .map(tool -> tool.defer(ToolDefer.AUTO)).toList();
+                                      Consumer<AnalysisAiActivityEvent> activity, TurnAttachments attachments) {
+        var callbacks = tools.create(profile.executions(), new AtomicBoolean(), attachments.originalById());
+        var session = new CopilotToolSessionContext(turnId, sessionTurn.sessionId(), Map.of());
+        var defer = profile.usesToolSearch() ? ToolDefer.AUTO : ToolDefer.NEVER;
+        var definitions = sdkTools.createSessionToolDefinitions(session,
+                CopilotToolDescriptionContext.profile("system-assistant"), callbacks).stream()
+                .map(tool -> tool.defer(defer)).toList();
+        var names = definitions.stream().map(ToolDefinition::name).toList();
         var config = new CopilotSessionConfigRequest(session.copilotSessionId(), definitions, names,
                 new CopilotModelSelection(request.model(), request.reasoningEffort()),
-                "Używaj wyłącznie bieżących narzędzi OpenAPI tej tury.", false)
+                "Używaj narzędzi udostępnionych w tej turze.", false)
                 .withDurableSystemInstructions(prompts.instructions(profile));
-        return new CopilotRunRequest(turnId, CopilotRunAuth.localToken(), CopilotSessionTarget.newSession(),
-                prompts.conversation(page, request.pageContext(), history, attachments), config, Map.of(), null, evidence,
+        var target = sessionTurn.followUp() ? CopilotSessionTarget.existing(sessionTurn.sessionId()) : CopilotSessionTarget.newSession();
+        var prompt = prompts.message(sessionTurn.followUp() ? null : page, request, attachments.currentMessage());
+        return new CopilotRunRequest(turnId, CopilotRunAuth.localToken(), target,
+                prompt, config, Map.of(), null, evidence,
                 activityWithLabels(profile, activity));
     }
 
@@ -91,17 +89,19 @@ public class SystemAssistantCopilotRunner implements SystemAssistantAiPort {
 
     @Override
     public Reply answer(String turnId, SystemAssistantProfileResources profile,
-                        SystemAssistantConversation.PageContext page, List<AnalysisChatMessageResponse> history,
+                        SystemAssistantConversation.PageContext page, SessionTurn sessionTurn,
                         SystemAssistantMessageRequest request, Consumer<AnalysisEvidenceSection> evidence,
-                        Consumer<AnalysisAiActivityEvent> activity, List<Attachment> attachments) {
-        var run = assemble(turnId, profile, page, history, request, evidence, activity, attachments);
+                        Consumer<AnalysisAiActivityEvent> activity, TurnAttachments attachments) {
+        var run = assemble(turnId, profile, page, sessionTurn, request, evidence, activity, attachments);
         var prepared = preparation.prepare(run);
-        try {
+        if (!attachments.currentMessage().isEmpty())
             prepared.messageOptions().setAttachments(SystemAssistantAttachments.prepare(attachments));
-            var result = gateway.execute(prepared);
-            return new Reply(result.content(), result.usage());
-        } finally {
-            cleanup.deleteSession(run.sessionConfigRequest().sessionId(), run.auth());
-        }
+        var result = gateway.execute(prepared);
+        return new Reply(result.content(), result.usage());
+    }
+
+    @Override
+    public void deleteSession(String sessionId) {
+        cleanup.deleteSession(sessionId, CopilotRunAuth.localToken());
     }
 }

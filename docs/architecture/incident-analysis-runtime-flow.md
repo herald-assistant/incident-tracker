@@ -772,7 +772,7 @@ nich dostepu.
 Nie ma obecnie osobnego registry niewidocznej dla operatora telemetryki sesji.
 Platformowy eksport OTLP procesu Copilot CLI przekazuje surowe sygnaly do
 osobnego Agent Scanner, widocznego dla operatora, gdy jest wlaczony.
-Obecna konfiguracja aplikacji wlacza go dla `127.0.0.1:8081`.
+Eksport jest domyślnie wyłączony. Po włączeniu domyślny eksporter zapisuje pliki sesji. Agent Scanner wymaga wyboru eksportera `otlp-http`.
 Nie zmienia on `AnalysisAiUsage`, activity, job state ani kontraktu wyniku.
 Execution gateway agreguje tylko zdarzenia SDK potrzebne do publicznego
 `shared.ai.AnalysisAiUsage`:
@@ -892,7 +892,8 @@ analysis.ai.copilot.client-stop-timeout=20s
 analysis.ai.copilot.model-options-timeout=20s
 analysis.ai.copilot.model-options-cache-ttl=10m
 analysis.ai.copilot.skill-resource-root=copilot/skills
-analysis.ai.copilot.telemetry.enabled=${TDW_COPILOT_OTLP_ENABLED:true}
+analysis.ai.copilot.telemetry.enabled=${TDW_COPILOT_OTLP_ENABLED:false}
+analysis.ai.copilot.telemetry.exporter-type=${TDW_COPILOT_OTEL_EXPORTER_TYPE:file}
 analysis.ai.copilot.telemetry.otlp-endpoint=${TDW_COPILOT_OTLP_ENDPOINT:http://127.0.0.1:8081}
 analysis.ai.copilot.telemetry.capture-content=${TDW_COPILOT_OTLP_CAPTURE_CONTENT:true}
 analysis.ai.copilot.telemetry.source-name=${TDW_COPILOT_OTLP_SOURCE_NAME:team-delivery-workspace}

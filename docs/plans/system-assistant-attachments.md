@@ -4,6 +4,10 @@ Status: done
 
 Source need: brak osobnego dokumentu
 
+Plan dokumentuje pierwszą implementację i jej próby z CLI. Po wprowadzeniu
+wznowienia sesji SDK pliki są dołączane tylko do przypisanej wiadomości.
+Bieżące zachowanie opisuje [przepływ System Assistanta](../architecture/system-assistant-runtime-flow.md#pliki-dodane-przez-operatora).
+
 ## Potrzeba / dlaczego
 
 Operator dołącza obrazy PNG/JPEG/WebP/GIF, PDF i DOCX do rozmowy. Zakres został
@@ -14,7 +18,7 @@ ustalony w rozmowie i zatwierdzony poleceniem wykonania minimalnej implementacji
 Feature-owned strumieniowy upload `application/octet-stream` zapisuje pliki przed kolejną wiadomością w
 `runs/{id}/attachments/{uuid}.{extension}`. Metadane są w lokalnym `storeSnapshot`
 tego samego run.json, poza eksportowanym transkryptem. GET rozmowy zwraca listę
-metadanych. Każda NEW tura dołącza wszystkie zapisane pliki jako SDK blobs.
+metadanych. W pierwszej implementacji każda tura dołączała wszystkie zapisane pliki jako SDK blobs.
 Feature-owned adapter SDK przygotowuje załączniki po platformowym prepare.
 PDF jest renderowany przez PDFBox do obrazów JPEG wszystkich stron, w pamięci,
 jednakowo dla każdego modelu; oryginał pozostaje w runie. Obrazy i DOCX pozostają
@@ -66,8 +70,8 @@ Usuwanie danych ogranicza się do usunięcia rozmowy przez istniejące API/histo
 
 ## Kryteria akceptacji
 
-Pliki są trwale zapisane przed wiadomością, wracają po odczycie historii,
-docierają do każdej NEW tury z oryginalną nazwą i MIME; eksport ich nie zawiera.
+Pierwotne próby sprawdzały trwały zapis przed wiadomością, odtworzenie z historii,
+dołączenie plików do osobnych sesji z oryginalną nazwą i MIME oraz wyłączenie plików z eksportu.
 Upload busy/nieznanego runu jest odrzucany. Usunięcie runu usuwa pliki.
 Kontrolka działa w ramce i pełnym ekranie; brak tymczasowego storage w FE.
 

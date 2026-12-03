@@ -53,7 +53,7 @@ need. Zasady tworzenia i zatwierdzania planow sa w `../AGENTS.md`.
   `features.releasesummary` oraz `frontend/src/app/features/release-summary`.
 - [system-assistant-runtime-flow.md](system-assistant-runtime-flow.md)
   konfigurowalny chat operacyjny, dynamiczny katalog OpenAPI/MCP, bieżące skille,
-  nowa sesja SDK na turę, trwała historia i jej kontynuacja w Browser Tools.
+  jedna sesja SDK na rozmowę, trwała historia i jej kontynuacja w Browser Tools.
   Konfigurację i pracę z chatem
   opisuje [instrukcja obsługi](../system-assistant.md).
 - `package-dependencies.md`
@@ -228,14 +228,12 @@ klienta oraz create/resume. `skill-resource-project-directory=${user.dir}`
 sluzy tylko deweloperskiemu fallbackowi odczytu `src/main/resources/copilot/skills`;
 nie jest katalogiem roboczym CLI. Nadpisanie CWD sciezka w repo przywraca
 automatyczne ladowanie instrukcji projektu. Po zmianie CWD uruchom aplikacje
-ponownie i sprawdz nowa sesje w Agent Scanner.
+ponownie i sprawdz instrukcje w telemetrii nowej sesji.
 
-Eksport OTLP Copilot CLI jest w `CopilotSessionConfigFactory.clientOptions`,
-sterowany przez `analysis.ai.copilot.telemetry`; dotyczy wspolnego runtime,
-nie konkretnego feature'a. `application.properties` wlacza go dla lokalnego
-Agent Scanner na porcie 8081, z `capture-content=true`. Agent Scanner jest
-widocznym miejscem odczytu;
-`../copilot-sdk-otlp-agent-scanner.md` opisuje uruchomienie i rollback.
+Diagnostykę wszystkich feature’ów konfiguruje `analysis.ai.copilot.telemetry`.
+Domyślny eksporter CLI zapisuje plik JSONL z treścią dla każdej sesji SDK.
+Można przełączyć go na OTLP/HTTP do Agent Scanner. Ustawienia, odczyt i rollback
+opisuje [diagnostyka Copilot SDK](../copilot-sdk-otlp-agent-scanner.md).
 
 `SessionConfig.skillDirectories` i `ResumeSessionConfig.skillDirectories`
 domyslnie otrzymuja dokladnie jeden wspolny root `${copilot-home}/skills`
@@ -273,8 +271,9 @@ instrukcje kontynuacji, a rejestracje report,
 tool evidence i tool budget pozostaja aktywne przez oba uchwyty. Nie przywracaj
 wariantu opartego o `CopilotSession.setModel`: dotyczy on nastepnej wiadomosci,
 a trzeci `String` jest `reasoningSummary`, nie context tier. Durable
-instructions sa feature-owned, platforma mapuje je na `SystemMessageMode.APPEND`
-dla create i resume; nie umieszczaj w nich duzych source artifacts. Nie dodawaj
+instructions należą do feature'a. Platforma łączy je ze wskazówką czytnika
+wyników i stosuje `SystemMessageMode.REPLACE` dla create i resume.
+Duże artefakty źródłowe umieszczaj w zwykłym prompcie. Nie dodawaj
 list identyfikatorow modeli ani logiki po nazwie modelu. W razie regresji wylacz
 wybor tieru przez `analysis.ai.copilot.context-tier.enabled=false`; aby razem z
 nim przywrocic progi SDK, ustaw infinite sessions na background 80% i buffer

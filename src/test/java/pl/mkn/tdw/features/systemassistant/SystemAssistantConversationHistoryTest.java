@@ -46,10 +46,10 @@ class SystemAssistantConversationHistoryTest {
         when(snapshot.forProfile("test_profile")).thenReturn(old);
         var seen = new AtomicReference<SystemAssistantProfileResources>();
         var seenPage = new AtomicReference<SystemAssistantConversation.PageContext>();
-        var transcript = new AtomicReference<List<AnalysisChatMessageResponse>>();
+        var sessions = new CopyOnWriteArrayList<SystemAssistantAiPort.SessionTurn>();
         var ai = mock(SystemAssistantAiPort.class);
         when(ai.answer(any(), any(), any(), any(), any(), any(), any(), any())).thenAnswer(call -> {
-            seen.set(call.getArgument(1)); seenPage.set(call.getArgument(2)); transcript.set(call.getArgument(3));
+            seen.set(call.getArgument(1)); seenPage.set(call.getArgument(2)); sessions.add(call.getArgument(3));
             return new SystemAssistantAiPort.Reply("Odpowiedź", null);
         });
         var page = new SystemAssistantConversation.PageContext("https://crm.example", "/customers/C-100", "Klient", Instant.now().toString());
@@ -67,10 +67,16 @@ class SystemAssistantConversationHistoryTest {
                 List.of(new pl.mkn.tdw.integrations.openapi.contract.OpenApiExecution(tool, null)));
         when(snapshot.forProfile("test_profile")).thenReturn(current);
         try (var reopened = new ServiceClose(new SystemAssistantConversationService(configurations, ai, history(store()), new LocalAnalysisRunOperationGuard(), mock(pl.mkn.tdw.integrations.httpauth.OidcLoginPort.class)))) {
+            assertThat(reopened.service.get(id).profileId()).isEqualTo("test_profile");
+            assertThatThrownBy(() -> reopened.service.send(id, new SystemAssistantMessageRequest("Zmiana", "other", null, null, null)))
+                    .isInstanceOfSatisfying(SystemAssistantException.class, failure ->
+                            assertThat(failure.code()).isEqualTo("CONVERSATION_PROFILE_LOCKED"));
             assertThat(reopened.service.get(id).messages()).hasSize(2);
             reopened.service.send(id, request("Kontynuacja")); await().until(() -> !reopened.service.get(id).busy());
             assertThat(seen.get()).isEqualTo(current); assertThat(seenPage.get()).isEqualTo(page);
-            assertThat(transcript.get()).extracting(AnalysisChatMessageResponse::content).containsExactly("Pierwsze pytanie", "Odpowiedź", "Kontynuacja");
+            assertThat(sessions).extracting(SystemAssistantAiPort.SessionTurn::sessionId).containsExactly("system-assistant-" + id, "system-assistant-" + id);
+            assertThat(sessions).extracting(SystemAssistantAiPort.SessionTurn::followUp).containsExactly(false, true);
+            assertThat(store.findById(id).orElseThrow().continuation().copilotSessionId()).isEqualTo("system-assistant-" + id);
             assertThat(reopened.service.get(id).messages()).hasSize(4);
             store.rename(id, "Moja rozmowa"); reopened.service.send(id, request("Dalej")); await().until(() -> !reopened.service.get(id).busy());
             assertThat(store.listRuns().get(0).name()).isEqualTo("Moja rozmowa");
@@ -95,24 +101,48 @@ class SystemAssistantConversationHistoryTest {
             reply.complete("Odpowiedź", null, null);
             messages.add(reply.snapshot());
         }
-        var conversation = new SystemAssistantConversation(id, false, null, messages, List.of());
-        var defaultName = history.save(created, conversation, null);
+        var conversation = new SystemAssistantConversation(id, "test_profile", false, null, messages, List.of());
+        var defaultName = history.save(created, conversation, null, null);
         store.rename(id, "Tytuł operatora");
         clearInvocations(files);
 
-        history.save(created, conversation, defaultName);
+        history.save(created, conversation, defaultName, null);
 
         verify(files).read(paths.runFile(id), LocalAnalysisRunRecord.class);
         verify(files, times(2)).read(paths.indexFile(), LocalAnalysisRunIndex.class);
         assertThat(store.listRuns().get(0).name()).isEqualTo("Tytuł operatora");
     }
 
+    @Test void aTranscriptWithoutAnOriginalProfileCannotAcquireOneOnReopen() {
+        var store = store();
+        var history = history(store);
+        var now = Instant.now();
+        var id = UUID.randomUUID().toString();
+        var reply = AnalysisChatMessageState.inProgressAssistant("reply", now);
+        reply.complete("Gotowe", null, null);
+        var messages = List.of(AnalysisChatMessageState.completedUser("user", "Sprawdź CRM", now).snapshot(), reply.snapshot());
+        history.save(now, new SystemAssistantConversation(id, null, false, null, messages, List.of()), null, null);
+        var ai = mock(SystemAssistantAiPort.class);
+        try (var reopened = new ServiceClose(new SystemAssistantConversationService(mock(SystemAssistantConfigurationService.class),
+                ai, history, new LocalAnalysisRunOperationGuard(), mock(pl.mkn.tdw.integrations.httpauth.OidcLoginPort.class)))) {
+            assertThat(reopened.service.get(id).messages()).hasSize(2);
+            assertThatThrownBy(() -> reopened.service.send(id, request("Dalej")))
+                    .isInstanceOfSatisfying(SystemAssistantException.class, failure ->
+                            assertThat(failure.code()).isEqualTo("CONVERSATION_PROFILE_UNKNOWN"));
+            history.save(now, new SystemAssistantConversation(id, "test_profile", false, null, messages, List.of()), null, null);
+            assertThatThrownBy(() -> reopened.service.send(id, request("Dalej")))
+                    .isInstanceOfSatisfying(SystemAssistantException.class, failure ->
+                            assertThat(failure.code()).isEqualTo("CONVERSATION_SESSION_UNAVAILABLE"));
+            verifyNoInteractions(ai);
+        }
+    }
+
     @Test void interruptedTurnRetainsEvidenceAndDoesNotReplayAi() {
         var store = store(); var history = history(store); var id = UUID.randomUUID().toString(); var now = Instant.now();
         var assistant = AnalysisChatMessageState.inProgressAssistant("assistant", now);
         assistant.addToolEvidence(new AnalysisEvidenceSection("api", "writes", List.of(new AnalysisEvidenceItem("Zapis wykonany", List.of()))));
-        history.save(now, new SystemAssistantConversation(id, true, null,
-                List.of(AnalysisChatMessageState.completedUser("user", "Zapisz", now).snapshot(), assistant.snapshot()), java.util.List.of()), null);
+        history.save(now, new SystemAssistantConversation(id, "test_profile", true, null,
+                List.of(AnalysisChatMessageState.completedUser("user", "Zapisz", now).snapshot(), assistant.snapshot()), java.util.List.of()), null, "system-assistant-" + id);
         var ai = mock(SystemAssistantAiPort.class);
         try (var service = new ServiceClose(new SystemAssistantConversationService(mock(SystemAssistantConfigurationService.class), ai, history, new LocalAnalysisRunOperationGuard(), mock(pl.mkn.tdw.integrations.httpauth.OidcLoginPort.class)))) {
             service.service.recoverInterruptedTurns();
@@ -159,6 +189,7 @@ class SystemAssistantConversationHistoryTest {
             assertThatThrownBy(() -> service.service.send(id, request("Nie wykonuj"))).isInstanceOf(SystemAssistantException.class);
             verify(ai, never()).answer(any(), any(), any(), any(), any(), any(), any(), any());
             doCallRealMethod().when(store).save(any(), any());
+            assertThat(service.service.get(id).profileId()).isNull();
             service.service.send(id, request("Wykonaj")); assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
             assertThat(guard.tryAcquire(id)).isEmpty(); assertThatThrownBy(() -> service.service.remove(id)).isInstanceOf(SystemAssistantException.class);
             release.countDown(); await().until(() -> !service.service.get(id).busy());

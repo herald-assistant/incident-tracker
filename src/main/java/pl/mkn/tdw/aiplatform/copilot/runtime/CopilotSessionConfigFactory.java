@@ -40,15 +40,21 @@ public class CopilotSessionConfigFactory {
     private final CopilotToolOutputReader toolOutputReader;
 
     public CopilotClientOptions clientOptions(CopilotRunAuth auth) {
+        return clientOptions(auth, null);
+    }
+
+    public CopilotClientOptions clientOptions(CopilotRunAuth auth, String sessionId) {
         var accessToken = accessTokenResolver.resolve(auth);
         var githubHost = properties.resolvedGithubHost();
         var environment = new HashMap<>(System.getenv());
+        // CLI auto-detects exporters from these variables even when there is no session to trace.
+        environment.keySet().removeIf(key -> key.equalsIgnoreCase("COPILOT_OTEL_FILE_EXPORTER_PATH")
+                || key.equalsIgnoreCase("COPILOT_OTEL_EXPORTER_TYPE") || key.equalsIgnoreCase("OTEL_EXPORTER_OTLP_ENDPOINT"));
         environment.put("GH_HOST", githubHost);
         environment.put("COPILOT_GH_HOST", githubHost);
         var clientOptions = new CopilotClientOptions()
                 .setUseLoggedInUser(false)
                 .setGitHubToken(accessToken.value())
-            .setEnvironment(environment)
                 .setCwd(properties.getWorkingDirectory())
                 .setCliPath(cliExecutableResolver.resolve(
                         properties.getCliPath(),
@@ -58,15 +64,20 @@ public class CopilotSessionConfigFactory {
         clientOptions.setCopilotHome(properties.resolvedCopilotHome().toString());
 
         var telemetry = properties.getTelemetry();
-        if (telemetry != null && telemetry.isEnabled()) {
-            clientOptions.setTelemetry(new TelemetryConfig()
-                    .setOtlpEndpoint(telemetry.validatedOtlpEndpoint())
-                    .setExporterType("otlp-http")
-                    .setSourceName(telemetry.validatedSourceName())
-                    .setCaptureContent(telemetry.isCaptureContent()));
+        if (telemetry != null && telemetry.isEnabled() && (StringUtils.hasText(sessionId)
+                || telemetry.getExporterType() == CopilotSdkProperties.Telemetry.ExporterType.OTLP_HTTP)) {
+            var config = new TelemetryConfig().setSourceName(telemetry.validatedSourceName())
+                    .setCaptureContent(telemetry.isCaptureContent());
+            switch (telemetry.getExporterType()) {
+                case FILE -> config.setExporterType("file").setFilePath(telemetry.fileForSession(sessionId).toString());
+                case OTLP_HTTP -> config.setExporterType("otlp-http").setOtlpEndpoint(telemetry.validatedOtlpEndpoint());
+            }
+            clientOptions.setTelemetry(config);
+        } else {
+            environment.put("COPILOT_OTEL_ENABLED", "false");
         }
 
-        return clientOptions;
+        return clientOptions.setEnvironment(environment);
     }
 
     public CopilotClientOptions clientOptions() {
@@ -82,7 +93,7 @@ public class CopilotSessionConfigFactory {
                 .setStreaming(false)
                 .setTools(toolOutputReader.withDefinition(request.tools()))
                 .setLargeOutput(largeOutput())
-                .setSystemMessage(systemMessage(CopilotToolOutputReader.instructions(request.durableSystemInstructions())))
+                .setSystemMessage(systemMessage(request))
                 .setAvailableTools(availableToolNames)
                 .setToolSearch(toolSearch(request))
                 .setSkillDirectories(effectiveSkillDirectories(request))
@@ -111,7 +122,7 @@ public class CopilotSessionConfigFactory {
                 .setStreaming(false)
                 .setTools(toolOutputReader.withDefinition(request.tools()))
                 .setLargeOutput(largeOutput())
-                .setSystemMessage(systemMessage(CopilotToolOutputReader.instructions(request.durableSystemInstructions())))
+                .setSystemMessage(systemMessage(request))
                 .setAvailableTools(availableToolNames)
                 .setToolSearch(toolSearch(request))
                 .setSkillDirectories(effectiveSkillDirectories(request))
@@ -164,10 +175,10 @@ public class CopilotSessionConfigFactory {
                 .setOutputDirectory(toolOutputReader.prepareDirectory().toString());
     }
 
-    private SystemMessageConfig systemMessage(String instructions) {
+    public static SystemMessageConfig systemMessage(CopilotSessionConfigRequest request) {
         return new SystemMessageConfig()
-                .setMode(SystemMessageMode.APPEND)
-                .setContent(instructions);
+                .setMode(SystemMessageMode.REPLACE)
+                .setContent(CopilotToolOutputReader.instructions(request.durableSystemInstructions()));
     }
 
     private String selectedModel(CopilotModelSelection modelSelection) {

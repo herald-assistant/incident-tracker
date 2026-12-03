@@ -1,47 +1,43 @@
-# Diagnostyka Copilot SDK w Agent Scanner
+# Telemetria sesji Copilot SDK
 
-Team Delivery Workspace wysyla sygnaly OpenTelemetry procesu Copilot CLI do
-osobnego Agent Scanner, gdy uruchomiona zostaje nowa sesja Copilota. Obecny
-`application.properties` wlacza eksport do `http://127.0.0.1:8081`, a zwykle
-usage, activity i tool evidence pozostaja widoczne w jobie aplikacji.
-Scanner przechowuje surowy payload lokalnie i udostepnia jego widoki operatorowi.
+## Plik sesji
 
-## Konfiguracja lokalna
+Telemetria CLI jest domyślnie wyłączona. Ustaw `TDW_COPILOT_OTLP_ENABLED=true` i uruchom TDW ponownie. Przy domyślnych ustawieniach CLI zapisze sygnały do `tdw-data/telemetry/<sessionId>.jsonl`. ID sesji odpowiada atrybutowi `gen_ai.conversation.id`. W System Assistant znajdziesz je również w `continuation.copilotSessionId` w pliku `tdw-data/runs/<localRunId>/run.json`. Wznowienie sesji dopisuje zdarzenia do tego samego pliku. Jednostki równoległe z osobnymi sesjami mają osobne pliki. Klienci administracyjni (katalog modeli, usunięcie sesji) nie tworzą pliku. Jeśli ID wymaga zastępczej nazwy pliku, TDW używa deterministycznego UUID z prefiksem `~`.
 
-Agent Scanner uruchomiony na tej maszynie odpowiada pod
-`http://127.0.0.1:8081/api/status`. Jego `README.md` i `/api/config` nadal
-pokazuja przyklady dla 8080, ale faktyczny port wyznacza `PORT` i aktualny
-`application.yml`; najpierw sprawdz port aktywnego odbiornika.
+Plik powstaje po wyemitowaniu sygnałów przez CLI. Po zakończeniu tury odczytaj spany wywołania modelu. Poniższe polecenie pokazuje instrukcje systemowe, wiadomości, definicje narzędzi i odpowiedź dla **każdego** wywołania, również po użyciu narzędzia.
 
-Domyslne ustawienia w `application.properties` to:
-
-```properties
-analysis.ai.copilot.telemetry.enabled=${TDW_COPILOT_OTLP_ENABLED:true}
-analysis.ai.copilot.telemetry.otlp-endpoint=${TDW_COPILOT_OTLP_ENDPOINT:http://127.0.0.1:8081}
-analysis.ai.copilot.telemetry.capture-content=${TDW_COPILOT_OTLP_CAPTURE_CONTENT:true}
-analysis.ai.copilot.working-directory=${TDW_COPILOT_WORKING_DIRECTORY:${user.home}/.tdw/copilot-workspace}
+```powershell
+$sessionId = Read-Host 'ID sesji Copilot SDK'
+Get-Content -LiteralPath ".\tdw-data\telemetry\$sessionId.jsonl" -Encoding utf8 |
+    ForEach-Object { $_ | ConvertFrom-Json } |
+    Where-Object { $_.type -eq 'span' -and $_.attributes.'gen_ai.operation.name' -eq 'chat' } |
+    ForEach-Object {
+        [pscustomobject]@{
+            Session = $_.attributes.'gen_ai.conversation.id'
+            System = $_.attributes.'gen_ai.system_instructions'
+            Messages = $_.attributes.'gen_ai.input.messages'
+            Tools = $_.attributes.'gen_ai.tool.definitions'
+            Output = $_.attributes.'gen_ai.output.messages'
+        } | Format-List
+    }
 ```
 
-Po zmianie konfiguracji uruchom ponownie aplikacje i rozpocznij **nowa**
-analize uzywajaca Copilot SDK.
-Katalog roboczy CLI jest domyslnie poza repozytorium TDW, aby jego root
-`AGENTS.md` nie byl automatycznie dolaczany do system instructions. W nowej
-sesji sprawdz `gen_ai.system_instructions`: instrukcje repozytorium hostujacego
-nie powinny tam wystapic. Jawne ustawienie `TDW_COPILOT_WORKING_DIRECTORY`
-wewnatrz repo przywraca to zachowanie.
-Run wymaga takze fine-grained PAT Copilota skonfigurowanego w Workspace
-Settings; nie zapisuj tokena w repo ani w danych telemetrycznych.
-`TDW_COPILOT_OTLP_ENDPOINT` jest adresem bazowym OTLP/HTTP, bez `/v1/traces`;
-CLI wybiera sciezke sygnalu. Protokol CLI moze byc JSON lub protobuf; Scanner
-przyjmuje oba. Opcjonalny `TDW_COPILOT_OTLP_SOURCE_NAME` domyslnie ma wartosc
-`team-delivery-workspace`. Nie trzeba konfigurowac eksportu GitHub Copilot we
-wtyczce IDE, bo ten eksport dotyczy sesji SDK aplikacji.
+Są to pola wyemitowane przez CLI. Kompletność zależy od wersji CLI, providera i rodzaju sygnału. Załącznik przekazany jako SDK blob może być reprezentowany w śladzie metadanymi. Plik zawiera dane rozmowy i użytych API, a katalog `tdw-data` jest pomijany przez Git.
 
-Przy starcie log aplikacji pokazuje `Copilot OTLP export configured` z flaga,
-endpointem, sourceName i captureContent. Niepoprawny endpoint przy wlaczonym
-trybie zatrzymuje start aplikacji z nazwa wlasciwosci do poprawienia. Brak
-Scanner podczas pozniejszego eksportu nie powinien zmieniac wyniku analizy;
-brak sygnalu diagnozuj oddzielnie przez status i logi CLI.
+| Zmienna środowiskowa TDW | Domyślnie | Znaczenie |
+| --- | --- | --- |
+| `TDW_COPILOT_OTLP_ENABLED` | `false` | Włączenie diagnostyki CLI |
+| `TDW_COPILOT_OTEL_EXPORTER_TYPE` | `file` | `file` lub `otlp-http` |
+| `TDW_COPILOT_OTEL_DIRECTORY` | `${tdw.workspace.directory}/telemetry` | Katalog plików sesji SDK |
+| `TDW_COPILOT_OTLP_CAPTURE_CONTENT` | `true` | Zapis treści wiadomości i danych narzędzi udostępnionych przez CLI |
+| `TDW_COPILOT_OTLP_ENDPOINT` | `http://127.0.0.1:8081` | Adres bazowy dla eksportera HTTP |
+| `TDW_COPILOT_OTLP_SOURCE_NAME` | `team-delivery-workspace` | Nazwa źródła |
+
+W IntelliJ możesz ustawić te zmienne w lokalnej konfiguracji uruchomienia. Aby przejść z aktywnego eksportu plikowego na HTTP, ustaw `TDW_COPILOT_OTEL_EXPORTER_TYPE=otlp-http` w konfiguracji uruchomienia. Aby wyłączyć diagnostykę, ustaw `TDW_COPILOT_OTLP_ENABLED=false`. Zmiany wymagają restartu TDW. Ustawienia dotyczą nowych wywołań i dane zapisane wcześniej pozostają w swoim dotychczasowym miejscu.
+
+## Agent Scanner przez OTLP/HTTP
+
+Wybierz adres bazowy odbiornika, bez końcówki `/v1/traces`. Przy starcie TDW loguje wybrany eksporter, katalog lub adres, nazwę źródła i ustawienie przechwytywania treści. Katalog roboczy CLI jest domyślnie poza repozytorium TDW, aby CLI nie dołączał jego `AGENTS.md` do instrukcji sesji.
 
 ## Kontrola odbioru
 
@@ -63,19 +59,3 @@ brak sygnalu diagnozuj oddzielnie przez status i logi CLI.
 5. Jesli Scanner odebral trace, ale nie potrafi znormalizowac sesji lub rund,
    porownaj raw keys z fixture Scanner i dodaj tam osobny, zanonimizowany test
    kontraktowy. Nie zmieniaj znaczenia wyemitowanych danych w TDW.
-
-## Prywatnosc i rollback
-
-`TDW_COPILOT_OTLP_CAPTURE_CONTENT=false` nie wysyla pelnych promptow i
-odpowiedzi przez opcje capture content CLI. Metadane i inne atrybuty nadal
-mogą ujawniac informacje operacyjne; ocen zasady dostepu i retencji Scanner.
-`true` wlaczaj tylko swiadomie w kontrolowanym srodowisku: moze zapisac prompty,
-kod, logi, argumenty i wyniki tools w jego bazie H2.
-
-Aby wycofac eksport, ustaw `TDW_COPILOT_OTLP_ENABLED=false` w srodowisku
-procesu i uruchom ponownie TDW. Samo usuniecie zmiennej przywraca domyslne
-`true`. Dane juz zapisane w Scanner usuwa sie wedlug jego
-retencji lub przez funkcje usuwania sesji; wylaczenie eksportu ich nie usuwa.
-Ambientne zmienne `COPILOT_OTEL_*` lub `OTEL_EXPORTER_OTLP_*` ustawione poza TDW
-mogą niezaleznie wlaczyc eksporter w procesie CLI, wiec przy diagnozie braku
-rollbacku sprawdz takze srodowisko procesu.

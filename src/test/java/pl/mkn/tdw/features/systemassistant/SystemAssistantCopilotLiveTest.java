@@ -150,7 +150,7 @@ class SystemAssistantCopilotLiveTest {
     }
 
     @Test
-    void readsScannedPdfAndUsesOpenApiAcrossNewSessions() throws Exception {
+    void readsScannedPdfAndUsesOpenApiAfterSessionResume() throws Exception {
         var reads = new AtomicInteger();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/tickets", exchange -> {

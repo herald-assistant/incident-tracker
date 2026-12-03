@@ -28,8 +28,10 @@ migracja lub zgadywanie historycznych powiązań, obsługa wskazanego JSON-a.
 
 ## Baseline i conformance delta
 
-Baseline: trwałe pliki przy runie, globalne nazwy u góry, NEW sesja z wszystkimi
-plikami per tura. Delta: opcjonalne ID pierwszej przyjętej wiadomości i prezentacja
+W chwili realizacji planu pliki zapisane przy runie były dołączane do każdej tury,
+a ich nazwy pokazywane u góry chatu. Aktualny sposób dostarczania plików opisuje
+[przepływ System Assistanta](../architecture/system-assistant-runtime-flow.md#pliki-dodane-przez-operatora).
+Delta: opcjonalne ID pierwszej przyjętej wiadomości i prezentacja
 per wiadomość. Przy odrzuceniu przed AI powiązanie pozostaje puste.
 Konsumenci shared chatu otrzymują domyślne puste dane; ich widoki i DTO bez zmian.
 Bez migratorów, dodatkowych wersji ani zmian binary/storage lifecycle.

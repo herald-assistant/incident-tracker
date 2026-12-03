@@ -3,9 +3,7 @@
 ## System Assistant: konfigurowalny chat operacyjny
 
 System Assistant jest konfigurowalnym feature'em chat-first, bez
-initial analizy i `AnalysisReport`. Każda tura tworzy NEW sesję SDK z bieżącymi
-narzędziami, instrukcjami użytkownika inline (`skillsEnabled=false`) i jawną
-historią rozmowy. Nie zmienia to report-first ani continuation innych analiz.
+initial analizy i `AnalysisReport`. Pierwsza tura tworzy sesję SDK. Następne wznawiają ją z tym samym ID, aktualnymi narzędziami i instrukcjami użytkownika inline (`skillsEnabled=false`). Historię modelu utrzymuje SDK. Nie zmienia to report-first ani continuation innych analiz.
 Skille robocze i YAML-e mają jeden aktualny stan, bez archiwum i rewizji.
 Docelowy host HTTP(S) pochodzi z kontraktu operatora, bez ograniczenia do
 loopback i fikcyjnych systemów. Source auth używa neutralnej capability integrations.httpauth: Basic, Bearer,
@@ -51,10 +49,11 @@ metody POST/PUT/PATCH/DELETE nie są ponawiane.
 Transkrypt V1 jest trwałym wpisem wspólnej Analysis History. Powrót do chatu
 z pełnego TDW lub panelu Browser Tools odtwarza pierwotny kontekst strony
 i wiadomości, a następna tura pobiera aktualny zestaw skilli i narzędzi.
-Nie odtwarza konfiguracji ani sesji SDK z historii. `Nowa rozmowa` zachowuje
+Identyfikator sesji SDK jest przechowywany w lokalnym continuation poza eksportem. `Nowa rozmowa` zachowuje
 poprzedni wpis, a restart nie ponawia przerwanych operacji API.
 Panel osadzony nie pokazuje toku AI i kosztów; pełny ekran używa wspólnego aside.
-Profile są referencjami do wspólnych katalogów. Wymagane profileId jest
+Profile są referencjami do wspólnych katalogów. Pierwsza przyjęta wiadomość
+trwale przypisuje `profileId` do rozmowy. To samo ID jest
 rozwiązywane do bieżących istniejących zasobów przy przyjęciu tury, bez
 fallbacku do całego katalogu i bez kopiowania konfiguracji do historii.
 Brakujące przypisania są pomijane i sygnalizowane w edytorze. Wybór w jednym
@@ -69,7 +68,7 @@ obrazów. Bez zapisu pliku do przyszłych tur i bez automatycznego pobierania UR
 z JSON. Ponowne wywołanie operacji wykonuje nowe HTTP. Ręczne załączniki rozmowy
 zachowują swój trwały lifecycle. Binaria nie trafiają do logów/activity TDW.
 
-O wysłaniu pliku do operacji OpenAPI decyduje zlecenie użytkownika w rozmowie. Model wskazuje ID z katalogu przyjętej tury, a integracja dostaje wybrane oryginały poza argumentami JSON. MCP profilu nie posiada dostępu do tych plików. [Wysłanie oryginału przez narzędzie](system-assistant-runtime-flow.md#wysłanie-oryginału-przez-narzędzie)
+O wysłaniu pliku do operacji OpenAPI decyduje zlecenie użytkownika w rozmowie. Model wskazuje ID z wiadomości, do której dodano plik, a integracja dostaje wybrane oryginały poza argumentami JSON. MCP profilu nie posiada dostępu do tych plików. [Wysłanie oryginału przez narzędzie](system-assistant-runtime-flow.md#wysłanie-oryginału-przez-narzędzie)
 
 ## Odczyt dużych wyników narzędzi Copilota
 
@@ -497,10 +496,14 @@ Follow-up chat nie implementuje ani nie reuse'uje `InitialAnalysisPreparation`.
 
 Feature moze opcjonalnie przekazac przez parametry sesji krotkie durable system
 instructions, gdy krytyczny kontrakt musi pozostac dostepny po kompaktowaniu
-conversation history. Feature pozostaje wlascicielem tresci. Neutralny runtime
-mapuje ja bez zmian na `SystemMessageMode.APPEND` zarowno dla create, jak i
-resume, zachowujac guardrails SDK. Nie jest to drugi kanal na source evidence:
-duze artifacts i kod nadal sa osadzane raz w zwyklym prompcie.
+conversation history. Feature pozostaje właścicielem swoich instrukcji.
+`CopilotSessionConfigFactory` ustawia `SystemMessageMode.REPLACE` zarówno przy
+create, jak i resume. Po instrukcjach feature'a umieszcza wspólną wskazówkę
+użycia `tool_output_read_chunk`. Gdy feature nie dostarcza własnych instrukcji,
+ta wskazówka stanowi całą wiadomość systemową przygotowaną przez TDW.
+Zastępuje to domyślne instrukcje CLI. Platforma egzekwuje uprawnienia narzędzi
+przez allowlistę, hooki i obsługę żądań uprawnień. Duże artefakty i kod
+pozostają w zwykłym prompcie.
 
 Katalog roboczy Copilot CLI i sesji create/resume jest domyslnie
 `${user.home}/.tdw/copilot-workspace`, poza checkoutem aplikacji. Runtime
@@ -819,16 +822,11 @@ GitLab/DB capture publikuje `toolEvidenceSections`, a UI pokazuje je przy
 analizie. Budzet tools pozostaje backendowym guardrailem i loguje
 przekroczenia, ale jego liczniki nie sa osobnym feature'em telemetrycznym.
 
-Opcjonalny `analysis.ai.copilot.telemetry` ustawia na
-`CopilotClientOptions` exporter OTLP procesu Copilot CLI. Biezacy
-`application.properties` wlacza go do lokalnego Agent Scanner na porcie 8081;
-mozna go wylaczyc przez `TDW_COPILOT_OTLP_ENABLED=false` i zmienic adres przez
-`TDW_COPILOT_OTLP_ENDPOINT`. Domyslnie nie przechwytuje tresci. Widocznym
-miejscem odczytu surowych sygnalow i ich
-interpretacji jest osobny Agent Scanner. TDW loguje aktywna konfiguracje przy
-starcie i nie utrwala drugiej kopii raw OTLP. Wylaczenie eksportu wymaga
-restartu TDW; juz odebrane dane podlegaja retencji Scanner. Instrukcja
-operatora i ograniczenia prywatnosci sa w `../copilot-sdk-otlp-agent-scanner.md`.
+Konfiguracja `analysis.ai.copilot.telemetry` wybiera natywny eksporter CLI.
+Eksport jest domyślnie wyłączony. Po włączeniu zapisuje JSONL z treścią do katalogu telemetrii według ID sesji SDK.
+Wznowienia dopisują sygnały do pliku tej sesji. Osobne sesje równoległych jednostek joba mają własne pliki. Operator może wybrać `otlp-http` dla Agent Scanner, wyłączyć
+przechwytywanie treści lub cały eksport. Ustawienia i odczyt danych opisuje
+[diagnostyka Copilot SDK](../copilot-sdk-otlp-agent-scanner.md).
 
 ## 17a. Tool feedback jest jawny i user-visible
 

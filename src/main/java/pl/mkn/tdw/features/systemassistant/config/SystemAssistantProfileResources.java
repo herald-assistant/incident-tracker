@@ -7,6 +7,10 @@ import java.util.List;
 
 /** The current skills and authenticated operations captured together for one profile. */
 public record SystemAssistantProfileResources(List<Skill> skills, List<OpenApiExecution> executions) {
+    public boolean usesToolSearch() {
+        return executions.size() > 5;
+    }
+
     public SystemAssistantProfileResources {
         skills = List.copyOf(skills);
         executions = List.copyOf(executions);

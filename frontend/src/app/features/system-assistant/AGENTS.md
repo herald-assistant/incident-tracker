@@ -89,8 +89,9 @@ blokuje przełączanie w obu trybach. Chat pozostaje zamontowany pod ukrytą
 historią; aside jest widoczny tylko przy rozmowie na pełnym ekranie.
 Wybór na pełnym ekranie aktualizuje localRunId; kontrakt V1 pozostaje bez zmian.
 
-Profile są przypisaniami do wspólnych katalogów API/skilli. Per tura wymagane
-profileId rozwiązuje bieżące zasoby i pomija brakujące; nie blokuje profilu
+Pierwsza przyjęta wiadomość przypisuje rozmowie stałe `profileId`. Historia
+odtwarza ten wybór. Inny profil wymaga nowej rozmowy. Każda tura
+rozwiązuje bieżące zasoby przypisanego profilu i pomija brakujące; nie blokuje profilu
 bez narzędzi. Nie ma fallbacku do wszystkich zasobów. Wybór nie zmienia
 transkryptu, pierwotnego pageContext ani innych profili MCP. Braki są ostrzeżeniem
 w konfiguracji. Select chatu jest feature-owned; pełny ekran pokazuje wszystkie

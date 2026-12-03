@@ -29,6 +29,8 @@ class CopilotRunPreparationServiceTest {
         var properties = new CopilotSdkProperties();
         properties.setWorkingDirectory("C:\\workspace");
         properties.setCopilotHome(crmWorkspace.toString());
+        properties.getTelemetry().setEnabled(true);
+        properties.getTelemetry().setDirectory(crmWorkspace.resolve("telemetry"));
         Consumer<AnalysisEvidenceSection> evidenceSink = section -> {
         };
         var service = new CopilotRunPreparationService(
@@ -58,6 +60,7 @@ class CopilotRunPreparationServiceTest {
             assertSame(evidenceSink, prepared.evidenceSink());
             assertEquals(report(), prepared.initialReport());
             assertEquals("session-123", prepared.sessionConfig().getSessionId());
+            assertEquals(crmWorkspace.resolve("telemetry/session-123.jsonl").toString(), prepared.clientOptions().getTelemetry().getFilePath());
             assertNotNull(prepared.resumeSessionConfig());
             assertEquals("gpt-5.4", prepared.sessionConfig().getModel());
             assertEquals("medium", prepared.sessionConfig().getReasoningEffort());
@@ -75,6 +78,8 @@ class CopilotRunPreparationServiceTest {
         var properties = new CopilotSdkProperties();
         properties.setWorkingDirectory("C:\\workspace");
         properties.setCopilotHome(crmWorkspace.toString());
+        properties.getTelemetry().setEnabled(true);
+        properties.getTelemetry().setDirectory(crmWorkspace.resolve("telemetry"));
         Consumer<AnalysisEvidenceSection> evidenceSink = section -> {
         };
         var service = new CopilotRunPreparationService(
@@ -101,6 +106,7 @@ class CopilotRunPreparationServiceTest {
         try (var prepared = service.prepare(runRequest)) {
             assertEquals(CopilotSessionTarget.Type.EXISTING, prepared.sessionTarget().type());
             assertEquals("sdk-session-456", prepared.sessionTarget().sessionId());
+            assertEquals(crmWorkspace.resolve("telemetry/sdk-session-456.jsonl").toString(), prepared.clientOptions().getTelemetry().getFilePath());
             assertEquals("Next question", prepared.prompt());
             assertEquals("Next question", prepared.messageOptions().getPrompt());
             assertSame(runAuth, prepared.auth());

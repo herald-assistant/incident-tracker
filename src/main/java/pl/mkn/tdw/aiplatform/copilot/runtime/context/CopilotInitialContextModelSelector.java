@@ -1,11 +1,11 @@
 package pl.mkn.tdw.aiplatform.copilot.runtime.context;
 
-import com.github.copilot.rpc.SystemMessageConfig;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import pl.mkn.tdw.aiplatform.copilot.runtime.CopilotModelSelection;
 import pl.mkn.tdw.aiplatform.copilot.runtime.CopilotRunRequest;
 import pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSdkProperties;
+import pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionConfigFactory;
 import pl.mkn.tdw.aiplatform.copilot.runtime.options.CopilotModelOption;
 import pl.mkn.tdw.aiplatform.copilot.runtime.options.CopilotModelOptionsProvider;
 import pl.mkn.tdw.shared.ai.AnalysisAiActivityEvent;
@@ -35,7 +35,7 @@ public class CopilotInitialContextModelSelector {
         var defaultProfile = profile(models, selection);
         var estimate = CopilotInitialContextEstimator.estimate(
                 request.prompt(),
-                new SystemMessageConfig().setContent(config.durableSystemInstructions()),
+                CopilotSessionConfigFactory.systemMessage(config),
                 config.tools(),
                 properties.getContextTier()
         );

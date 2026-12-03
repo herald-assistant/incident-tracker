@@ -57,7 +57,7 @@ konfiguracji. Sam dostęp do źródeł nie oznacza polecenia wykonania ich opera
 ## Co robi System Assistant
 
 - Chat otrzymuje wyłącznie bieżące skille i operacje API przypisane do wybranego
-  profilu. Zmiana profilu zachowuje transkrypt i pierwotny kontekst rozmowy.
+  profilu. Pierwsza przyjęta wiadomość przypisuje ten profil do rozmowy. Wybór innego wymaga nowej rozmowy.
 - Każda przyjęta tura używa aktualnej zapisanej konfiguracji. Rozpoczęta tura
   zachowuje swój zestaw. Nie ma wersjonowania skilli, YAML-i ani profili.
 - Skille to instrukcje Markdown osadzane w kontekście modelu. Nie są katalogami
@@ -66,7 +66,7 @@ konfiguracji. Sam dostęp do źródeł nie oznacza polecenia wykonania ich opera
   musi być osiągalny z procesu TDW. `localhost` oznacza host tego procesu.
 - Browser Tools przekazuje przy tworzeniu rozmowy origin, pathname, tytuł
   strony i czas. Nie przekazuje DOM, formularzy, cookies, tokenów, query ani hash.
-  Zmiana profilu i nawigacja strony nie podmieniają kontekstu starej rozmowy.
+  Nawigacja strony zachowuje kontekst otwarcia rozmowy.
 - Nie zakładaj dostępu asystenta do repozytorium, dysku, shell, dokumentów
   źródłowych ani internetu. Zewnętrzny model używa ich do stworzenia konfiguracji;
   wynikowy asystent ma tylko zawarte w niej instrukcje i przypisane tools.
@@ -429,5 +429,5 @@ od jego eksportu i zachowaj zasoby poza żądanym zakresem. Kliknięcie `Zapisz`
 aktywuje zestaw; samo zaimportowanie go nie aktywuje. Użytkownik wybiera profil
 i model w chacie. Dostęp do modelu AI konfiguruje się osobno w TDW.
 Zaproponuj scenariusze pierwszych testów zgodne z faktycznie dostarczonym zakresem,
-np. odczyt, pytanie o regułę, przełączenie profilu i ewentualna uzgodniona zmiana
+np. odczyt, pytanie o regułę, rozpoczęcie rozmowy z innym profilem i ewentualna uzgodniona zmiana
 z odczytem potwierdzającym. Nie wykonuj zmian w systemie w ramach generowania pliku.

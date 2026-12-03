@@ -36,7 +36,7 @@ public class SystemAssistantConfigurationService {
         public SystemAssistantProfileResources forProfile(String profileId) {
             var profile = profileId == null ? null : profiles.get(profileId);
             if (profile == null) throw new SystemAssistantException("PROFILE_NOT_FOUND", UserFacingErrorType.BAD_REQUEST,
-                    "Wybierz istniejący profil przed wysłaniem wiadomości.");
+                    "Wybrany profil nie istnieje w zapisanej konfiguracji System Assistant.");
             return profile;
         }
 

@@ -86,22 +86,23 @@ Przed wieksza zmiana zacznij od:
 ## Najwazniejsze niezmienniki
 
 - System Assistant (`system-assistant`, `features.systemassistant`) jest
-  konfigurowalnym chatem operacyjnym: NEW sesja SDK per tura, bieżące instrukcje
+  konfigurowalnym chatem operacyjnym: jedna sesja SDK na rozmowę (NEW, następnie EXISTING), bieżące instrukcje
   użytkownika inline przy `skillsEnabled=false`, bez initial AnalysisReport.
   YAML-e, skille i profile mają jeden aktualny zapis, bez rewizji i archiwum.
   Profil zawiera przypisania do wspólnych katalogów, bez kopii treści.
-  Wymagane profileId wybiera bieżące zasoby per tura; braki są pomijane,
+  Pierwsza przyjęta wiadomość przypisuje rozmowie stałe profileId, odtwarzane z historii.
+  Każda tura rozwiązuje bieżące zasoby tego profilu; braki są pomijane,
   bez blokowania profilu i bez fallbacku do całego katalogu.
   Zmiana działa od następnej przyjętej tury. Feature jest domyślnie wyłączony
   i nie ustawia ani nie waliduje adresu nasłuchiwania TDW. Docelowe API HTTP(S)
   mogą wskazywać dowolny poprawny host; nie dodawaj reguł loopback-only ani
   założeń o fikcyjnych danych. Auth API obsługuje Basic, Bearer, OAuth2 i OIDC przez pary API–Auth przypisane w profilu asystenta;
-  jawne pola są w tym samym JSON-ie konfiguracji. Załączniki PNG/JPEG/WebP/GIF/BMP, PDF i DOCX są trwale zapisane przy runie rozmowy, poza eksportem; każda NEW tura dołącza je jako SDK blobs. Upload jest dostępny wyłącznie podczas idle, bez limitów TDW i walidacji kompatybilności modelu. Parser/REST należy
+  jawne pola są w tym samym JSON-ie konfiguracji. Załączniki PNG/JPEG/WebP/GIF/BMP, PDF i DOCX są trwale zapisane przy runie rozmowy, poza eksportem; SDK dostaje blob tylko w wiadomości, do której przypisano plik. Upload jest dostępny wyłącznie podczas idle, bez limitów TDW i walidacji kompatybilności modelu. Parser/REST należy
   do `integrations.openapi`, callbacki i neutralny MCP do `agenttools.openapi`.
   Nie dodawaj tej semantyki do globalnego Copilot runtime lub skill root.
   Rozmowy mają trwały transkrypt V1 we wspólnej historii. localRunId
   przywraca kontekst i wiadomości; kolejna tura nadal używa bieżącej
-  konfiguracji i NEW SDK, bez przywracania dawnych tools/skilli. Panel
+  konfiguracji i wznawia zapisaną sesję SDK. Panel
   osadzony nie pokazuje toku AI/kosztów; pełny ekran używa standardowego aside.
   Kontrakt opisuje `docs/architecture/system-assistant-runtime-flow.md`.
 
@@ -214,10 +215,9 @@ Zasady granic:
   sam wybierac incident prompt, skille albo tools.
 - Nie utrzymujemy niewidocznego magazynu telemetryki sesji Copilota w TDW.
   Usage/token/cost pozostaje widoczne w job state/UI, a tool evidence w toku
-  analizy. Zewnetrzny eksport OTLP procesu CLI jest jawnym trybem
-  diagnostycznym; obecny `application.properties` wlacza go dla lokalnego
-  Agent Scanner na porcie 8081. `capture-content=true` pozostaje wartoscia
-  domyslna. Konfiguracja i rollback sa opisane w
+  analizy. Diagnostyka procesu CLI jest domyślnie wyłączona. Po włączeniu zapisuje jeden JSONL na sesję
+  SDK, z `capture-content=true`. Eksporter `otlp-http` udostępnia
+  alternatywną wysyłkę do Agent Scanner. Konfigurację i rollback opisuje
   `docs/copilot-sdk-otlp-agent-scanner.md`.
 - Dedykowane feature'y analityczne dostarczaja prompt, evidence, opcjonalne skille,
   hidden tool context, polityke uzycia capability i kontrakt odpowiedzi.

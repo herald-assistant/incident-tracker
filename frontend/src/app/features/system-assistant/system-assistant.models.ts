@@ -19,7 +19,7 @@ export interface AssistantTool { apiId: string; name: string; description: strin
 export interface AssistantPageContext { origin: string; pathname: string; title: string; capturedAt: string; }
 export interface AssistantAttachment { id: string; name: string; mimeType: string; size: number; messageId?: string | null; }
 export interface AssistantCurrentPage extends AssistantPageContext { url: string; }
-export interface AssistantConversation { id: string; busy: boolean; pageContext: AssistantPageContext | null; messages: AnalysisChatMessageResponse[]; attachments?: AssistantAttachment[]; }
+export interface AssistantConversation { id: string; profileId: string | null; busy: boolean; pageContext: AssistantPageContext | null; messages: AnalysisChatMessageResponse[]; attachments?: AssistantAttachment[]; }
 export interface OpenApiOperationKey { method: string; path: string; }
 export interface OpenApiCandidate extends OpenApiOperationKey { operationId: string; summary: string; tags: string[]; unavailableReason: string | null; warnings: string[]; }
 export interface OpenApiPreview { title: string; operations: OpenApiCandidate[]; maxSelected: number; specification: Record<string, unknown>; }

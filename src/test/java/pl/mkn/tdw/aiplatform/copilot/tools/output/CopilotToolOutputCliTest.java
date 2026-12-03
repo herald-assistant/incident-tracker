@@ -164,6 +164,9 @@ class CopilotToolOutputCliTest {
         }
 
         private Map<String, Object> next(JsonNode messages) throws IOException {
+            var system = messages.get(0);
+            assertThat(system.path("role").asText()).isEqualTo("system");
+            assertThat(system.path("content").asText()).isEqualTo(CopilotToolOutputReader.instructions(null));
             calls++;
             if (calls == 1) {
                 return call(SOURCE, Map.of());

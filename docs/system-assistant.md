@@ -17,7 +17,8 @@ wiadomości nowe pliki są do niej przypisywane; ich nazwy widać nad tą
 wiadomością, także po ponownym otwarciu rozmowy. Nie powtarzamy etykiet
 przy kolejnych wiadomościach. Podczas zapisu i pracy AI dodawanie jest
 zablokowane. Pliki pozostają dostępne w kolejnych turach i po ponownym otwarciu
-rozmowy. Usunięcie rozmowy usuwa także pliki; eksport ich nie zawiera.
+rozmowy. Asystent przekazuje nowe pliki razem z ich wiadomością.
+Usunięcie rozmowy usuwa także pliki; eksport ich nie zawiera.
 PDF jest przekazywany jako obrazy wszystkich stron, jednakowo dla każdego
 modelu. Asystent otrzymuje BMP jako bezstratny PNG. Oryginały PDF i BMP
 pozostają przy rozmowie pod nazwami nadanymi przez operatora.
@@ -243,11 +244,12 @@ pasujących stronach w Browser Tools. Gwiazdka oznacza dowolny ciąg; pozostałe
 znaki są literalne. Dopasowanie obejmuje origin i ścieżkę, bez query/hash.
 Pełny ekran TDW zawsze pokazuje wszystkie profile.
 
-Kliknij `Zapisz`, a w chacie wybierz profil obok modelu i reasoningu.
-Przełączenie zachowuje rozmowę i jej kontekst. Kolejna tura używa bieżących
-treści przypisanych zasobów; rozpoczęta kończy pracę na swoim zestawie.
-Wybór profilu nie jest zapisywany w historii — po ponownym wejściu wybierz
-profil do następnej wiadomości. Nie ma automatycznego wyboru pierwszego.
+Kliknij `Zapisz`, a w nowym chacie wybierz profil obok modelu i reasoningu.
+Pierwsza przyjęta wiadomość przypisuje ten profil do rozmowy. Po otwarciu
+z historii zobaczysz go w zablokowanym selekcie. Aby użyć innego profilu,
+wybierz `Nowa rozmowa`. Edycja zasobów przypisanego profilu obowiązuje
+od następnej tury. Gdy profil został usunięty lub zapis wcześniejszej rozmowy
+nie zawiera jego ID, możesz przeczytać transkrypt i rozpocząć nową rozmowę.
 
 Usunięte API lub skill nie blokuje profilu. W edytorze zobaczysz ikonę
 ostrzeżenia z tooltipem zawierającym brakujące ID. Możesz usunąć takie
@@ -342,9 +344,9 @@ rozmowę z historii.
 
 ## Zapis i ograniczenia
 
-Rozmowa nie ma aplikacyjnego limitu liczby tur, długości wiadomości ani historii
-przekazywanej do AI. Historia i wyniki narzędzi nie są automatycznie skracane;
-nadal obowiązuje pojemność kontekstu wybranego modelu. Adapter OpenAPI odczytuje
+TDW zapisuje transkrypt i wyniki narzędzi bez aplikacyjnego limitu długości rozmowy.
+Przy kolejnej wiadomości SDK wznawia historię sesji i zarządza kontekstem
+w granicach okna wybranego modelu. Adapter OpenAPI odczytuje
 pełne odpowiedzi HTTP bez limitu rozmiaru body, z dotychczasowymi timeoutami
 połączenia 3 s i odczytu 8 s. Większe treści wymagają więcej pamięci, miejsca
 na dysku i tokenów.
@@ -355,7 +357,10 @@ a transkrypty w `${tdw.workspace.directory}/runs/{id}/run.json` ze wspólnym
 indeksem historii. Skille i kontrakty nie mają rewizji ani archiwum;
 historia rozmowy nie przywraca dawnej konfiguracji.
 
-Po restarcie można kontynuować rozmowę. Tura przerwana przez restart jest
+Pierwsza wiadomość otwiera sesję Copilota, a kolejne ją wznawiają, także po restarcie TDW.
+Starsze rozmowy bez zachowanej sesji SDK można przeczytać w historii.
+Aby wysłać kolejną wiadomość w takim przypadku, rozpocznij nową rozmowę.
+Tura przerwana przez restart jest
 oznaczana błędem i nie jest automatycznie ponawiana. Przy nieustalonym
 wyniku operacji sprawdź stan systemu przed ponownym zleceniem zapisu.
 Błąd odświeżania chatu pozwala ponowić odczyt, bez ponawiania polecenia.

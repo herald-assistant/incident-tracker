@@ -7,6 +7,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.junit.jupiter.api.Test;
 import pl.mkn.tdw.features.systemassistant.contract.SystemAssistantException;
+import pl.mkn.tdw.integrations.openapi.contract.OpenApiFile;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -17,6 +18,7 @@ import java.util.Base64;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
+import static pl.mkn.tdw.features.systemassistant.SystemAssistantTestSupport.attachments;
 
 class SystemAssistantPdfAttachmentsTest {
     @Test void rendersAllScannedPagesInOrderAndKeepsOtherAttachmentsUnchanged() throws Exception {
@@ -34,10 +36,10 @@ class SystemAssistantPdfAttachmentsTest {
             }
             document.save(bytes); pdf = bytes.toByteArray();
         }
-        var prepared = SystemAssistantAttachments.prepare(List.of(
-                new SystemAssistantAiPort.Attachment("id-scan.pdf", "user", "scan.pdf", "application/pdf", pdf),
-                new SystemAssistantAiPort.Attachment("id-image.png", "user", "image.png", "image/png", new byte[]{1, 2, 3}),
-                new SystemAssistantAiPort.Attachment("id-report.docx", "user", "report.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", new byte[]{4, 5})));
+        var prepared = SystemAssistantAttachments.prepare(attachments(
+                new OpenApiFile("scan.pdf", "application/pdf", pdf),
+                new OpenApiFile("image.png", "image/png", new byte[]{1, 2, 3}),
+                new OpenApiFile("report.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", new byte[]{4, 5})));
         assertThat(prepared).hasSize(4);
         for (var page = 0; page < 2; page++) {
             var blob = prepared.get(page);
@@ -69,15 +71,15 @@ class SystemAssistantPdfAttachmentsTest {
             document.save(bytes); empty = bytes.toByteArray();
         }
         for (var content : List.of(new byte[]{1, 2, 3}, empty)) {
-            assertThatThrownBy(() -> SystemAssistantAttachments.prepare(List.of(
-                    new SystemAssistantAiPort.Attachment("id-invalid.pdf", "user", "invalid.pdf", "application/pdf", content))))
+            assertThatThrownBy(() -> SystemAssistantAttachments.prepare(attachments(
+                    new OpenApiFile("invalid.pdf", "application/pdf", content))))
                     .isInstanceOf(SystemAssistantException.class).hasMessageContaining("invalid.pdf");
         }
     }
 
     @Test void reportsTheNameOfAnUnreadableBitmapToTheOperator() {
-        assertThatThrownBy(() -> SystemAssistantAttachments.prepare(List.of(
-                new SystemAssistantAiPort.Attachment("id-CRM.bmp", "user", "CRM.bmp", "image/bmp", new byte[]{'B', 'M'}))))
+        assertThatThrownBy(() -> SystemAssistantAttachments.prepare(attachments(
+                new OpenApiFile("CRM.bmp", "image/bmp", new byte[]{'B', 'M'}))))
                 .isInstanceOfSatisfying(SystemAssistantException.class,
                         failure -> assertThat(failure.code()).isEqualTo("ATTACHMENT_INVALID"))
                 .hasMessageContaining("CRM.bmp");

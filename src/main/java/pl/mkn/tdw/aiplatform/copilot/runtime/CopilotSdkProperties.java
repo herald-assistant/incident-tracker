@@ -9,11 +9,14 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Getter
 @Setter
@@ -55,12 +58,14 @@ public class CopilotSdkProperties {
         workingDirectory = prepareWorkingDirectory().toString();
         log.info("Copilot CLI working directory prepared path={}", workingDirectory);
         if (telemetry == null || !telemetry.isEnabled()) {
-            log.info("Copilot OTLP export configured enabled=false");
+            log.info("Copilot telemetry configured enabled=false");
             return;
         }
 
-        log.info("Copilot OTLP export configured enabled=true endpoint={} sourceName={} captureContent={}",
-                telemetry.validatedOtlpEndpoint(),
+        log.info("Copilot telemetry configured exporter={} destination={} sourceName={} captureContent={}",
+                telemetry.getExporterType(),
+                telemetry.getExporterType() == Telemetry.ExporterType.FILE
+                        ? telemetry.prepareDirectory() : telemetry.validatedOtlpEndpoint(),
                 telemetry.validatedSourceName(),
                 telemetry.isCaptureContent());
     }
@@ -221,11 +226,33 @@ public class CopilotSdkProperties {
     @Getter
     @Setter
     public static class Telemetry {
+        private static final Pattern FILE_STEM = Pattern.compile("[a-zA-Z0-9_-][a-zA-Z0-9._-]{0,248}");
+        private static final Pattern WINDOWS_DEVICE = Pattern.compile("(?i)(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(\\..*)?");
 
         private boolean enabled;
+        public enum ExporterType { FILE, OTLP_HTTP }
+
+        private ExporterType exporterType = ExporterType.FILE;
+        private Path directory = Path.of("tdw-data", "telemetry");
         private String otlpEndpoint;
         private boolean captureContent;
         private String sourceName = "team-delivery-workspace";
+
+        Path prepareDirectory() {
+            try {
+                return Files.createDirectories(directory.toAbsolutePath().normalize());
+            } catch (IOException e) {
+                throw new IllegalStateException("Cannot create the Copilot telemetry directory: " + directory, e);
+            }
+        }
+
+        Path fileForSession(String sessionId) {
+            // CLI clients can also resume externally named sessions. Keep their files inside the telemetry directory.
+            var fileName = FILE_STEM.matcher(sessionId).matches() && !WINDOWS_DEVICE.matcher(sessionId).matches()
+                    ? sessionId
+                    : "~" + UUID.nameUUIDFromBytes(sessionId.getBytes(StandardCharsets.UTF_8));
+            return prepareDirectory().resolve(fileName + ".jsonl");
+        }
 
         public String validatedOtlpEndpoint() {
             if (otlpEndpoint == null || otlpEndpoint.isBlank()) {

@@ -3,8 +3,8 @@
 ## Cel i status
 
 Zatwierdzony System Assistant ma odmienny use case: chat jest
-pierwszym wynikiem, nie follow-upem initial analizy. Używa NEW per tura,
-instrukcji inline i bez `AnalysisReport`. Analysis History przechowuje jego
+pierwszym wynikiem. Pierwsza wiadomość tworzy sesję SDK, a następne używają
+wspólnego mechanizmu follow-up z aktualnymi instrukcjami inline. Analysis History przechowuje jego
 transkrypt V1, odtwarzany przez feature API z bieżącą konfiguracją. Pozostałe reguły
 ownership, izolacji, obserwowalności i testów obowiązują. Ta wąska granica
 nie zmienia report-first ani continuation istniejących analiz.

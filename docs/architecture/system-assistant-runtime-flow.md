@@ -56,7 +56,7 @@ operacji; ich stan trzeba ustalić w systemie źródłowym.
 | `integrations.httpauth` | Neutralne Basic/Bearer/OAuth2/OIDC, transport dostawcy i pamięciowy stan tokenów |
 | `agenttools.openapi` | Generowane callbacki oraz aktualny katalog runtime |
 | `agenttools.openapi.mcp` | Neutralny serwer Streamable HTTP; brak zależności od feature'a i Copilota |
-| `aiplatform.copilot` | Istniejący runtime NEW, jawna allowlista/hook, invocation events, usage i cleanup sesji |
+| `aiplatform.copilot` | Wspólny runtime NEW/EXISTING, jawna allowlista/hook, invocation events, usage i cleanup sesji |
 | `localworkspace.storage` | Ścieżka workspace i atomowa podmiana bieżącego pliku |
 | Frontend feature | Edytor zestawu, wiadomości i orchestration widoku |
 | Shared frontend | Kontrolki, chat, tok pracy AI, koszt, polling, bookmarklet setup i shell |
@@ -85,7 +85,7 @@ portem i poza schema argumentów AI. Nie ma starszego overloadu wykonania.
 | `GET /api/system-assistant/configuration/tools` | ID kontraktu `apiId`, wygenerowane nazwy, opisy, metody, ścieżki i input schema |
 | `POST /api/system-assistant/conversations` | `{pageContext}` lub null context; `201` i pusta rozmowa bez AI |
 | `GET /api/system-assistant/conversations/{id}` | ID, busy, przypięty pageContext i neutralne wiadomości |
-| `POST /api/system-assistant/conversations/{id}/messages` | `{message, profileId, model?, reasoningEffort?, pageContext?}`; `202` i natychmiastowy snapshot; `409 AUTH_LOGIN_REQUIRED` z authProfileId przed przyjęciem, jeżeli wymagane OIDC nie jest gotowe |
+| `POST /api/system-assistant/conversations/{id}/messages` | `{message, profileId, model?, reasoningEffort?, pageContext?}`; `202` i snapshot z przypisanym `profileId`; `409 CONVERSATION_PROFILE_LOCKED` przy próbie zmiany profilu; `409 AUTH_LOGIN_REQUIRED` z authProfileId przed przyjęciem, jeżeli wymagane OIDC nie jest gotowe |
 | `POST /api/system-assistant/conversations/{id}/attachments?name={filename}` | `application/octet-stream`; trwały strumieniowy zapis jednego pliku i snapshot rozmowy z listą `attachments: [{id,name,mimeType,size}]`; aktywna tura daje `409` |
 | `DELETE /api/system-assistant/conversations/{id}` | `204`; aktywna tura daje `409` |
 | `GET /api/analysis/runs` | Wspólny indeks historii; rozmowy mają `feature=system-assistant` |
@@ -489,12 +489,18 @@ usunąć przypisanie. Braki nie blokują zapisu ani rozmowy, również gdy
 profil nie ma już żadnych dostępnych zasobów. Nie omija to walidacji
 istniejących kontraktów YAML.
 
-W chacie select Profil jest obok modelu/reasoningu. Wybór jest roboczym
-stanem UI, bez zapisu w historii. Wymagane profileId jest wysyłane per tura.
-Snapshot.forProfile wybiera istniejące przypisane API i skille oraz ich
-operacje. Nieistniejący profil jest odrzucany przed przyjęciem wiadomości.
-Nie ma fallbacku do całego katalogu. Trwająca tura używa zamrożonego zestawu,
-zmiana profilu lub zasobu wpływa na następną przyjętą turę. Katalog MCP
+W nowej rozmowie operator wybiera profil przed pierwszą przyjętą wiadomością.
+Przyjęcie zapisuje `profileId` razem z wiadomościami w transkrypcie V1. Utworzenie
+pustej rozmowy, upload oraz odrzucenie pierwszej wiadomości pozostawiają wybór otwarty.
+Po przyjęciu profil jest stały również po błędzie AI, restarcie i powrocie z historii.
+Oba widoki pokazują go w zablokowanym selekcie obok modelu. Żądanie zmiany ID
+zwraca `409 CONVERSATION_PROFILE_LOCKED` przed OIDC i wykonaniem AI. Rozmowa
+z wiadomościami i bez ID początkowego profilu pozostaje dostępna w historii,
+a wysyłka zwraca `409 CONVERSATION_PROFILE_UNKNOWN`.
+
+Każda tura rozwiązuje bieżące zasoby przypisanego profilu. Edycja narzędzi
+i skilli tego profilu obowiązuje od następnej przyjętej tury. Usunięcie profilu
+blokuje kolejne wiadomości. Użycie innego profilu wymaga nowej rozmowy. Katalog MCP
 danego profilu wynika z adresu endpointu i bieżącej konfiguracji. Wybór
 w chacie nie przełącza profilu używanego przez odrębnego klienta MCP.
 
@@ -504,7 +510,7 @@ z historii. Wildcard `*` dopasowuje dowolny ciąg, reszta znaków jest literalna
 dopasowanie całego ciągu rozróżnia wielkość liter i nie zawiera query/hash.
 Brak poprawnego ingress dopuszcza tylko dokładny wzorzec `*`. Pełny ekran
 zawsze pokazuje wszystkie profile. Brak wyboru lub dopasowań wymaga wyboru
-lub konfiguracji, bez automatycznego wskazania profilu. Select odświeża
+lub konfiguracji, bez automatycznego wskazania profilu. Przy niedopasowaniu przypisanego profilu panel zachowuje transkrypt i blokuje wysyłkę. Select nowej rozmowy odświeża
 zapisane profile przy otwarciu przez `configuration/profiles`. Ramka używa tego
 samego odczytu przy starcie. Pełną konfigurację i katalog definicji narzędzi
 pobiera edytor na pełnym ekranie. Oba widoki współdzielą komponent rozmowy.
@@ -534,31 +540,27 @@ Analysis History. Nie ma importu rozmowy z pliku.
    i IN_PROGRESS assistant, a następnie oddaje wykonanie do lokalnej kolejki.
 3. Callbacki tury zamykają jej niemutowalne operacje i przypisania Auth. Późniejsza edycja nie
    zmienia ich hosta, schema ani handlera.
-4. Feature składa NEW `CopilotRunRequest`: wyłącznie aktualne tools i
-   skille przypisane do profilu inline jako durable instructions, `skillsEnabled=false`, jawny
-   transcript i mały kontekst strony. Feature-owned adapter po prepare dodaje wszystkie zapisane pliki rozmowy do MessageOptions jako SDK BlobAttachment (base64, MIME, oryginalna nazwa).
-5. Instrukcje jawnie podają aktualną listę tools i ich liczbę, także zero.
-   Historia zawiera wiadomości i wyniki działań, bez dawnych promptów,
-   YAML-i i skilli jako aktywnej konfiguracji.
-6. Gateway wykonuje sesję z istniejącą allowlistą/hook i publikuje activity.
-   Wszystkie tools OpenAPI mają `defer=AUTO`, więc platforma włącza tool search
-   (`analysis.ai.copilot.tool-search.defer-threshold`, domyślnie 0), dopisuje do allowlisty
-   `tool_search_tool` i na starcie sesji nie wczytuje schematów. Model wyszukuje narzędzie
-   po nazwie z katalogu z instrukcji, a dopiero wtedy jego schemat trafia do kontekstu.
-   Wysoki próg (np. 1000) przywraca wczytywanie wszystkich schematów na starcie.
+4. Pierwsza tura używa `CopilotSessionTarget.newSession()`, a następne `existing(sessionId)`. Każda rejestruje aktualne narzędzia i instrukcje profilu przy `skillsEnabled=false`. Adapter dodaje do MessageOptions tylko SDK BlobAttachment przypisane do bieżącej wiadomości.
+5. Platforma stosuje wspólny dla wszystkich sesji `SystemMessageMode.REPLACE`. Instrukcje systemowe
+   zawierają procedurę operacyjną, bieżące skille jeden raz i wskazówki wspólnego
+   czytnika dużych wyników narzędzi. Wiadomość użytkownika zawiera kontekst strony,
+   tekst nowego polecenia i katalog nowych załączników.
+6. Do pięciu operacji OpenAPI włącznie SDK dostaje `defer=NEVER`, a model może
+   używać schematów od pierwszego wywołania. Powyżej pięciu instrukcje podają
+   nazwy operacji, SDK dostaje `defer=AUTO` i allowlistę z `tool_search_tool`.
+   Aktywacja odroczonych schematów zależy od providera i progu platformy.
    Feature-owned listener, ograniczony do sesji `system-assistant-*` i tools
    `oa_*`, przechwytuje argumenty, wynik, outcome i latency jako evidence.
 7. Odpowiedź i usage zamykają wiadomość. Błąd zachowuje wykonane tool evidence;
    brak potwierdzenia nie jest deklaracją cofnięcia. Prompt wiadomości jest null.
-8. Cleanup usuwa jednorazową sesję SDK. Następna tura tworzy nową sesję,
-   korzystając z bieżącej konfiguracji i historii TDW.
+8. Zamknięcie klienta zachowuje sesję na dysku. Jawne usunięcie rozmowy z chatu lub wspólnej historii sprząta sesję SDK.
 
 Rozmowy mają trwały transkrypt we wspólnej historii, bez aplikacyjnego limitu
 liczby tur ani długości wiadomości użytkownika. Wiadomość musi być niepusta.
 Kolejka ma 16 oczekujących miejsc i 2 workers. Nie jest durable queue.
-Historia promptu zawiera cały transkrypt i wyniki narzędzi, bez aplikacyjnego
-limitu znaków ani skracania. Nadal obowiązuje pojemność kontekstu wybranego
-modelu; większe treści zwiększają zużycie pamięci, dysku i tokenów.
+Do SDK trafia nowa wiadomość. Wznowiona sesja przechowuje wcześniejsze wypowiedzi i wyniki narzędzi. Transkrypt i eksport TDW przechowują pełne tool evidence dla operatora. Telemetria kolejnych tur rozmowy
+trafia do pliku `<sessionId>.jsonl` (ID z `continuation.copilotSessionId`) zgodnie z
+[konfiguracją platformy](../copilot-sdk-otlp-agent-scanner.md).
 Restart odtwarza transkrypt, ale nie ponawia działań
 ani przerwanych tur. Kontynuacja wymaga nowej wiadomości użytkownika.
 
@@ -572,7 +574,7 @@ osobnego magazynu telemetryki ani historycznych konfiguracji.
 
 ### Wysłanie oryginału przez narzędzie
 
-Każda przyjęta tura ma własny katalog ID, nazw, MIME, rozmiarów i powiązań z wiadomościami USER. Ten sam identyfikator w etykiecie blobu łączy podgląd PDF/BMP z oryginałem. Na zlecenie użytkownika model podaje `{"attachmentId":"…"}` w pozycji pliku. Callback sprawdza ID w mapie oryginałów tej tury i przekazuje wybrane pliki do integracji poza JSON. Po ponownym otwarciu rozmowy katalog powstaje z metadanych i plików runu. Przy niejednoznacznym wskazaniu asystent pyta o wybór.
+Wiadomość z załącznikami wprowadza do historii sesji ID, nazwy, MIME i rozmiary nowych plików. Ten sam identyfikator w etykiecie blobu łączy podgląd PDF/BMP z oryginałem. Na zlecenie użytkownika model podaje `{"attachmentId":"…"}` w pozycji pliku. Callback sprawdza ID w metadanych tej rozmowy, wczytuje wskazany oryginał z katalogu runu i przekazuje jego bajty do integracji poza JSON. Działa to również dla pliku z wcześniejszej wiadomości po ponownym otwarciu rozmowy. Przy niejednoznacznym wskazaniu asystent pyta o wybór.
 
 Importer rozpoznaje w multipart nazwane części plikowe, tablice plików, skalary i obiekty JSON, również po rozwiązaniu lokalnych `$ref`. Część plikową opisuje `type: string, format: binary`, w 3.1 również pusty schemat. Każdy element niepustej tablicy plików trafia do osobnej części z tą samą nazwą. Multipart ma jawne nazwy części, a otwarta mapa metadanych może znajdować się wewnątrz części JSON. Domyślne typy części to odpowiednio `application/octet-stream`, `text/plain` i `application/json`. Pojedynczy konkretny MIME w `encoding.<część>.contentType` musi odpowiadać rodzajowi części i zapisanemu formatowi pliku.
 
@@ -635,15 +637,15 @@ limity transportu, zasobów i CLI/modelu.
 Metadane są w `storeSnapshot.state.attachments` lokalnego run.json, poza
 `exportEnvelope`, i w snapshotach feature API. Zapis transkryptu zachowuje ten
 snapshot; brak załączników to pusta lista. Eksport rozmowy nie zawiera ani
-binariów, ani katalogu załączników. Odczyt historii odtwarza metadane, a każda
-NEW tura czyta ponownie pliki i przekazuje je jako SDK blobs. PDFBox renderuje
+binariów, ani katalogu załączników. Odczyt historii odtwarza metadane, a SDK otrzymuje jako blobs wyłącznie nowe pliki przypisane do tej wiadomości. PDFBox renderuje
 wszystkie strony PDF w pamięci do JPEG (144 DPI), z nazwą dokumentu i numerem
 strony, jednakowo dla każdego modelu. Zachowuje to także skany i diagramy;
 omija pomijanie natywnego PDF w ścieżce GPT z narzędziami. BMP jest dekodowany
 w pamięci i przekazywany jako PNG. Pozostałe formaty trafiają do SDK jako
 natywne blobs. Oryginały PDF i BMP pozostają w runie, bez zapisu pochodnych,
-OCR, zmiany modelu ani tools/policy. Brak zapisanego
-pliku kończy turę jawnym błędem. Activity SDK zawiera tylko metadane attachments,
+OCR, zmiany modelu ani tools/policy. Brak pliku bieżącej wiadomości kończy turę błędem.
+Brak starszego oryginału jest zgłaszany dopiero przy próbie wysłania go przez narzędzie, przed HTTP.
+Activity SDK zawiera tylko metadane attachments,
 bez base64 i ścieżek plikowych. Zewnętrzny OTLP zachowuje swoją jawną konfigurację.
 
 Neutralny `common.documents.DocumentAttachmentPreparer` posiada preparację
@@ -698,7 +700,7 @@ wywołania zamiast usuwać istniejące guardy. Usunięcie ekspozycji usuwa stan.
 Każde POST tworzące rozmowę zapisuje ją do neutralnego LocalAnalysisRunStore
 i wspólnego indeksu Analysis History z feature `system-assistant`. Koperta
 feature'a `tdw.system-assistant-conversation`, version 1 zawiera createdAt
-i conversation (id, busy, pageContext, messages). Nie zawiera konfiguracji
+i conversation (id, profileId, busy, pageContext, messages). Nie zawiera konfiguracji
 API/skilli ani uchwytu sesji SDK. Metadane indeksu obejmują tytuł z pierwszej
 wiadomości (zmienialny z historii), status i daty. Plik jest w
 `${tdw.workspace.directory}/runs/{id}/run.json`, indeks w
@@ -714,12 +716,10 @@ bez ponownego wykonania. Restart zamienia utrwaloną IN_PROGRESS na FAILED
 z TURN_INTERRUPTED, zachowuje evidence i nie ponawia operacji źródłowych.
 
 Historia otwiera `/system-assistant?localRunId={id}` w zakładce Rozmowa.
-Feature GET conversations/{id} odtwarza transkrypt i pierwotny kontekst strony.
-Aktywna tura jest dalej odpytywana; zakończona pozwala wysłać nową wiadomość
-na ten sam ID. Każda nowa tura pobiera aktualny snapshot konfiguracji i tworzy
-NEW sesję SDK. Historyczny materiał jest danymi, nie aktywnym zestawem
-narzędzi lub instrukcji. Nie korzystamy z generic history chat POST ani
-SDK session continuation. Błąd odczytu nie tworzy zastępczej rozmowy.
+Feature GET conversations/{id} odtwarza transkrypt, przypisany profil i pierwotny
+kontekst strony. UI odpytuje aktywną turę. Po jej zakończeniu użytkownik może
+kontynuować z przypisanym, dostępnym profilem. Każda nowa tura pobiera
+aktualny snapshot konfiguracji i wznawia sesję SDK. Lokalne `continuation.copilotSessionId` zapisujemy z pierwszą przyjętą wiadomością, poza eksportem. Rozpoczęta rozmowa bez zapisanego ID zwraca `409 CONVERSATION_SESSION_UNAVAILABLE`. Endpoint chatu należy do feature’a. Błąd odczytu nie tworzy zastępczej rozmowy.
 `Nowa rozmowa` czyści bieżące UI/URL, zachowując poprzedni zapis; jawne DELETE
 lub usunięcie z historii usuwa rozmowę. Usunięty zapis nie wraca z cache.
 
@@ -794,7 +794,7 @@ zachowuje w pamięci szkic, błąd i wiadomość bez potwierdzenia dla danego ID
 nowa rozmowa wraca do roboczego nowego szkicu. Błąd wyboru pozostawia listę
 i poprzednią rozmowę. Aktywna tura/wczytywanie blokują zmianę. Odpowiedzi
 HTTP i pollingu poprzedniego widoku nie podmieniają nowego wyboru.
-Kontynuacja w ramce łączy zapisany transkrypt z bieżącą stroną i aktualnymi skillami/tools.
+Kontynuacja w ramce przekazuje do wznowionej sesji bieżącą stronę i aktualne skille/tools.
 Pełny ekran może przekazać pierwotny kontekst oznaczony jako strona przy otwarciu. Brak toku AI i kosztów w ramce.
 Nagłówek osłony ma trzy równe pola ikon SVG: otwarcie TDW, maksymalizacja
 i zamknięcie. Ikona przeciąganego bookmarkletu jest SVG, bez tekstowej
@@ -826,9 +826,9 @@ prawdziwy Copilot, sześć tur na fikcyjnym CRM, odczyt, kalkulacja, jeden zapis
 i read-back, dodanie/edycja/usunięcie API oraz skilli, pusty katalog i usage.
 Test korzysta z istniejącego PAT Workspace Settings, izolowanego katalogu
 CLI i nie zapisuje konfiguracji pilota do workspace operatora.
-Osobny przypadek `readsScannedPdfAndUsesOpenApiAcrossNewSessions` sprawdza
+Osobny przypadek `readsScannedPdfAndUsesOpenApiAfterSessionResume` sprawdza
 dwustronicowy PDF bez warstwy tekstowej razem z rzeczywistym odczytem OpenAPI,
-także po przejściu do kolejnej NEW sesji.
+także po wznowieniu sesji w kolejnej turze.
 `readsFilesReturnedByApiWithoutSavingAttachments` sprawdza pliki jako wyniki
 OpenAPI: zmieniający się PDF po ponownym pobraniu, PNG i DOCX z osadzonym
 obrazem, bez zapisanych załączników i base64 w historii TDW.
