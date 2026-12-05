@@ -12,4 +12,4 @@ paths:
           application/pdf: {}
           application/octet-stream: {}
       responses:
-        '201': {description: Potwierdzenie zapisu, content: {application/json: {schema: {type: object}}}}
+        '201': {description: Potwierdzenie zapisu, content: {application/json: {schema: {type: object, properties: {receipt: {type: string}}}}}}

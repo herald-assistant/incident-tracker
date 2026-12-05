@@ -202,8 +202,12 @@ jeżeli potrafisz zachować rzeczywisty kontrakt. Nie spłaszczaj arbitralnie un
 nie usuwaj istotnej walidacji i nie zastępuj PATCH przez PUT tylko dla importera.
 Gdy potrzebnej operacji nie da się wiernie opisać, pomiń ją z jasnym uzasadnieniem
 albo wskaż potrzebę osobnej, faktycznie dostępnej fasady. Samo napisanie YAML-a
-nie tworzy fasady ani endpointu. Możesz pominąć schema odpowiedzi, pozostawiając
-jej description, ale jawnie opisz utratę dokumentacji typu; nie zmienia to wymagań API.
+nie tworzy fasady ani endpointu.
+
+Dla odpowiedzi JSON z kodem HTTP poniżej 400 wymień w `properties` pola potrzebne modelowi.
+Dotyczy to również obiektów w `items`. Jawne `additionalProperties: true` przekazuje dodatkowe pola tego obiektu wraz z ich zawartością. Pola nazwane w `properties` nadal korzystają z własnych schematów. Pominięcie opcji, wartość `false` lub schemat zamiast wartości logicznej zachowują filtrowanie. Dla obiektu schemat `{}` zwróci pusty obiekt, a deklaracja zawierająca
+tylko `description` spowoduje pominięcie treści JSON. Od HTTP 400 włącznie czat i MCP
+otrzymują cały odczytany JSON błędu, także z polami diagnostycznymi spoza schematu.
 
 ### Pliki w żądaniach
 

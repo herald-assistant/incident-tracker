@@ -93,6 +93,10 @@ public final class OpenApiSchema {
         return true;
     }
 
+    static Schema compileResponseVariant(JsonNode schema) {
+        return REGISTRY.getSchema(schema);
+    }
+
     public static void validate(JsonNode schema, JsonNode value, String pointer) {
         if (value == null) fail(pointer, "Wymagany JSON argumentów.");
         var compiled = CACHE.get(schema);
@@ -115,12 +119,7 @@ public final class OpenApiSchema {
         if (!tool) result.remove("example");
         if (tool && schema.has("discriminator")) result.put("description", schema.path("description").asText("") + "\nDiscriminator: " + schema.get("discriminator"));
         var extensions = new ArrayList<String>(); result.fieldNames().forEachRemaining(key -> { if (key.startsWith("x-")) extensions.add(key); }); result.remove(extensions);
-        if (schema.path("nullable").asBoolean() && schema.path("type").isTextual()) result.set("type", result.arrayNode().add(schema.path("type").asText()).add("null"));
-        for (var pair : new String[][]{{"exclusiveMinimum", "minimum"}, {"exclusiveMaximum", "maximum"}})
-            if (schema.path(pair[0]).isBoolean()) {
-                result.remove(pair[0]);
-                if (schema.path(pair[0]).asBoolean() && schema.has(pair[1])) { result.set(pair[0], schema.get(pair[1])); result.remove(pair[1]); }
-            }
+        normalizeValueConstraints(schema, result);
         if (schema.has("properties")) {
             var properties = result.putObject("properties");
             schema.get("properties").fields().forEachRemaining(entry -> {
@@ -137,6 +136,15 @@ public final class OpenApiSchema {
                 var children = result.putArray(key); schema.get(key).forEach(child -> children.add(project(child, tool, key.equals("allOf") ? readOnly : Set.of())));
             }
         return result;
+    }
+
+    static void normalizeValueConstraints(JsonNode schema, ObjectNode result) {
+        if (schema.path("nullable").asBoolean() && schema.path("type").isTextual()) result.set("type", result.arrayNode().add(schema.path("type").asText()).add("null"));
+        for (var pair : new String[][]{{"exclusiveMinimum", "minimum"}, {"exclusiveMaximum", "maximum"}})
+            if (schema.path(pair[0]).isBoolean()) {
+                result.remove(pair[0]);
+                if (schema.path(pair[0]).asBoolean() && schema.has(pair[1])) { result.set(pair[0], schema.get(pair[1])); result.remove(pair[1]); }
+            }
     }
 
     private static void collectReadOnly(JsonNode schema, Set<String> names) {

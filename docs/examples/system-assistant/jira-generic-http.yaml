@@ -32,7 +32,7 @@ paths:
           description: Odpowiedź serwera bez narzuconej struktury danych.
           content:
             '*/*':
-              schema: {}
+              schema: {$ref: '#/components/schemas/JiraValue'}
     post:
       operationId: genericPost
       summary: POST na wybranej ścieżce API
@@ -47,7 +47,7 @@ paths:
           description: Odpowiedź serwera bez narzuconej struktury danych.
           content:
             '*/*':
-              schema: {}
+              schema: {$ref: '#/components/schemas/JiraValue'}
     put:
       operationId: genericPut
       summary: PUT na wybranej ścieżce API
@@ -62,7 +62,7 @@ paths:
           description: Odpowiedź serwera bez narzuconej struktury danych.
           content:
             '*/*':
-              schema: {}
+              schema: {$ref: '#/components/schemas/JiraValue'}
     patch:
       operationId: genericPatch
       summary: PATCH na wybranej ścieżce API
@@ -77,7 +77,7 @@ paths:
           description: Odpowiedź serwera bez narzuconej struktury danych.
           content:
             '*/*':
-              schema: {}
+              schema: {$ref: '#/components/schemas/JiraValue'}
     delete:
       operationId: genericDelete
       summary: DELETE na wybranej ścieżce API
@@ -92,4 +92,10 @@ paths:
           description: Odpowiedź serwera bez narzuconej struktury danych.
           content:
             '*/*':
-              schema: {}
+              schema: {$ref: '#/components/schemas/JiraValue'}
+components:
+  schemas:
+    JiraValue:
+      description: Wartość JSON zwrócona przez operację Jira. Obiekty udostępniają wszystkie pola, a elementy tablic zachowują swój kształt.
+      additionalProperties: true
+      items: {$ref: '#/components/schemas/JiraValue'}

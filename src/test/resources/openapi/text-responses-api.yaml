@@ -15,7 +15,7 @@ paths:
       operationId: writeJson
       x-tdw-operation-effect: MUTATION
       responses:
-        '200': {description: Result, content: {application/json: {schema: {type: object}}}}
+        '200': {description: Result, content: {application/json: {schema: {type: object, properties: {value: {type: string}, lastField: {type: string}}}}}}
   /mixed:
     get:
       operationId: readMixed

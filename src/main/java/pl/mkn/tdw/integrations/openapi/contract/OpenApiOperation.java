@@ -11,7 +11,7 @@ import java.util.Collections;
 public record OpenApiOperation(String name, String description, String method, URI server,
                                String path, List<Parameter> parameters, JsonNode inputSchema,
                                JsonNode validationSchema, String effect, Map<String, List<String>> responseContentTypes,
-                               OpenApiUpload upload, String activityLabel) {
+                               ResponseProjection responseProjection, OpenApiUpload upload, String activityLabel) {
     public OpenApiOperation {
         parameters = List.copyOf(parameters);
         inputSchema = inputSchema.deepCopy();
@@ -29,6 +29,12 @@ public record OpenApiOperation(String name, String description, String method, U
     @Override
     public JsonNode validationSchema() {
         return validationSchema.deepCopy();
+    }
+
+    @FunctionalInterface
+    public interface ResponseProjection {
+        /** A missing node denotes a body omitted by projection. */
+        JsonNode project(int status, String mediaType, JsonNode body);
     }
 
     public record Parameter(String name, String in, boolean explode, boolean catchAll, boolean queryObject) {

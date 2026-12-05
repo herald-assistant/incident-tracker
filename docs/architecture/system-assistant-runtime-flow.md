@@ -192,8 +192,9 @@ wiąże etykiety z dokładnymi nazwami narzędzi z wybranego profilu. Adapter
 dołącza `details.activityLabel` do zdarzenia `tool.execution_start`.
 SDK i MCP budują argumenty i opis narzędzia z dotychczasowej definicji operacji.
 
-Odpowiedź z `content: {'*/*': {schema: {}}}` zachowuje dowolny JSON (także
-application/*+json), tekst text/* z charset/UTF-8, wspierany plik według Content-Type albo reprezentację binarną
+Dla odpowiedzi JSON ze statusem HTTP poniżej 400 wykonawca przekazuje do czatu i MCP domyślnie tylko pola jawnie wymienione w schemacie odpowiedzi. Wybiera dokładny status przed `default` i rzeczywisty typ treści przed `*/*`. Reguła obejmuje obiekty zagnieżdżone, elementy tablic, lokalne referencje oraz właściwości pasujących wariantów. Jawne `additionalProperties: true` przepuszcza dodatkowe klucze wraz z całymi wartościami na poziomie tego obiektu. Pola nazwane nadal podlegają własnej projekcji. W złożonym schemacie jawne `false` w aktywnym wariancie ma pierwszeństwo przed otwarciem. Dla obiektu schemat `{}` daje `{}`. Brak pasującego schematu daje `body: null`, status HTTP i komunikat o pominięciu. Od HTTP 400 włącznie odczytany JSON błędu trafia do narzędzia w całości.
+
+Deklaracja `*/*` obsługuje także application/*+json. Pozostałe odpowiedzi obejmują tekst text/* z charset/UTF-8, wspierany plik według Content-Type albo reprezentację binarną
 `{encoding: "base64", contentType: "...", data: "..."}` dla innych typów
 i braku Content-Type. Dla rozpoznanych plików nie umieszczamy base64 w JSON wyniku.
 Status HTTP pozostaje w OpenApiResult. Błędny JSON
@@ -201,7 +202,7 @@ nie ma fallbacku do tekstu i nadal blokuje dalsze mutacje po nieustalonym wyniku
 Nie ma nowego retry, redirectu ani wyboru Auth przez AI.
 
 [Przykładowy kontrakt Jira](../examples/system-assistant/jira-generic-http.yaml)
-udostępnia pięć metod na przykładowym hoście; przed użyciem operator podaje
+udostępnia pięć metod na przykładowym hoście. Każda z nich obsługuje otwarte obiekty i zagnieżdżone tablice JSON. Przed użyciem operator podaje
 własny host i przypina Auth w profilu.
 
 Nazwa narzędzia ma maksymalnie 64 znaki. Pełna postać to

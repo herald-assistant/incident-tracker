@@ -159,6 +159,8 @@ public class OpenApiRestExecutor implements OpenApiExecutionPort {
                 } catch (java.io.IOException | IllegalArgumentException ex) {
                     return unknown(operation, "Odpowiedź ma nieobsługiwany typ, niepoprawny JSON lub kodowanie tekstu. Nie ustalono wyniku biznesowego.");
                 }
+                if (body.isMissingNode()) return new OpenApiResult("RESPONSE_RECEIVED", response.getStatusCode().value(),
+                        mapper.nullNode(), "Pominięto treść JSON: brak pasującego schematu odpowiedzi.");
                 return new OpenApiResult("RESPONSE_RECEIVED", response.getStatusCode().value(), body,
                         "Odpowiedź HTTP nie potwierdza wszystkich skutków biznesowych.", file);
             });
@@ -187,9 +189,7 @@ public class OpenApiRestExecutor implements OpenApiExecutionPort {
             if (bytes.length == 0) return mapper.nullNode();
             if (contentType != null && contentType.getType().equalsIgnoreCase("application")
                     && (contentType.getSubtype().equalsIgnoreCase("json") || contentType.getSubtype().toLowerCase(java.util.Locale.ROOT).endsWith("+json"))) {
-                var json = mapper.readTree(bytes);
-                if (json == null || json.isMissingNode()) throw new IllegalArgumentException("Brak wartości JSON.");
-                return json;
+                return jsonResponse(operation, status, contentType, bytes);
             }
             if (contentType != null && contentType.getType().equalsIgnoreCase("text")) return decodeText(contentType, bytes);
             return mapper.createObjectNode().put("encoding", "base64")
@@ -203,9 +203,15 @@ public class OpenApiRestExecutor implements OpenApiExecutionPort {
         if (bytes.length == 0) return mapper.nullNode();
         if (contentType != null && !(contentType.getType().equalsIgnoreCase("application") && contentType.getSubtype().equalsIgnoreCase("json")))
             throw new IllegalArgumentException("Nieobsługiwany Content-Type.");
+        return jsonResponse(operation, status, contentType, bytes);
+    }
+
+    private JsonNode jsonResponse(OpenApiOperation operation, int status, MediaType contentType, byte[] bytes) throws java.io.IOException {
         var json = mapper.readTree(bytes);
         if (json == null || json.isMissingNode()) throw new IllegalArgumentException("Brak wartości JSON.");
-        return json;
+        if (status >= 400) return json;
+        String mime = contentType == null ? "application/json" : (contentType.getType() + "/" + contentType.getSubtype()).toLowerCase(java.util.Locale.ROOT);
+        return operation.responseProjection().project(status, mime, json);
     }
 
     private String queryVariable(Map<String, String> variables, String value) {

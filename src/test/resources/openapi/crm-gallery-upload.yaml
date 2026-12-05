@@ -22,4 +22,4 @@ paths:
             encoding:
               cover: {contentType: image/bmp}
       responses:
-        '201': {description: Zapisano}
+        '201': {description: Zapisano, content: {application/json: {schema: {type: object, properties: {receipt: {type: string}}}}}}

@@ -133,7 +133,7 @@ class OpenApiBinaryResponsesTest {
     @Test void preservesJsonTextWildcardAndConcreteFileDeclarations() throws Exception {
         try (var endpoint = new Endpoint()) {
             var yaml = yaml(endpoint.url()).replace("        default:",
-                    "            application/json: {schema: {}}\n            text/plain: {schema: {type: string}}\n        default:");
+                    "            application/json: {schema: {type: object, properties: {code: {type: string}}}}\n            text/plain: {schema: {type: string}}\n        default:");
             var operation = importer.parse("files", yaml).get(0);
             endpoint.mime = "application/json";
             endpoint.bytes = "{\"code\":\"CRM-831\"}".getBytes(StandardCharsets.UTF_8);

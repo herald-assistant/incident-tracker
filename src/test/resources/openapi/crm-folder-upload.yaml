@@ -18,7 +18,7 @@ paths:
                 labels: {type: object, additionalProperties: {}}
                 original: {$ref: '#/components/schemas/File'}
       responses:
-        '201': {description: Wpis, content: {application/json: {schema: {type: object}}}}
+        '201': {description: Wpis, content: {application/json: {schema: {type: object, properties: {receipt: {type: string}}}}}}
 components:
   schemas:
     File: {type: string, format: binary}

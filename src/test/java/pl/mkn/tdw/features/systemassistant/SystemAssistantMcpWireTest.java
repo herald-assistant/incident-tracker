@@ -1,9 +1,17 @@
 package pl.mkn.tdw.features.systemassistant;
 
 import com.sun.net.httpserver.HttpServer;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.copilot.rpc.ToolInvocation;
+import pl.mkn.tdw.agenttools.openapi.OpenApiToolSetFactory;
+import pl.mkn.tdw.aiplatform.copilot.tools.CopilotSdkToolFactory;
+import pl.mkn.tdw.aiplatform.copilot.tools.context.CopilotToolSessionContext;
+import pl.mkn.tdw.aiplatform.copilot.tools.description.CopilotToolDescriptionContext;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +37,94 @@ import static org.assertj.core.api.Assertions.*;
 })
 @DirtiesContext
 class SystemAssistantMcpWireTest {
+    @ParameterizedTest
+    @ValueSource(strings = {"Get", "Post", "Put", "Patch", "Delete"})
+    void returnsOpenObjectAndArrayFromGenericJiraThroughMcp(String method, @Autowired ObjectMapper mapper) throws Exception {
+        try (var jira = new GenericJiraFixture(mapper, method)) {
+            configurations.save(SystemAssistantTestSupport.config(List.of(
+                    new SystemAssistantConfiguration.ApiDefinition("crm", "CRM", jira.contract())), List.of()));
+            var transport = HttpClientStreamableHttpTransport.builder("http://127.0.0.1:" + port)
+                    .endpoint(OpenApiMcpEndpoint.path("test_profile")).build();
+            try (var client = McpClient.sync(transport).requestTimeout(Duration.ofSeconds(15)).build()) {
+                client.initialize();
+                for (var entry : Map.of("rest/api/3/issue/CRM-1", jira.issue, "rest/api/3/project", jira.projects).entrySet()) {
+                    var reply = client.callTool(new McpSchema.CallToolRequest("oa_crm_generic" + method,
+                            Map.of("path", Map.of("resourcePath", entry.getKey()))));
+                    assertThat(reply.isError()).isFalse();
+                    assertThat(mapper.readTree(((McpSchema.TextContent) reply.content().get(0)).text()).path("body"))
+                            .isEqualTo(entry.getValue());
+                }
+            }
+        } finally { configurations.save(SystemAssistantConfiguration.empty()); }
+    }
+
+    @Test
+    void projectsOnlySuccessfulJsonForChatSdkAndMcp(@Autowired CopilotSdkToolFactory sdk,
+                                                     @Autowired OpenApiToolSetFactory callbacks,
+                                                     @Autowired ObjectMapper mapper) throws Exception {
+        var status = new java.util.concurrent.atomic.AtomicInteger();
+        var original = mapper.readTree("""
+                {"title":"CRM","internal":"diagnostic","details":[{"code":"OPEN","extra":3}]}
+                """);
+        var expected = mapper.readTree("""
+                {"title":"CRM","details":[{"code":"OPEN"}]}
+                """);
+        var api = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        api.createContext("/tickets", exchange -> {
+            var bytes = mapper.writeValueAsBytes(original);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status.get(), bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
+        api.start();
+        try {
+            var yaml = """
+                    openapi: 3.1.0
+                    info: {title: CRM, version: '1'}
+                    servers: [{url: 'http://127.0.0.1:%d'}]
+                    paths:
+                      /tickets:
+                        get:
+                          operationId: readTicket
+                          x-tdw-operation-effect: READ_ONLY
+                          responses:
+                            default:
+                              description: Ticket
+                              content:
+                                application/json:
+                                  schema:
+                                    type: object
+                                    properties:
+                                      title: {type: string}
+                                      details: {type: array, items: {type: object, properties: {code: {type: string}}}}
+                            '500': {description: CRM diagnostic}
+                    """.formatted(api.getAddress().getPort());
+            configurations.save(SystemAssistantTestSupport.config(List.of(new SystemAssistantConfiguration.ApiDefinition("crm", "CRM", yaml)), List.of()));
+            String sessionId = "system-assistant-projection";
+            var tool = sdk.createSessionToolDefinitions(new CopilotToolSessionContext("system-assistant", sessionId, Map.of()),
+                    CopilotToolDescriptionContext.profile("system-assistant"), callbacks.create(catalog.current().get("test_profile")))
+                    .stream().filter(item -> item.name().equals("oa_crm_readTicket")).findFirst().orElseThrow();
+            var transport = HttpClientStreamableHttpTransport.builder("http://127.0.0.1:" + port)
+                    .endpoint(OpenApiMcpEndpoint.path("test_profile")).build();
+            try (var client = McpClient.sync(transport).requestTimeout(Duration.ofSeconds(15)).build()) {
+                client.initialize();
+                for (int code : List.of(200, 399, 400, 500)) {
+                    status.set(code);
+                    var reply = tool.handler().invoke(new ToolInvocation().setSessionId(sessionId).setToolName(tool.name())
+                            .setToolCallId("crm-" + code).setArguments(mapper.createObjectNode())).join();
+                    var sdkResult = mapper.valueToTree(reply);
+                    var response = client.callTool(new McpSchema.CallToolRequest(tool.name(), Map.of()));
+                    var mcpResult = mapper.readTree(((McpSchema.TextContent) response.content().get(0)).text());
+                    for (var result : List.of(sdkResult, mcpResult)) {
+                        assertThat(result.path("statusCode").asInt()).isEqualTo(code);
+                        assertThat(result.path("body")).isEqualTo(code < 400 ? expected : original);
+                    }
+                }
+            }
+        } finally { api.stop(0); configurations.save(SystemAssistantConfiguration.empty()); }
+    }
+
     @Test void removesAnOperationFromMcpWhenItsNewContractRequiresAttachments() throws Exception {
         var yaml = Files.readString(Path.of("src/test/resources/openapi/crm-file-upload.yaml")).replace("\r\n", "\n");
         var plain = yaml.replace("          application/pdf: {}\n          application/octet-stream: {}", "          application/json: {schema: {type: object}}");
@@ -373,7 +469,7 @@ class SystemAssistantMcpWireTest {
             exchange.sendResponseHeaders(200, bytes.length); exchange.getResponseBody().write(bytes); exchange.close();
         });
         api.createContext("/changed", exchange -> {
-            var bytes = "{\"source\":\"changed-handler\"}".getBytes(StandardCharsets.UTF_8);
+            var bytes = "{\"title\":\"changed-handler\"}".getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, bytes.length); exchange.getResponseBody().write(bytes); exchange.close();
         });
@@ -434,7 +530,7 @@ class SystemAssistantMcpWireTest {
                       /who:
                         get:
                           operationId: who
-                          responses: {'200': {description: CRM user}}
+                          responses: {'200': {description: CRM user, content: {application/json: {schema: {type: object, properties: {auth: {type: string}}}}}}}
                     """.formatted(api.getAddress().getPort());
             var profiles = java.util.stream.Stream.of("operator", "admin", "anonymous").map(id ->
                     new SystemAssistantConfiguration.Profile(id, id, "*", "", List.of(new SystemAssistantConfiguration.ApiBinding("crm",

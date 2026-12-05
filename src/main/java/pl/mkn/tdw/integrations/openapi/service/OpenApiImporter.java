@@ -156,7 +156,7 @@ public class OpenApiImporter implements OpenApiImportPort {
                                 + "\noperationId: " + operationId
                                 + "\nSkutki operacji: " + effect + ". " + String.join(" ", OpenApiSchemaDiagnostics.warnings(root, item, op)),
                         method.toUpperCase(Locale.ROOT), server, path, parameters, toolSchema, input, effect, responseContentTypes,
-                        upload, activityLabel(op, path + "/" + method)));
+                        new OpenApiResponseProjection(responses, root.path("components").path("schemas")), upload, activityLabel(op, path + "/" + method)));
                 if (result.size() > 60) error(path, "Maksymalnie 60 operacji w specyfikacji.");
             }
         }

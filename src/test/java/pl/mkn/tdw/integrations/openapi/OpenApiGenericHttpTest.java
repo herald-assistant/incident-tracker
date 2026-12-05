@@ -81,7 +81,7 @@ class OpenApiGenericHttpTest {
                 if (!operations.get(i).method().equals("GET")) input.set("body", mapper.readTree("{\"arbitrary\":[true,{\"a\":null}],\"text\":\"Zażółć\"}"));
                 var result = mapper.readTree(callbacks.get(i).call(input.toString()));
                 assertThat(result.path("statusCode").asInt()).isEqualTo(200);
-                assertThat(result.path("body").path("custom").get(1).path("nested").asBoolean()).isTrue();
+                assertThat(result.path("body")).isEqualTo(mapper.createObjectNode());
             }
             assertThat(methods).containsExactly("GET", "POST", "PUT", "DELETE", "PATCH");
             assertThat(paths).allMatch(path -> path.equals("/api/rest/api/3/issue/ZA%C5%BB-1"));

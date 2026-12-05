@@ -34,7 +34,7 @@ paths:
           description: Wynik zapisu; oceń businessStatus
           content:
             application/json:
-              schema: {type: object}
+              schema: {$ref: '#/components/schemas/Ticket'}
   /simulate:
     post:
       operationId: simulateCost
@@ -55,7 +55,7 @@ paths:
           description: Suma rat; symulacja nie zapisuje zgłoszenia
           content:
             application/json:
-              schema: {type: object}
+              schema: {type: object, properties: {total: {type: number}, saved: {type: boolean}}}
 components:
   schemas:
     Ticket:

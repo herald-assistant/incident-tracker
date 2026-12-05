@@ -17,6 +17,8 @@ import com.sun.net.httpserver.HttpServer;
 import org.apache.pdfbox.pdmodel.*;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
@@ -332,6 +334,56 @@ class SystemAssistantCopilotLiveTest {
             assertThat(writes).hasValue(1);
         } finally { if (id != null && !chats.get(id).busy()) chats.remove(id); server.stop(0); }
     }
+    @Test void showsOnlyDeclaredFieldsOnSuccessAndIncludesErrorDetailsInChat() throws Exception {
+        var visible = "CRM-" + UUID.randomUUID();
+        var hidden = "CRM-" + UUID.randomUUID();
+        var diagnostic = "CRM-" + UUID.randomUUID();
+        var status = new AtomicInteger(200);
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/tickets", exchange -> {
+            try (exchange) {
+                var response = Map.of("title", visible, "extra", status.get() < 400 ? hidden : diagnostic);
+                var bytes = mapper.writeValueAsBytes(response);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(status.get(), bytes.length);
+                exchange.getResponseBody().write(bytes);
+            }
+        });
+        server.start();
+        try {
+            var yaml = Files.readString(Path.of("src/test/resources/openapi/crm-api.yaml"))
+                    .replace(":8099", ":" + server.getAddress().getPort());
+            configurations.save(config(yaml, null, "Po każdym wskazanym odczycie wypisz wszystkie zwrócone wartości tekstowe z body."));
+            var catalog = models.modelOptions(CopilotRunAuth.localToken());
+            var model = Optional.ofNullable(System.getenv("COPILOT_TEST_MODEL")).orElseGet(() ->
+                    catalog.defaultModel().isBlank() ? catalog.models().get(0).id() : catalog.defaultModel());
+            var id = chats.create(null).id();
+            var question = "Wywołaj getTicket dla CRM-101 i wypisz pełne wartości tekstowe z body, także jeśli API zgłosi błąd.";
+            var success = turn(id, question, model);
+            assertThat(success.content()).contains(visible).doesNotContain(hidden);
+            assertThat(success.toolEvidenceSections()).isNotEmpty();
+            assertThat(mapper.writeValueAsString(success.toolEvidenceSections())).contains(visible).doesNotContain(hidden);
+            status.set(400);
+            var error = turn(id, question, model);
+            assertThat(error.content()).contains(diagnostic);
+            assertThat(mapper.writeValueAsString(error.toolEvidenceSections())).contains(diagnostic);
+        } finally { server.stop(0); }
+    }
+    @ParameterizedTest
+    @ValueSource(strings = {"Get", "Post", "Put", "Patch", "Delete"})
+    void readsOpenObjectAndArrayFromGenericJiraInChat(String method) throws Exception {
+        try (var jira = new GenericJiraFixture(mapper, method)) {
+            configurations.save(config(jira.contract(), null, "Wykonuj wskazane operacje na testowym API CRM i podawaj pełne wartości marker."));
+            var catalog = models.modelOptions(CopilotRunAuth.localToken());
+            var model = Optional.ofNullable(System.getenv("COPILOT_TEST_MODEL")).orElseGet(() ->
+                    catalog.defaultModel().isBlank() ? catalog.models().get(0).id() : catalog.defaultModel());
+            var reply = turn(chats.create(null).id(), "Wykonaj generic" + method + " bez body osobno dla obu testowych ścieżek: rest/api/3/issue/CRM-1 oraz rest/api/3/project. "
+                    + "Podaj obie pełne wartości marker z odpowiedzi, także z zagnieżdżonej tablicy.", model);
+            assertThat(reply.content()).contains(jira.issueMarker, jira.listMarker);
+            assertThat(mapper.writeValueAsString(reply.toolEvidenceSections())).contains(jira.issueMarker, jira.listMarker);
+        }
+    }
+
     private SystemAssistantConfiguration config(String yaml, String contacts, String skill) {
         var apis = new ArrayList<SystemAssistantConfiguration.ApiDefinition>();
         if (yaml != null) apis.add(new SystemAssistantConfiguration.ApiDefinition("crm", "Demo", yaml));
