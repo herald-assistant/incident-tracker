@@ -51,7 +51,7 @@ W każdej z tych czterech zakładek najedź na wiersz, aby zobaczyć uchwyt po l
 stronie nazwy. Możesz za niego przeciągnąć wpis. Uchwyt pojawia się także po przejściu
 do niego klawiszem Tab i otwiera menu z poleceniami „Przesuń w górę” i „Przesuń w dół”.
 Przełączanie zakładek zachowuje szkic. Po wybraniu `Zapisz konfigurację` kolejność
-wierszy odpowiada kolejności wpisów w tablicach `configuration.json`.
+wierszy jest odtwarzana także po restarcie i eksporcie.
 
 Swagger UI pozwala przejrzeć parametry, odpowiedzi i schematy. Wyszukiwanie,
 filtry metody/tagu i `Tylko wybrane` ułatwiają wybór. `Zaznacz wszystko`
@@ -261,7 +261,7 @@ profile; bieżący format V1 wymaga list profiles i authProfiles oraz apiBinding
 
 W zakładce Auth wybierz Dodaj uwierzytelnianie, nazwij konfigurację i wybierz
 Basic, Bearer, OAuth2 albo OIDC. Formularze są na stronie. Dane dostępowe
-są zapisywane w tym samym JSON-ie co kontrakty, skille i profile.
+są zapisywane w pliku `store`, szyfrowanym Windows DPAPI dla konta uruchamiającego TDW.
 Hasło, token i client secret są domyślnie maskowane. Ikona oka obok pola
 pozwala pokazać i ponownie ukryć wartość bez edycji szkicu.
 Import/eksport całego zestawu obejmuje również jawne wartości tych pól.
@@ -352,7 +352,7 @@ połączenia 3 s i odczytu 8 s. Większe treści wymagają więcej pamięci, mie
 na dysku i tokenów.
 
 Wymagany jest włączony lokalny workspace TDW. Aktualna konfiguracja jest
-zapisana w `${tdw.workspace.directory}/system-assistant/configuration.json`,
+zapisana w katalogu `${tdw.workspace.directory}/system-assistant/` (osobne YAML-e i pliki Markdown, katalog nazw, profile i opcjonalny szyfrowany plik `store`),
 a transkrypty w `${tdw.workspace.directory}/runs/{id}/run.json` ze wspólnym
 indeksem historii. Skille i kontrakty nie mają rewizji ani archiwum;
 historia rozmowy nie przywraca dawnej konfiguracji.

@@ -94,7 +94,7 @@ class SystemAssistantCompositionTest {
                 List.of(new OpenApiSelection.OperationKey("GET", "/tickets/{id}")));
         var properties = new LocalWorkspaceProperties(); properties.setDirectory(directory.toString());
         try (var validation = Validation.buildDefaultValidatorFactory()) {
-            var store = new SystemAssistantConfigurationStore(new LocalWorkspacePaths(properties), new LocalWorkspaceJsonFileStore(mapper), validation.getValidator());
+            var store = new SystemAssistantConfigurationStore(new LocalWorkspacePaths(properties), new LocalWorkspaceJsonFileStore(mapper), validation.getValidator(), mapper);
             var service = new SystemAssistantConfigurationService(importer, store, new OpenApiToolCatalog()); service.load();
             var config = SystemAssistantTestSupport.config(List.of(new SystemAssistantConfiguration.ApiDefinition("crm", "CRM", selected.yaml())), List.of());
             service.save(config);
@@ -131,14 +131,14 @@ class SystemAssistantCompositionTest {
         assertThat(selected.yaml()).hasSizeGreaterThan(100_000);
         var properties = new LocalWorkspaceProperties(); properties.setDirectory(directory.toString());
         try (var validation = Validation.buildDefaultValidatorFactory()) {
-            var store = new SystemAssistantConfigurationStore(new LocalWorkspacePaths(properties), new LocalWorkspaceJsonFileStore(mapper), validation.getValidator());
+            var store = new SystemAssistantConfigurationStore(new LocalWorkspacePaths(properties), new LocalWorkspaceJsonFileStore(mapper), validation.getValidator(), mapper);
             var service = new SystemAssistantConfigurationService(importer, store, new OpenApiToolCatalog()); service.load();
             var configuration = SystemAssistantTestSupport.config(List.of(new SystemAssistantConfiguration.ApiDefinition("products", "Products", selected.yaml())), List.of());
             assertThat(validation.getValidator().validate(configuration)).isEmpty();
             service.save(configuration);
             var restored = new SystemAssistantConfigurationService(importer, store, new OpenApiToolCatalog()); restored.load();
             assertThat(restored.current()).isEqualTo(configuration);
-            assertThat(mapper.readTree(Files.readString(directory.resolve("system-assistant/configuration.json"))).path("version").asInt()).isEqualTo(1);
+            assertThat(mapper.readTree(Files.readString(directory.resolve("system-assistant/catalog.json"))).path("version").asInt()).isEqualTo(1);
             var factory = new OpenApiToolSetFactory((execution, args) -> new OpenApiResult("RESPONSE_RECEIVED", 200, mapper.createObjectNode(), "test"), mapper);
             var callbacks = factory.create(restored.snapshot().forProfile("test_profile").executions());
             var sdk = new CopilotSdkToolFactory(List.of(), mapper, List.of(), null).createToolDefinitions(

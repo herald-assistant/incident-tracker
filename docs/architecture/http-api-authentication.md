@@ -36,12 +36,7 @@ Pola nieużywane mają null. ID jest stabilnym identyfikatorem, nie rewizją.
 | OAUTH2 | tokenUrl, clientId, clientSecret, opcjonalne scopes; client_secret_basic albo client_secret_post |
 | OIDC | issuerUrl, clientId, scopes zawierające openid, redirectUri do callbacku TDW; klient publiczny: brak sekretu i none; klient poufny: sekret i Basic/post |
 
-Dane z formularza są jawnie zapisywane w istniejącym
-`${tdw.workspace.directory}/system-assistant/configuration.json`, bez
-szyfrowania i maskowania, zgodnie z decyzją operatora dla publicznych danych
-dostępowych środowisk testowych. GET oraz import/export konfiguracji obejmują
-te wartości. Nie ma osobnego sejfu ani bazy. Obowiązuje wyłącznie aktualny
-kształt V1, bez migratora i odczytu poprzedniego formatu.
+Dane z formularza trafiają do pliku `${tdw.workspace.directory}/system-assistant/store`, chronionego przez Windows DPAPI bieżącego użytkownika. GET, PUT oraz import/eksport V1 obejmują jawne wartości. Tokeny sesji OIDC pozostają w pamięci.
 
 Konfiguracja i katalog publikowane są jako jedna decyzja z rollbackiem
 nieudanego zapisu. Snapshot przyjętej tury zachowuje własne przypisania

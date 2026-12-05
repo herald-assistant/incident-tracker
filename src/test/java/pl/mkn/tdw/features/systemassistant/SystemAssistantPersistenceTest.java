@@ -50,14 +50,14 @@ class SystemAssistantPersistenceTest {
         var properties = new LocalWorkspaceProperties(); properties.setDirectory(directory.toString());
         try (var validation = Validation.buildDefaultValidatorFactory()) {
             var store = new SystemAssistantConfigurationStore(new LocalWorkspacePaths(properties),
-                    new LocalWorkspaceJsonFileStore(mapper), validation.getValidator());
+                    new LocalWorkspaceJsonFileStore(mapper), validation.getValidator(), mapper);
             var service = new SystemAssistantConfigurationService(new OpenApiImporter(mapper), store, new OpenApiToolCatalog());
             service.load(); service.save(configuration("FIRST")); service.save(configuration("CURRENT"));
             var restored = new SystemAssistantConfigurationService(new OpenApiImporter(mapper), store, new OpenApiToolCatalog());
             restored.load(); assertThat(restored.current().skills().get(0).content()).isEqualTo("CURRENT");
-            var path = directory.resolve("system-assistant/configuration.json");
+            var path = directory.resolve("system-assistant/catalog.json");
             assertThat(Files.readString(path)).doesNotContain("FIRST", "revision", "digest");
-            try (var files = Files.list(path.getParent())) { assertThat(files.toList()).containsExactly(path); }
+            assertThat(Files.readString(path.getParent().resolve("skills/demo.md"))).isEqualTo("CURRENT");
             Files.writeString(path, "{broken"); restored.load();
             assertThatThrownBy(restored::snapshot).isInstanceOf(SystemAssistantException.class);
             restored.save(configuration("REPAIRED"));

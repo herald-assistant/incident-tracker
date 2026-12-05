@@ -7,7 +7,7 @@ initial analizy i `AnalysisReport`. Pierwsza tura tworzy sesję SDK. Następne w
 Skille robocze i YAML-e mają jeden aktualny stan, bez archiwum i rewizji.
 Docelowy host HTTP(S) pochodzi z kontraktu operatora, bez ograniczenia do
 loopback i fikcyjnych systemów. Source auth używa neutralnej capability integrations.httpauth: Basic, Bearer,
-OAuth2 i OIDC. Profile Auth są w tym samym jawnym JSON-ie konfiguracji i
+OAuth2 i OIDC. Profile Auth są w lokalnym szyfrowanym pliku `store` i
 mają przypisania per API w profilu asystenta; No Auth jest domyślne. Workflow zatwierdzania
 pozostaje odrębnym zakresem. Wykonawca API nie podąża za redirectami ani nie
 ponawia POST/PUT/PATCH/DELETE. Przed przyjęciem tury sprawdzamy/odnawiamy wymagane OIDC;

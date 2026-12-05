@@ -13,14 +13,15 @@ import static org.assertj.core.api.Assertions.*;
 class SystemAssistantAuthConfigurationTest {
     @org.junit.jupiter.api.io.TempDir Path directory;
 
-    @Test void persistsPlainCredentialsInCurrentConfigurationAndRejectsPreviousShape() throws Exception {
+    @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
+    @Test void encryptsCredentialsAndRejectsCorruptProfiles() throws Exception {
         var mapper = new ObjectMapper();
         var properties = new pl.mkn.tdw.localworkspace.LocalWorkspaceProperties();
         properties.setDirectory(directory.toString());
         try (var factory = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
             var store = new pl.mkn.tdw.features.systemassistant.config.SystemAssistantConfigurationStore(
                     new pl.mkn.tdw.localworkspace.storage.LocalWorkspacePaths(properties),
-                    new pl.mkn.tdw.localworkspace.storage.LocalWorkspaceJsonFileStore(mapper), factory.getValidator());
+                    new pl.mkn.tdw.localworkspace.storage.LocalWorkspaceJsonFileStore(mapper), factory.getValidator(), mapper);
             var auth = new HttpAuthProfile("crm_auth", "CRM test", "BASIC", "operator", "public-test-password",
                     null, null, null, null, null, null, null, null);
             var configuration = new SystemAssistantConfiguration(
@@ -29,16 +30,18 @@ class SystemAssistantAuthConfigurationTest {
                             List.of(new SystemAssistantConfiguration.ApiBinding("crm", "crm_auth")), List.of())), List.of(auth));
             store.write(configuration);
             assertThat(store.read()).isEqualTo(configuration);
-            var path = directory.resolve("system-assistant/configuration.json");
-            assertThat(Files.readString(path)).contains("public-test-password", "authProfiles", "apiBindings").doesNotContain("apiIds");
-            var oldShape = mapper.readTree(Files.readString(path));
-            var oldProfile = (com.fasterxml.jackson.databind.node.ObjectNode) oldShape.path("configuration").path("profiles").get(0);
-            oldProfile.remove("apiBindings");
-            oldProfile.putArray("apiIds").add("crm");
-            Files.writeString(path, mapper.writeValueAsString(oldShape));
+            var root = directory.resolve("system-assistant");
+            var encrypted = Files.readAllBytes(root.resolve("store"));
+            assertThat(new String(encrypted, java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain(auth.password());
+            store.write(configuration);
+            assertThat(Files.readAllBytes(root.resolve("store"))).containsExactly(encrypted);
+            Files.writeString(root.resolve("profiles.json"), "{}");
             assertThatThrownBy(store::read).hasMessageContaining("nieobsługiwany format");
-            Files.writeString(path, "{\"version\":1,\"configuration\":{\"apis\":[],\"skills\":[],\"profiles\":[]}}");
-            assertThatThrownBy(store::read).hasMessageContaining("nieobsługiwany format");
+            store.write(configuration);
+            assertThat(store.read()).isEqualTo(configuration);
+            store.write(SystemAssistantConfiguration.empty());
+            assertThat(root.resolve("store")).doesNotExist();
+            assertThat(store.read()).isEqualTo(SystemAssistantConfiguration.empty());
         }
     }
 

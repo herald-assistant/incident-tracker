@@ -4,21 +4,19 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.jna.Platform;
-import com.sun.jna.platform.win32.Crypt32Util;
 import com.sun.jna.platform.win32.Win32Exception;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import pl.mkn.tdw.localworkspace.LocalWorkspaceProperties;
 import pl.mkn.tdw.localworkspace.LocalWorkspaceStorageException;
 import pl.mkn.tdw.localworkspace.storage.LocalWorkspaceJsonFileStore;
+import pl.mkn.tdw.localworkspace.storage.WindowsDataProtection;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Arrays;
-
-import static com.sun.jna.platform.win32.WinCrypt.CRYPTPROTECT_UI_FORBIDDEN;
 
 @Component
 public class FileSystemLocalWorkspaceSettingsStore implements LocalWorkspaceSettingsStore {
@@ -48,7 +46,7 @@ public class FileSystemLocalWorkspaceSettingsStore implements LocalWorkspaceSett
 
         try {
             var protectedData = Files.readAllBytes(settingsPath);
-            var json = Crypt32Util.cryptUnprotectData(protectedData, CRYPTPROTECT_UI_FORBIDDEN);
+            var json = WindowsDataProtection.unprotect(protectedData);
             try {
                 var settings = objectMapper.readerFor(LocalWorkspaceSettingsFile.class)
                         .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
@@ -84,7 +82,7 @@ public class FileSystemLocalWorkspaceSettingsStore implements LocalWorkspaceSett
         try {
             var json = objectMapper.writeValueAsBytes(normalized);
             try {
-                var protectedData = Crypt32Util.cryptProtectData(json, CRYPTPROTECT_UI_FORBIDDEN);
+                var protectedData = WindowsDataProtection.protect(json);
                 jsonFileStore.writeBytesAtomic(settingsPath, protectedData);
                 return normalized;
             } finally {

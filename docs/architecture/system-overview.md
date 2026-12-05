@@ -12,7 +12,7 @@ poprzedza rozmowę. Zasady commit/diff/verified reads opisuje
 `integrations.httpauth` udostępnia neutralne porty Basic/Bearer/OAuth2/OIDC.
 System Assistant posiada katalog i HTTP API logowania, a OpenAPI/SDK/MCP
 przekazują jawne wiązanie wykonania poza argumentami modelu. Dane formularzy
-są jawne w istniejącym JSON-ie; stan OIDC jest pamięciowy. Nie zmienia to
+są jawne w kontrakcie API i eksporcie, a na dysku chronione przez DPAPI; stan OIDC jest pamięciowy. Nie zmienia to
 logowania do TDW ani GitHub PAT. [Kontrakt](http-api-authentication.md).
 
 ## Cel projektu

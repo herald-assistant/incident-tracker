@@ -106,7 +106,7 @@ fallbacku. Adres MCP wynika z ID profilu i nie jest prezentowany w formularzu.
 ## Uwierzytelnianie źródłowych API
 
 Zakładka Auth utrzymuje Basic, Bearer, OAuth2 Client Credentials i OIDC.
-Każde przypisanie API w profilu ma select Auth domyślnie No Auth. Pola są jawne we wspólnym JSON-ie,
+Każde przypisanie API w profilu ma select Auth domyślnie No Auth. Pola są jawne w kontrakcie konfiguracji, na dysku katalog Auth chroni DPAPI,
 a wykonawca wiąże je z operacją poza argumentami modelu. Logowanie OIDC
 odbywa się przez przekierowanie i powrót /api/system-assistant/auth/callback;
 stan tokenów jest pamięciowy. Status, login, callback i disconnect są
@@ -390,7 +390,7 @@ Szkic konfiguracji pozostaje w pamięci strony.
 
 Skille, Kontrakty, Auth i Profile korzystają ze wspólnej oprawy zapisu całego zestawu.
 Przesunięcie wiersza w zakładce zmienia kolejność odpowiedniej tablicy w szkicu.
-Eksport zachowuje tę kolejność, a wspólny zapis utrwala ją w `configuration.json`.
+Eksport zachowuje tę kolejność, a wspólny zapis utrwala ją w uporządkowanych listach magazynu.
 Skille, profile i Auth są początkowo zwinięte. Kliknięcie belki rozwija edytor;
 belka pokazuje nazwę i odpowiednio ID skilla, zakres URL z liczbą skilli/API
 profilu albo typ Auth. `*` jest prezentowane jako „Wszystkie adresy”.
@@ -452,9 +452,9 @@ nie zmieniają sposobu renderowania ani CSS.
 
 ## Aktywacja i bieżący zapis
 
-Zapis jest serializowany. Po walidacji cały zestaw przechodzi przez przygotowanie operacji,
-aktualizacja handlerów MCP, atomowy zapis pliku i publikacja katalogu oraz
-feature snapshotu. Zakończony sukcesem PUT oznacza aktywację całego zestawu.
+Zapis jest serializowany. Po walidacji backend przygotowuje operacje, aktualizuje
+handlery MCP, zapisuje zmienione pliki i publikuje katalog oraz snapshot
+feature'a. Zakończony sukcesem PUT oznacza aktywację całego zestawu.
 Przy błędzie publikacji lub zapisu następuje przywrócenie poprzedniego
 katalogu. MCP aktualizuje zmienione definicje narzędzi. Transport usuniętego profilu
 zamyka dopiero po udanym zapisie, dzięki czemu przy błędzie klient zachowuje
@@ -464,12 +464,22 @@ Każdy zapis przygotowuje dla profilu listę bieżących skilli i operacji z prz
 uwierzytelnianiem. MCP publikuje te operacje. Przyjęcie tury pobiera gotowy zestaw
 według `profileId` do sprawdzenia OIDC, promptu i callbacków SDK.
 
-Jeden aktualny plik:
-`${tdw.workspace.directory}/system-assistant/configuration.json`.
-Koperta ma format `version=1`; treści nie mają wersji, rewizji, digestów,
-ETag ani archiwalnych kopii. Restart odtwarza wyłącznie bieżący zestaw.
-Uszkodzony plik blokuje użycie konfiguracji i chat, ale UI pozwala zapisać
-poprawny zestaw. Nie stosuje się migracji ani cichego fallbacku do pustych danych.
+W `${tdw.workspace.directory}/system-assistant/` pliki `contracts/<id>.yaml` i
+`skills/<id>.md` zachowują pełną treść. Dla nazw urządzeń Windows, np. `con`,
+nazwa na dysku ma prefiks `~`. `catalog.json` zawiera ID, nazwy i kolejność,
+`profiles.json` pełne profile, a opcjonalny `store` listę Auth chronioną
+Windows DPAPI bieżącego użytkownika. Dokumenty strukturalne mają wersję 1.
+Konfigurację bez Auth można zapisać bez DPAPI. Eksport V1 i pełny PUT/GET
+nadal zawierają jawne pola Auth. Przy przenoszeniu między kontami użyj eksportu.
+
+Jeden proces TDW waliduje pełny PUT, porównuje pliki i zmienia wyłącznie
+różnice. Przed podmianą zapisuje w `.work/undo.json` poprzednie bajty
+zmienianych plików (dla Auth wyłącznie szyfrogram). Usunięcie dziennika
+zatwierdza operację. Błąd powoduje próbę cofnięcia. Po przerwaniu procesu
+odtworzenie poprzednich bajtów poprzedza następny odczyt startowy lub zapis.
+Błąd odtworzenia blokuje dostęp do magazynu. Publikacja katalogu i snapshotu
+następuje po udanym zapisie. Atomowość podmiany pojedynczego pliku zależy od
+systemu plików. Zewnętrzny obserwator katalogu może dostrzec zapis częściowy.
 
 ## Profile i przypisania
 

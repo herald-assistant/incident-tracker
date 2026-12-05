@@ -17,7 +17,7 @@ feature'ów. API i orkiestracja należą do feature'a; parser/REST do
   z historią. Restart oznacza przerwaną turę błędem, nigdy nie ponawia API.
 - Auth API ma katalog profili Basic/Bearer/OAuth2/OIDC w konfiguracji; profil zawiera apiBindings z apiId i authProfileId lub null (No Auth).
   Neutralny runtime jest w integrations.httpauth; Auth nie trafia do promptu ani schema tooli.
-  Pola operatora są jawne w JSON/UI/eksporcie konfiguracji. Tokeny OIDC są pamięciowe.
+  Pola operatora są jawne w kontrakcie HTTP i eksporcie. Na dysku katalog Auth jest chroniony Windows DPAPI w pliku `store`. Tokeny OIDC są pamięciowe.
 - Przed przyjęciem tury sprawdzaj/odnawiaj OIDC tylko aktywnych operacji profilu.
   409 AUTH_LOGIN_REQUIRED zawiera authProfileId; brak gotowości nie zapisuje tury
   i nie uruchamia AI. Backend wiąże dozwoloną ścieżkę powrotu, rozmowę i profil
