@@ -26,13 +26,18 @@ public record SystemAssistantConfiguration(
     public record Skill(
             @NotBlank @Pattern(regexp = "[a-z][a-z0-9_]{0,39}") String id,
             @NotBlank @Size(max = 100) String name,
+            @NotBlank @Size(max = 1024) String description,
             @NotBlank @Size(max = 20_000) String content) {
+        public Skill {
+            if (description != null) description = description.strip();
+        }
     }
 
     public record Profile(
             @NotBlank @Pattern(regexp = "[a-zA-Z0-9_-]{1,100}") String id,
             @NotBlank @Size(max = 100) String name,
             @NotBlank @Size(max = 2300) String urlPattern,
+            @NotNull String instructions,
             @NotNull @Size(max = 12) List<@Valid ApiBinding> apiBindings,
             @NotNull @Size(max = 20) List<@NotBlank @Size(max = 100) String> skillIds) {
         public Profile {

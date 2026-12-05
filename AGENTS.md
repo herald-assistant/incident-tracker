@@ -87,7 +87,7 @@ Przed wieksza zmiana zacznij od:
 
 - System Assistant (`system-assistant`, `features.systemassistant`) jest
   konfigurowalnym chatem operacyjnym: jedna sesja SDK na rozmowę (NEW, następnie EXISTING), bieżące instrukcje
-  użytkownika inline przy `skillsEnabled=false`, bez initial AnalysisReport.
+  profilu w system message i natywny SkillProvider z zasobami przyjętej tury, bez initial AnalysisReport.
   YAML-e, skille i profile mają jeden aktualny zapis, bez rewizji i archiwum.
   Profil zawiera przypisania do wspólnych katalogów, bez kopii treści.
   Pierwsza przyjęta wiadomość przypisuje rozmowie stałe profileId, odtwarzane z historii.

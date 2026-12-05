@@ -22,10 +22,10 @@ class SystemAssistantProfilesTest {
     private SystemAssistantConfiguration configuration(String content) throws Exception {
         var yaml = Files.readString(Path.of("src/test/resources/openapi/crm-api.yaml"));
         return new SystemAssistantConfiguration(List.of(new ApiDefinition("crm", "CRM", yaml), new ApiDefinition("other", "Other CRM", yaml)),
-                List.of(new Skill("shared", "Shared", content), new Skill("private", "Private", "PRIVATE")),
-                List.of(new Profile("first", "First", "*", (List.of("crm", "deleted")).stream().map(apiId -> new SystemAssistantConfiguration.ApiBinding((String) apiId, null)).toList(), List.of("shared", "removed")),
-                        new Profile("second", "Second", "*", (List.of("crm")).stream().map(apiId -> new SystemAssistantConfiguration.ApiBinding((String) apiId, null)).toList(), List.of("shared", "private")),
-                        new Profile("empty", "Empty", "*", (List.of("missing")).stream().map(apiId -> new SystemAssistantConfiguration.ApiBinding((String) apiId, null)).toList(), List.of("missing"))), List.of());
+                List.of(new Skill("shared", "Shared", "Procedura testowa", content), new Skill("private", "Private", "Procedura testowa", "PRIVATE")),
+                List.of(new Profile("first", "First", "*", "", (List.of("crm", "deleted")).stream().map(apiId -> new SystemAssistantConfiguration.ApiBinding((String) apiId, null)).toList(), List.of("shared", "removed")),
+                        new Profile("second", "Second", "*", "", (List.of("crm")).stream().map(apiId -> new SystemAssistantConfiguration.ApiBinding((String) apiId, null)).toList(), List.of("shared", "private")),
+                        new Profile("empty", "Empty", "*", "", (List.of("missing")).stream().map(apiId -> new SystemAssistantConfiguration.ApiBinding((String) apiId, null)).toList(), List.of("missing"))), List.of());
     }
 
     @Test void resolvesOnlyAssignedCurrentResourcesWithoutChangingGlobalCatalogOrAcceptedSnapshots() throws Exception {
@@ -50,7 +50,7 @@ class SystemAssistantProfilesTest {
         var current = configuration("CURRENT"); configurations.save(current);
         assertThatThrownBy(() -> configurations.snapshot().forProfile("deleted-profile")).isInstanceOf(SystemAssistantException.class);
         assertThatThrownBy(() -> configurations.save(new SystemAssistantConfiguration(current.apis(), current.skills(),
-                List.of(new Profile("bad", "Bad", "*", (List.of("crm", "crm")).stream().map(apiId -> new SystemAssistantConfiguration.ApiBinding((String) apiId, null)).toList(), List.of())), List.of())))
+                List.of(new Profile("bad", "Bad", "*", "", (List.of("crm", "crm")).stream().map(apiId -> new SystemAssistantConfiguration.ApiBinding((String) apiId, null)).toList(), List.of())), List.of())))
                 .isInstanceOf(SystemAssistantException.class);
         assertThat(configurations.current()).isEqualTo(current);
     }

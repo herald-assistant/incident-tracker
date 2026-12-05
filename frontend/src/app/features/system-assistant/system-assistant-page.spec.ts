@@ -63,7 +63,7 @@ describe('SystemAssistantPage', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
-  const testProfile = {id: 'test_profile', name: 'Test CRM', urlPattern: '*', apiBindings: [], skillIds: []};
+  const testProfile = {id: 'test_profile', name: 'Test CRM', urlPattern: '*', instructions: '', apiBindings: [], skillIds: []};
   function loadConfiguration({profiles = [testProfile], ...resources}: Partial<AssistantConfiguration> = {}) {
     if (TestBed.inject(ActivatedRoute).snapshot.data['embeddedChat']) {
       http.expectOne('/api/system-assistant/configuration/profiles').flush(profiles.map(({id, name, urlPattern}) => ({id, name, urlPattern})));
@@ -739,7 +739,7 @@ describe('SystemAssistantPage', () => {
     page.conversation.set(conversation); page.model.set('chosen'); page.reasoningEffort.set('high');
     const activeTools = [{apiId: 'old', name: 'read', description: '', method: 'GET', path: '/old', inputSchema: {}}];
     editor.tools.set(activeTools);
-    const imported = {authProfiles: [], profiles: [], apis: [{id: 'products', name: 'Produkty', yaml: 'selected YAML'}], skills: [{id: 'new', name: 'Nowy', content: ''}]};
+    const imported = {authProfiles: [], profiles: [], apis: [{id: 'products', name: 'Produkty', yaml: 'selected YAML'}], skills: [{id: 'new', name: 'Nowy', description: 'Zastosowanie', content: ''}]};
     const {input, event} = configurationInput(JSON.stringify({version: 1, configuration: imported}));
     await editor.importConfiguration(event); fixture.detectChanges();
     expect(input.value).toBe(''); expect(editor.configuration()).toEqual(imported); expect(page.dirty()).toBe(true);
@@ -799,7 +799,7 @@ describe('SystemAssistantPage', () => {
   it('exports the visible draft through the header action with a JSON file and no state changes', async () => {
     const fixture = ready(); const page = fixture.componentInstance;
     const editor = configurationEditor(fixture);
-    editor.configuration.set({authProfiles: [], profiles: [], apis: [{id: 'api', name: 'Żółć', yaml: 'openapi: 3.0.3\n'}], skills: [{id: 's', name: 'Skill', content: '# Reguły\n'}]});
+    editor.configuration.set({authProfiles: [], profiles: [], apis: [{id: 'api', name: 'Żółć', yaml: 'openapi: 3.0.3\n'}], skills: [{id: 's', name: 'Skill', description: 'Zastosowanie', content: '# Reguły\n'}]});
     page.workspaceView.set('launch'); page.model.set('private-model'); fixture.detectChanges();
     const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
     const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
@@ -832,7 +832,7 @@ describe('SystemAssistantPage', () => {
     }
   });
   it.each(['skills', 'profiles', 'auth'] as const)('collapses existing %s, opens a new item and preserves expansion and edits across tabs', view => {
-    const fixture = ready([], {skills: [{id: 'triage', name: 'Analiza CRM', content: 'Reguły'}],
+    const fixture = ready([], {skills: [{id: 'triage', name: 'Analiza CRM', description: 'Zastosowanie', content: 'Reguły'}],
       authProfiles: [{...newAuthProfile('BASIC', 'crm_access', 'Dostęp CRM', 'http://localhost'), username: 'operator', password: 'public-test-password'}]});
     const page = fixture.componentInstance; const editor = configurationEditor(fixture);
     page.workspaceView.set(view); fixture.detectChanges();
@@ -867,7 +867,7 @@ describe('SystemAssistantPage', () => {
     {view: 'auth', kind: 'authProfiles', add: 'Dodaj uwierzytelnianie', remove: 'Usuń uwierzytelnianie Dostęp'},
     {view: 'profiles', kind: 'profiles', add: 'Dodaj profil', remove: 'Usuń profil Test CRM'}
   ] as const)('keeps list actions separate from global transfer and save in $view', ({view, kind, add, remove}) => {
-    const fixture = ready([], {apis: [{id: 'crm', name: 'CRM', yaml: 'yaml'}], skills: [{id: 'guide', name: 'Instrukcja', content: 'Treść'}],
+    const fixture = ready([], {apis: [{id: 'crm', name: 'CRM', yaml: 'yaml'}], skills: [{id: 'guide', name: 'Instrukcja', description: 'Zastosowanie', content: 'Treść'}],
       authProfiles: [{...newAuthProfile('BASIC', 'access', 'Dostęp', 'http://localhost'), username: 'operator', password: 'public-password'}], profiles: [testProfile]});
     const page = fixture.componentInstance; const editor = configurationEditor(fixture);
     page.workspaceView.set(view); fixture.detectChanges();
@@ -896,6 +896,11 @@ describe('SystemAssistantPage', () => {
     const fixture = ready(); const page = fixture.componentInstance;
     const editor = configurationEditor(fixture);
     editor.addSkill(); editor.updateSkill(0, 'content', 'Nowa instrukcja');
+    editor.save();
+    expect(editor.saveError()).toContain('Kiedy używać');
+    http.expectNone('/api/system-assistant/configuration');
+    editor.updateSkill(0, 'description', 'Przy pytaniu o CRM');
+    editor.updateProfile(0, 'instructions', 'Sprawdź dane CRM.');
     page.workspaceView.set('profiles'); fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const save = () => root.querySelector<HTMLButtonElement>('.assistant-configuration-actions .primary-button')!;
@@ -903,7 +908,8 @@ describe('SystemAssistantPage', () => {
     const request = http.expectOne('/api/system-assistant/configuration');
     expect(request.request.body).toEqual(editor.configuration());
     expect(request.request.body.skills[0].content).toBe('Nowa instrukcja');
-    expect(request.request.body.profiles).toEqual([testProfile]);
+    expect(request.request.body.profiles).toEqual([{...testProfile, instructions: 'Sprawdź dane CRM.'}]);
+    expect(request.request.body.skills[0].description).toBe('Przy pytaniu o CRM');
     expect(save().disabled).toBe(true);
     expect([...root.querySelectorAll<HTMLButtonElement>('.assistant-configuration-add button, .assistant-definition-heading button')].every(button => button.disabled)).toBe(true);
     request.flush({message: 'Nie zapisano zestawu'}, {status: 503, statusText: 'Unavailable'});
@@ -922,10 +928,10 @@ describe('SystemAssistantPage', () => {
   it('saves and reloads the dropped order of all four lists with their original entries and assignments', () => {
     const ids = ['crm', 'contacts', 'tickets'];
     const configuration: AssistantConfiguration = {
-      skills: ids.map(id => ({id, name: id, content: 'Instrukcja ' + id})),
+      skills: ids.map(id => ({id, name: id, description: 'Zastosowanie', content: 'Instrukcja ' + id})),
       apis: ids.map(id => ({id, name: id, yaml: 'YAML ' + id})),
       authProfiles: ids.map(id => ({...newAuthProfile('BEARER', id, id, 'http://localhost'), token: 'public-' + id})),
-      profiles: ids.map(id => ({id, name: id, urlPattern: '*', skillIds: [id], apiBindings: [{apiId: id, authProfileId: id}]}))
+      profiles: ids.map(id => ({id, name: id, urlPattern: '*', instructions: '', skillIds: [id], apiBindings: [{apiId: id, authProfileId: id}]}))
     };
     const tabs = [['skills', 'skills'], ['contracts', 'apis'], ['auth', 'authProfiles'], ['profiles', 'profiles']] as const;
     const fixture = ready([], configuration);
@@ -980,7 +986,7 @@ describe('SystemAssistantPage', () => {
   });
 
   it('keeps an open skill and its editable ID with the row when moving it from the handle menu', async () => {
-    const fixture = ready([], {skills: ['crm', 'contacts'].map(id => ({id, name: id, content: id}))});
+    const fixture = ready([], {skills: ['crm', 'contacts'].map(id => ({id, name: id, description: 'Zastosowanie', content: id}))});
     const editor = configurationEditor(fixture);
     const root = fixture.nativeElement as HTMLElement;
     const field = () => root.querySelector('.assistant-definition-body:not([hidden]) input');
@@ -1005,7 +1011,7 @@ describe('SystemAssistantPage', () => {
   it('keeps the skill expansion with the edited row after changing its ID and deleting an earlier row', () => {
     const fixture = ready(); const page = fixture.componentInstance;
     const editor = configurationEditor(fixture);
-    editor.configuration.update(value => ({...value, skills: [{id: 'first', name: 'Pierwszy', content: ''}, {id: 'second', name: 'Drugi', content: ''}]}));
+    editor.configuration.update(value => ({...value, skills: [{id: 'first', name: 'Pierwszy', description: 'Zastosowanie', content: ''}, {id: 'second', name: 'Drugi', description: 'Zastosowanie', content: ''}]}));
     fixture.detectChanges();
     fixture.nativeElement.querySelectorAll('.assistant-definition-toggle')[1].click(); fixture.detectChanges();
     editor.updateSkill(1, 'id', 'renamed'); editor.remove('skills', 0); fixture.detectChanges();
@@ -1273,7 +1279,7 @@ describe('SystemAssistantPage', () => {
   it('keeps a rejected configuration as an editable draft', () => {
     const fixture = ready(); const page = fixture.componentInstance;
     const editor = configurationEditor(fixture);
-    editor.addSkill(); editor.updateSkill(0, 'content', 'broken'); editor.save();
+    editor.addSkill(); editor.updateSkill(0, 'description', 'Zastosowanie'); editor.updateSkill(0, 'content', 'broken'); editor.save();
     http.expectOne('/api/system-assistant/configuration').flush({ message: 'Niepoprawny skill' }, { status: 400, statusText: 'Bad request' });
     expect(editor.configuration().skills[0].content).toBe('broken'); expect(page.dirty()).toBe(true);
     expect(editor.saveError()).toContain('skill'); expect(page.error()).toBe(''); expect(page.notice()).toBe('');

@@ -6,7 +6,7 @@ import pl.mkn.tdw.integrations.openapi.contract.OpenApiExecution;
 import java.util.List;
 
 /** The current skills and authenticated operations captured together for one profile. */
-public record SystemAssistantProfileResources(List<Skill> skills, List<OpenApiExecution> executions) {
+public record SystemAssistantProfileResources(String instructions, List<Skill> skills, List<OpenApiExecution> executions) {
     public boolean usesToolSearch() {
         return executions.size() > 5;
     }

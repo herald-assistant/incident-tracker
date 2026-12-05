@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 @lombok.extern.slf4j.Slf4j
 final class AssistantStorageTransaction {
     private static final Pattern MANAGED = Pattern.compile(
-            "catalog\\.json|profiles\\.json|store|contracts/~?[a-z][a-z0-9_]{0,23}\\.yaml|skills/~?[a-z][a-z0-9_]{0,39}\\.md");
+            "catalog\\.json|profiles\\.json|store|contracts/~?[a-z][a-z0-9_]{0,23}\\.yaml|skills/~?[a-z][a-z0-9_]{0,39}/SKILL\\.md");
     private final Path root;
     private final LocalWorkspaceJsonFileStore files;
     private final ObjectMapper mapper;

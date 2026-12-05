@@ -111,6 +111,11 @@ public class CopilotSessionConfigFactory {
                 .setInfiniteSessions(infiniteSessionConfig())
                 .setDisabledSkills(safeList(properties.getDisabledSkills()));
 
+        if (request.skillProvider() != null) {
+            sessionConfig.setEnableConfigDiscovery(false).setIncludedBuiltinSkills(List.of())
+                    .setEnableSkills(request.skillsEnabled()).setSkillProvider(request.skillProvider());
+        }
+
         var model = selectedModel(request.modelSelection());
         if (StringUtils.hasText(model)) {
             sessionConfig.setModel(model);
@@ -139,6 +144,11 @@ public class CopilotSessionConfigFactory {
                 .setOnPermissionRequest(permissionHandler())
                 .setInfiniteSessions(infiniteSessionConfig())
                 .setDisabledSkills(safeList(properties.getDisabledSkills()));
+
+        if (request.skillProvider() != null) {
+            resumeSessionConfig.setEnableConfigDiscovery(false).setIncludedBuiltinSkills(List.of())
+                    .setEnableSkills(request.skillsEnabled()).setSkillProvider(request.skillProvider());
+        }
 
         var model = selectedModel(request.modelSelection());
         if (StringUtils.hasText(model)) {
@@ -211,7 +221,7 @@ public class CopilotSessionConfigFactory {
     }
 
     private List<String> effectiveSkillDirectories(CopilotSessionConfigRequest request) {
-        return request.skillsEnabled() ? platformSkillDirectories() : List.of();
+        return request.skillsEnabled() && request.skillProvider() == null ? platformSkillDirectories() : List.of();
     }
 
     private PermissionHandler permissionHandler() {

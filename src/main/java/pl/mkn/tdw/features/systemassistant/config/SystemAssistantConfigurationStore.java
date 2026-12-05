@@ -57,7 +57,7 @@ public class SystemAssistantConfigurationStore {
             var skills = new ArrayList<Skill>();
             for (var entry : catalog.skills()) {
                 var text = Files.readString(disk.path(skillPath(entry.id())));
-                skills.add(new Skill(entry.id(), entry.name(), text));
+                skills.add(AssistantSkillDocument.parse(entry.id(), entry.name(), text));
             }
             var value = new SystemAssistantConfiguration(apis, skills, assignments.profiles(), readAuth(encrypted));
             if (!validator.validate(value).isEmpty()) throw new IOException("Invalid configuration");
@@ -81,7 +81,7 @@ public class SystemAssistantConfigurationStore {
             var skills = new ArrayList<Entry>();
             for (var skill : value.skills()) {
                 skills.add(new Entry(skill.id(), skill.name()));
-                desired.put(skillPath(skill.id()), skill.content().getBytes(UTF_8));
+                desired.put(skillPath(skill.id()), AssistantSkillDocument.render(skill).getBytes(UTF_8));
             }
             boolean empty = value.equals(SystemAssistantConfiguration.empty());
             desired.put("catalog.json", empty ? null : json(new Catalog(1, apis, skills)));
@@ -154,7 +154,7 @@ public class SystemAssistantConfigurationStore {
     }
 
     private static String contractPath(String id) { return "contracts/" + filename(id, 24) + ".yaml"; }
-    private static String skillPath(String id) { return "skills/" + filename(id, 40) + ".md"; }
+    private static String skillPath(String id) { return "skills/" + filename(id, 40) + "/SKILL.md"; }
     private static boolean validId(String id, int limit) {
         return id != null && id.length() <= limit && id.matches("[a-z][a-z0-9_]*");
     }

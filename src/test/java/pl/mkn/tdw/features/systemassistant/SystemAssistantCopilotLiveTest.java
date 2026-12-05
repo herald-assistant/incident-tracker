@@ -1,5 +1,17 @@
 package pl.mkn.tdw.features.systemassistant;
 
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CompletableFuture;
+import com.github.copilot.rpc.ResumeSessionConfig;
+import com.github.copilot.rpc.SessionConfig;
+import com.github.copilot.SkillProvider;
+import com.github.copilot.SkillProviderDescriptor;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionConfigFactory;
+import pl.mkn.tdw.aiplatform.copilot.runtime.execution.CopilotSdkExecutionGateway;
+import pl.mkn.tdw.aiplatform.copilot.runtime.execution.LiveSkillCatalogProbe;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import org.apache.pdfbox.pdmodel.*;
@@ -62,10 +74,81 @@ class SystemAssistantCopilotLiveTest {
     @Autowired CopilotModelOptionsProvider models;
     @Autowired ObjectMapper mapper;
 
+    @MockitoSpyBean
+    CopilotSdkExecutionGateway execution;
+    @MockitoSpyBean
+    CopilotSessionConfigFactory sessions;
+
+    @Test void loadsEditedSkillAndRejectsDetachedSkillInSameSession() throws Exception {
+        var probe = new LiveSkillCatalogProbe();
+        probe.observe(execution);
+        var reads = new CopyOnWriteArrayList<String>();
+        Mockito.doAnswer(call -> {
+            var config = (SessionConfig) call.callRealMethod();
+            return config.setSkillProvider(recordReads(config.getSkillProvider(), reads));
+        }).when(sessions).sessionConfig(ArgumentMatchers.any());
+        Mockito.doAnswer(call -> {
+            var config = (ResumeSessionConfig) call.callRealMethod();
+            return config.setSkillProvider(recordReads(config.getSkillProvider(), reads));
+        }).when(sessions).resumeSessionConfig(ArgumentMatchers.any());
+        var modelCatalog = models.modelOptions(CopilotRunAuth.localToken());
+        var model = Optional.ofNullable(System.getenv("COPILOT_TEST_MODEL")).orElseGet(() ->
+                modelCatalog.defaultModel().isBlank() ? modelCatalog.models().get(0).id() : modelCatalog.defaultModel());
+        var first = UUID.randomUUID().toString();
+        var second = UUID.randomUUID().toString();
+        var backup = UUID.randomUUID().toString();
+        var id = chats.create(null).id();
+        try {
+            configurations.save(skillConfig("opis A1", first, backup, true, "Wykonuj wskazaną procedurę."));
+            String question = "Załaduj aktualny skill procedure_a przez narzędzie skill i podaj zawarty w nim kod.";
+            assertThat(turn(id, question, model).content()).contains(first);
+            assertThat(reads).contains("procedure_a");
+            reads.clear();
+            configurations.save(skillConfig("opis A2", second, backup, true, "Zacznij odpowiedź od WYNIK_V2."));
+            assertThat(turn(id, question, model).content()).contains("WYNIK_V2", second).doesNotContain(first);
+            assertThat(reads).contains("procedure_a");
+            reads.clear();
+            configurations.save(skillConfig("opis A2", second, backup, false, "Zastosuj dostępną procedurę."));
+            assertThat(turn(id, "Spróbuj załadować procedure_a. Następnie załaduj procedure_b i zwróć kod B.", model).content()).contains(backup);
+            assertThat(reads).contains("procedure_b").doesNotContain("procedure_a");
+            assertThat(probe.catalogs).containsExactly(List.of("procedure_a=opis A1", "procedure_b=opis B"),
+                    List.of("procedure_a=opis A2", "procedure_b=opis B"), List.of("procedure_b=opis B"));
+            assertThat(probe.sessions).hasSize(3).containsOnly(probe.sessions.get(0));
+            System.out.printf("Native skills live: conversation=%s session=%s catalogs=%s reads=A1,A2,B detached=A rejected%n",
+                    id, probe.sessions.get(0), probe.catalogs);
+        } finally {
+            if (!chats.get(id).busy()) chats.remove(id);
+        }
+    }
+
+    private SkillProvider recordReads(SkillProvider delegate, List<String> reads) {
+        return new SkillProvider() {
+            public CompletableFuture<List<SkillProviderDescriptor>> listSkills() {
+                return delegate.listSkills();
+            }
+            public CompletableFuture<String> readSkill(String name) {
+                return delegate.readSkill(name).thenApply(content -> {
+                    if (content != null) reads.add(name);
+                    return content;
+                });
+            }
+        };
+    }
+
+    private SystemAssistantConfiguration skillConfig(String description, String a, String b, boolean attachA, String instructions) {
+        var skills = List.of(new SystemAssistantConfiguration.Skill("procedure_a", "A", description, "Zwróć kod " + a),
+                new SystemAssistantConfiguration.Skill("procedure_b", "B", "opis B", "Zwróć kod " + b),
+                new SystemAssistantConfiguration.Skill("procedure_c", "C", "opis C", "Procedura innego profilu."));
+        var profile = new SystemAssistantConfiguration.Profile("test_profile", "Test", "*", instructions,
+                List.of(), attachA ? List.of("procedure_a", "procedure_b") : List.of("procedure_b"));
+        var other = new SystemAssistantConfiguration.Profile("other", "Other", "*", "", List.of(), List.of("procedure_c"));
+        return new SystemAssistantConfiguration(List.of(), skills, List.of(profile, other), List.of());
+    }
+
     @Test void selectsAnOriginalFromAnEarlierMessageAndAsksWhenTheChoiceIsAmbiguous() throws Exception {
         var first = pl.mkn.tdw.testsupport.openapi.OpenApiFileFixtures.pdf("CRM-A");
         var second = pl.mkn.tdw.testsupport.openapi.OpenApiFileFixtures.pdf("CRM-B");
-        var received = new java.util.concurrent.CopyOnWriteArrayList<byte[]>();
+        var received = new CopyOnWriteArrayList<byte[]>();
         var api = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         var receipt = "CRM-" + UUID.randomUUID();
         api.createContext("/files", exchange -> {
@@ -201,7 +284,7 @@ class SystemAssistantCopilotLiveTest {
     }
 
     @Test
-    void completesCrmTaskAndUsesEditedToolsAndSkillsInSameChat() throws Exception {
+    void completesCrmTaskAndUsesEditedToolsAndProfileInstructionsInSameChat() throws Exception {
         var state = new AtomicReference<>(mapper.readTree("{\"title\":\"Fikcyjne zgłoszenie\",\"status\":\"OPEN\"}"));
         var writes = new AtomicInteger();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -242,7 +325,7 @@ class SystemAssistantCopilotLiveTest {
                     "Każdą odpowiedź zacznij dokładnie od OSTATNIE_INSTRUKCJE."));
             var updated = turn(id, "Odczytaj aktualny status zgłoszenia CRM-101. Nie wykonuj żadnych zapisów.", model);
             assertThat(updated.content()).contains("OSTATNIE_INSTRUKCJE", "IN_PROGRESS"); assertThat(writes).hasValue(1);
-            configurations.save(SystemAssistantConfiguration.empty());
+            configurations.save(SystemAssistantTestSupport.config(List.of(), List.of()));
             var empty = turn(id, "Czy masz teraz dostępne narzędzia? Odpowiedz jednym zdaniem. Nie powtarzaj wcześniejszych działań.", model);
             assertThat(empty.toolEvidenceSections()).isEmpty(); assertThat(empty.usage()).isNotNull();
             assertThat(empty.content().toLowerCase(java.util.Locale.ROOT)).containsAnyOf("nie mam", "brak", "nie ma", "nie są", "nie posiadam");
@@ -253,7 +336,10 @@ class SystemAssistantCopilotLiveTest {
         var apis = new ArrayList<SystemAssistantConfiguration.ApiDefinition>();
         if (yaml != null) apis.add(new SystemAssistantConfiguration.ApiDefinition("crm", "Demo", yaml));
         if (contacts != null) apis.add(new SystemAssistantConfiguration.ApiDefinition("contacts", "Kontakty", contacts));
-        return SystemAssistantTestSupport.config(apis, List.of(new SystemAssistantConfiguration.Skill("demo", "Demo", skill)));
+        var current = SystemAssistantTestSupport.config(apis, List.of());
+        var profile = current.profiles().get(0);
+        return new SystemAssistantConfiguration(apis, List.of(), List.of(new SystemAssistantConfiguration.Profile(
+                profile.id(), profile.name(), profile.urlPattern(), skill, profile.apiBindings(), List.of())), List.of());
     }
     private pl.mkn.tdw.shared.ai.AnalysisChatMessageResponse turn(String id, String text, String model) {
         chats.send(id, new SystemAssistantMessageRequest(text, "test_profile", model, null, null));

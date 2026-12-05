@@ -92,7 +92,7 @@ portem i poza schema argumentów AI. Nie ma starszego overloadu wykonania.
 | `GET /api/analysis/runs/{id}/export` | Archiwalny JSON transkryptu; bez konfiguracji API/skilli |
 | `/api/openapi-tools/{profileId}/mcp` | Osobny Streamable HTTP MCP z initialize, list/call i powiadomieniem o zmianie tools |
 
-API definition to `{id, name, yaml}`, skill to `{id, name, content}`.
+API definition to `{id, name, yaml}`, skill to `{id, name, description, content}`.
 ID elementu nie jest rewizją. Duplikaty ID i kolizje nazw tools blokują
 aktywację. Pusty zestaw jest poprawny i pozwala rozmawiać bez API.
 Profil przechowuje `apiBindings` z parami `{apiId, authProfileId}`
@@ -465,12 +465,20 @@ uwierzytelnianiem. MCP publikuje te operacje. Przyjęcie tury pobiera gotowy zes
 według `profileId` do sprawdzenia OIDC, promptu i callbacków SDK.
 
 W `${tdw.workspace.directory}/system-assistant/` pliki `contracts/<id>.yaml` i
-`skills/<id>.md` zachowują pełną treść. Dla nazw urządzeń Windows, np. `con`,
+`skills/<id>/SKILL.md` zachowują pełną treść. Dla nazw urządzeń Windows, np. `con`,
 nazwa na dysku ma prefiks `~`. `catalog.json` zawiera ID, nazwy i kolejność,
 `profiles.json` pełne profile, a opcjonalny `store` listę Auth chronioną
 Windows DPAPI bieżącego użytkownika. Dokumenty strukturalne mają wersję 1.
 Konfigurację bez Auth można zapisać bez DPAPI. Eksport V1 i pełny PUT/GET
 nadal zawierają jawne pola Auth. Przy przenoszeniu między kontami użyj eksportu.
+
+Frontmatter dokumentu skilla zawiera techniczne ID jako name oraz „Kiedy używać”
+jako description. Katalog przechowuje nazwę wyświetlaną i kolejność. Pełny PUT
+przekazuje opis i ciało Markdown osobno. W create/resume SDK dostaje provider
+związany z przyjętą turą. Przed wysłaniem wiadomości platforma sprawdza wynik
+odświeżenia i porównuje katalog CLI z deskryptorami. Model ładuje treść przez
+natywne narzędzie skill. Odpięcie wyklucza kolejne odczyty od następnej tury;
+wcześniejsze odpowiedzi pozostają w historii. Pusty profil wyłącza skill tool.
 
 Jeden proces TDW waliduje pełny PUT, porównuje pliki i zmienia wyłącznie
 różnice. Przed podmianą zapisuje w `.work/undo.json` poprzednie bajty
@@ -484,7 +492,7 @@ systemu plików. Zewnętrzny obserwator katalogu może dostrzec zapis częściow
 ## Profile i przypisania
 
 Konfiguracja zawiera wspólne katalogi API/skilli oraz maksymalnie 20 profili:
-`{id,name,urlPattern,apiBindings,skillIds}`. ID nadawane w UI jest stałe, nazwa
+`{id,name,urlPattern,instructions,apiBindings,skillIds}`. ID nadawane w UI jest stałe, nazwa
 jest edytowalna i ma limit 100 znaków. Wzorzec ma domyślną wartość `*`
 oraz limit 2300 znaków. Przypisania są referencjami do aktualnych
 zasobów, nie kopiami. Jeden zapis aktywuje cały zestaw. Stary kształt V1
@@ -530,7 +538,7 @@ pobiera edytor na pełnym ekranie. Oba widoki współdzielą komponent rozmowy.
 W dolnym pasku obok zapisu są ikony importu i eksportu całej konfiguracji
 z tooltipami. Eksport `system-assistant-configuration.json` zawiera bieżący
 szkic: `{version:1, configuration:{apis,skills,profiles,authProfiles}}`, z polami API `id,name,yaml`
-i skilla `id,name,content`. Nie obejmuje rozmów, kontekstu strony, preferencji
+i skilla `id,name,description,content`. Nie obejmuje rozmów, kontekstu strony, preferencji
 AI ani runtime access/refresh tokenów. Obejmuje jawne pola katalogu Auth. Eksport zachowuje treść YAML/Markdown także przed zapisem.
 Import zastępuje cały szkic i otwiera Skille; nie zapisuje ani nie publikuje
 narzędzi. Dopiero `Zapisz` waliduje i aktywuje zestaw. Parser pliku wymaga
@@ -550,9 +558,9 @@ Analysis History. Nie ma importu rozmowy z pliku.
    i IN_PROGRESS assistant, a następnie oddaje wykonanie do lokalnej kolejki.
 3. Callbacki tury zamykają jej niemutowalne operacje i przypisania Auth. Późniejsza edycja nie
    zmienia ich hosta, schema ani handlera.
-4. Pierwsza tura używa `CopilotSessionTarget.newSession()`, a następne `existing(sessionId)`. Każda rejestruje aktualne narzędzia i instrukcje profilu przy `skillsEnabled=false`. Adapter dodaje do MessageOptions tylko SDK BlobAttachment przypisane do bieżącej wiadomości.
+4. Pierwsza tura używa `CopilotSessionTarget.newSession()`, a następne `existing(sessionId)`. Każda rejestruje aktualne narzędzia i sesyjny `SkillProvider`. Wspólny magazyn przechowuje jeden `SKILL.md` dla wszystkich profili korzystających z procedury. Provider ogranicza katalog widoczny przez CLI do przypisań profilu z chwili przyjęcia tury. Model otrzymuje identyfikatory i opisy „Kiedy używać”, a pełną treść pobiera przy wywołaniu narzędzia `skill`. Po odpięciu procedury kolejna tura tej samej rozmowy traci dostęp do nowego odczytu. Wcześniejsze wyniki pozostają w historii. Adapter dodaje do MessageOptions tylko SDK BlobAttachment przypisane do bieżącej wiadomości.
 5. Platforma stosuje wspólny dla wszystkich sesji `SystemMessageMode.REPLACE`. Instrukcje systemowe
-   zawierają procedurę operacyjną, bieżące skille jeden raz i wskazówki wspólnego
+   zawierają procedurę operacyjną, pole instructions profilu i wskazówki wspólnego
    czytnika dużych wyników narzędzi. Wiadomość użytkownika zawiera kontekst strony,
    tekst nowego polecenia i katalog nowych załączników.
 6. Do pięciu operacji OpenAPI włącznie SDK dostaje `defer=NEVER`, a model może
@@ -833,9 +841,12 @@ potwierdzone przez tool evidence i rzeczywiste żądanie HTTP.
 
 `SYSTEM_ASSISTANT_LIVE_TEST=true` uruchamia `SystemAssistantCopilotLiveTest`:
 prawdziwy Copilot, sześć tur na fikcyjnym CRM, odczyt, kalkulacja, jeden zapis
-i read-back, dodanie/edycja/usunięcie API oraz skilli, pusty katalog i usage.
+i read-back, dodanie/edycja/usunięcie API oraz zmianę instrukcji profilu, pusty katalog i usage.
 Test korzysta z istniejącego PAT Workspace Settings, izolowanego katalogu
 CLI i nie zapisuje konfiguracji pilota do workspace operatora.
+Test loadsEditedSkillAndRejectsDetachedSkillInSameSession wykonuje trzy tury
+pod jednym ID SDK. Po zmianie opisu i treści A wymaga nowego odczytu A,
+a po jego odpięciu sprawdza odrzucenie /procedure_a w CLI i udany odczyt B.
 Osobny przypadek `readsScannedPdfAndUsesOpenApiAfterSessionResume` sprawdza
 dwustronicowy PDF bez warstwy tekstowej razem z rzeczywistym odczytem OpenAPI,
 także po wznowieniu sesji w kolejnej turze.

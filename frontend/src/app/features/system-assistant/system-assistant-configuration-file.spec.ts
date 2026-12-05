@@ -1,9 +1,9 @@
 import { configurationFile, parseConfigurationFile } from './system-assistant-configuration-file';
 
 describe('System Assistant configuration file', () => {
-  const configuration = {authProfiles: [], profiles: [{id: 'crm', name: 'CRM', urlPattern: 'https://crm.example/*', apiBindings: [{apiId: "products", authProfileId: null}, {apiId: "removed", authProfileId: null}], skillIds: ['first']}],
+  const configuration = {authProfiles: [], profiles: [{id: 'crm', name: 'CRM', urlPattern: 'https://crm.example/*', instructions: '', apiBindings: [{apiId: "products", authProfileId: null}, {apiId: "removed", authProfileId: null}], skillIds: ['first']}],
     apis: [{id: 'products', name: 'Produkty żółte', yaml: 'openapi: 3.0.3\n# żółć\n'}, {id: 'orders', name: 'Orders', yaml: 'orders YAML'}],
-    skills: [{id: 'first', name: 'Reguły', content: '# Instrukcje\n\n**Sprawdź** wynik.'}, {id: '', name: '', content: ''}]
+    skills: [{id: 'first', name: 'Reguły', description: 'Zastosowanie', content: '# Instrukcje\n\n**Sprawdź** wynik.'}, {id: '', name: '', description: 'Zastosowanie', content: ''}]
   };
 
   it('round trips multiple contracts and skills, including incomplete drafts and empty sets', () => {
@@ -37,7 +37,7 @@ describe('System Assistant configuration file', () => {
 
   it.each([
     {version: 1, configuration: {apis: [], skills: []}},
-    {version: 1, configuration: {...configuration, authProfiles: [], profiles: [{id: 'crm', name: 'CRM', urlPattern: '*', apiBindings: null, skillIds: []}]}},
+    {version: 1, configuration: {...configuration, authProfiles: [], profiles: [{id: 'crm', name: 'CRM', urlPattern: '*', instructions: '', apiBindings: null, skillIds: []}]}},
     {version: 1, configuration: {...configuration, authProfiles: [], profiles: Array(21).fill(configuration.profiles[0])}},
     null, [], {}, {version: '1', configuration}, {version: 2, configuration},
     {version: 1, configuration, extra: true},
@@ -45,7 +45,7 @@ describe('System Assistant configuration file', () => {
     {version: 1, configuration: {authProfiles: [], profiles: [], apis: [], skills: null}},
     {version: 1, configuration: {authProfiles: [], profiles: [], apis: [{id: 'a', name: 'A'}], skills: []}},
     {version: 1, configuration: {authProfiles: [], profiles: [], apis: [{id: 'a', name: 'A', yaml: 1}], skills: []}},
-    {version: 1, configuration: {authProfiles: [], profiles: [], apis: [], skills: [{id: 'a', name: 'A', content: '', extra: true}]}},
+    {version: 1, configuration: {authProfiles: [], profiles: [], apis: [], skills: [{id: 'a', name: 'A', description: 'Zastosowanie', content: '', extra: true}]}},
     {version: 1, configuration: {authProfiles: [], profiles: [], apis: Array(13).fill(configuration.apis[0]), skills: []}},
     {version: 1, configuration: {authProfiles: [], profiles: [], apis: [], skills: Array(21).fill(configuration.skills[0])}}
   ])('rejects unsupported versions, shapes and counts: %j', value => {

@@ -3,7 +3,7 @@
 ## System Assistant: konfigurowalny chat operacyjny
 
 System Assistant jest konfigurowalnym feature'em chat-first, bez
-initial analizy i `AnalysisReport`. Pierwsza tura tworzy sesję SDK. Następne wznawiają ją z tym samym ID, aktualnymi narzędziami i instrukcjami użytkownika inline (`skillsEnabled=false`). Historię modelu utrzymuje SDK. Nie zmienia to report-first ani continuation innych analiz.
+initial analizy i `AnalysisReport`. Pierwsza tura tworzy sesję SDK. Następne wznawiają ją z tym samym ID, aktualnymi narzędziami i instrukcją profilu w system message i natywnym providerem skilli przypisanych do profilu. Historię modelu utrzymuje SDK. Nie zmienia to report-first ani continuation innych analiz.
 Skille robocze i YAML-e mają jeden aktualny stan, bez archiwum i rewizji.
 Docelowy host HTTP(S) pochodzi z kontraktu operatora, bez ograniczenia do
 loopback i fikcyjnych systemów. Source auth używa neutralnej capability integrations.httpauth: Basic, Bearer,

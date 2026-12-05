@@ -15,8 +15,8 @@ export function configurationFile(configuration: AssistantConfiguration): Assist
     version: 1,
     configuration: {
       apis: configuration.apis.map(({id, name, yaml}) => ({id, name, yaml})),
-      skills: configuration.skills.map(({id, name, content}) => ({id, name, content})),
-      profiles: configuration.profiles.map(({id, name, urlPattern, apiBindings, skillIds}) => ({id, name, urlPattern, apiBindings: apiBindings.map(({apiId, authProfileId}) => ({apiId, authProfileId})), skillIds: [...skillIds]})),
+      skills: configuration.skills.map(({id, name, description, content}) => ({id, name, description, content})),
+      profiles: configuration.profiles.map(({id, name, urlPattern, instructions, apiBindings, skillIds}) => ({id, name, urlPattern, instructions, apiBindings: apiBindings.map(({apiId, authProfileId}) => ({apiId, authProfileId})), skillIds: [...skillIds]})),
       authProfiles: configuration.authProfiles.map(profile => Object.fromEntries(AUTH_FIELDS.map(key => [key, profile[key as keyof AssistantAuthProfile]])) as unknown as AssistantAuthProfile)
     }
   };
@@ -43,14 +43,14 @@ export function parseConfigurationFile(value: unknown): AssistantConfiguration {
   }
   const validRows = (rows: unknown[], keys: string[]) => rows.every(row =>
     objectWithKeys(row, keys) && keys.every(key => typeof row[key] === 'string'));
-  if (!validRows(apis, ['id', 'name', 'yaml']) || !validRows(skills, ['id', 'name', 'content'])) throw invalid();
+  if (!validRows(apis, ['id', 'name', 'yaml']) || !validRows(skills, ['id', 'name', 'description', 'content'])) throw invalid();
   if (!authProfiles.every(profile => objectWithKeys(profile, AUTH_FIELDS)
     && ['id', 'name', 'type'].every(key => typeof profile[key] === 'string')
     && ['BASIC', 'BEARER', 'OAUTH2', 'OIDC'].includes(profile['type'] as string)
     && AUTH_FIELDS.slice(3).every(key => profile[key] === null || typeof profile[key] === 'string'))) throw invalid();
   const ids = (value: unknown, max: number) => Array.isArray(value) && value.length <= max && value.every(id => typeof id === 'string');
-  if (!profiles.every(profile => objectWithKeys(profile, ['id', 'name', 'urlPattern', 'apiBindings', 'skillIds'])
-    && ['id', 'name', 'urlPattern'].every(key => typeof profile[key] === 'string')
+  if (!profiles.every(profile => objectWithKeys(profile, ['id', 'name', 'urlPattern', 'instructions', 'apiBindings', 'skillIds'])
+    && ['id', 'name', 'urlPattern', 'instructions'].every(key => typeof profile[key] === 'string')
     && Array.isArray(profile['apiBindings']) && profile['apiBindings'].length <= 12 && profile['apiBindings'].every(binding =>
       objectWithKeys(binding, ['apiId', 'authProfileId']) && typeof binding['apiId'] === 'string'
       && (binding['authProfileId'] === null || typeof binding['authProfileId'] === 'string')) && ids(profile['skillIds'], 20))) throw invalid();

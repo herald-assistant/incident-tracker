@@ -1,5 +1,7 @@
 package pl.mkn.tdw.aiplatform.copilot.runtime;
 
+import java.util.Objects;
+import com.github.copilot.SkillProvider;
 import com.github.copilot.rpc.ToolDefinition;
 import pl.mkn.tdw.aiplatform.copilot.runtime.context.CopilotContextTierPreference;
 
@@ -13,7 +15,8 @@ public record CopilotSessionConfigRequest(
         String deniedToolUseMessage,
         boolean skillsEnabled,
         String durableSystemInstructions,
-        CopilotContextTierPreference contextTierPreference
+        CopilotContextTierPreference contextTierPreference,
+        SkillProvider skillProvider
 ) {
 
     public static final String SKILL_TOOL_NAME = "skill";
@@ -35,7 +38,7 @@ public record CopilotSessionConfigRequest(
                 deniedToolUseMessage,
                 true,
                 null,
-                CopilotContextTierPreference.AUTO
+                CopilotContextTierPreference.AUTO, null
         );
     }
 
@@ -55,7 +58,7 @@ public record CopilotSessionConfigRequest(
                 deniedToolUseMessage,
                 skillsEnabled,
                 null,
-                CopilotContextTierPreference.AUTO
+                CopilotContextTierPreference.AUTO, null
         );
     }
 
@@ -97,7 +100,7 @@ public record CopilotSessionConfigRequest(
                 deniedToolUseMessage,
                 skillsEnabled,
                 instructions,
-                contextTierPreference
+                contextTierPreference, skillProvider
         );
     }
 
@@ -110,8 +113,13 @@ public record CopilotSessionConfigRequest(
                 deniedToolUseMessage,
                 skillsEnabled,
                 durableSystemInstructions,
-                preference
+                preference, skillProvider
         );
+    }
+
+    public CopilotSessionConfigRequest withSkillProvider(SkillProvider provider, boolean hasSkills) {
+        return new CopilotSessionConfigRequest(sessionId, tools, availableToolNames, modelSelection,
+                deniedToolUseMessage, hasSkills, durableSystemInstructions, contextTierPreference, Objects.requireNonNull(provider));
     }
 
     private static boolean hasText(String value) {
@@ -119,7 +127,7 @@ public record CopilotSessionConfigRequest(
     }
     public CopilotSessionConfigRequest withModelSelection(CopilotModelSelection selection) {
         return new CopilotSessionConfigRequest(sessionId, tools, availableToolNames, selection,
-                deniedToolUseMessage, skillsEnabled, durableSystemInstructions, contextTierPreference);
+                deniedToolUseMessage, skillsEnabled, durableSystemInstructions, contextTierPreference, skillProvider);
     }
 
 }

@@ -40,7 +40,7 @@ class SystemAssistantConversationHistoryTest {
 
     @Test void reopensPersistedTranscriptWithOriginalPageAndCurrentSkillsAndTools() throws Exception {
         var store = store(); var configurations = mock(SystemAssistantConfigurationService.class);
-        var old = new SystemAssistantProfileResources(List.of(new SystemAssistantConfiguration.Skill("s", "Skill", "OLD_SKILL")), List.of());
+        var old = new SystemAssistantProfileResources("", List.of(new SystemAssistantConfiguration.Skill("s", "Skill", "Procedura testowa", "OLD_SKILL")), List.of());
         var snapshot = mock(SystemAssistantConfigurationService.Snapshot.class);
         when(configurations.snapshot()).thenReturn(snapshot);
         when(snapshot.forProfile("test_profile")).thenReturn(old);
@@ -63,7 +63,7 @@ class SystemAssistantConversationHistoryTest {
         });
         assertThat(store.findById(id).orElseThrow().exportEnvelope().toString()).doesNotContain("OLD_SKILL");
         var tool = mock(OpenApiOperation.class); when(tool.name()).thenReturn("oa_crm_read");
-        var current = new SystemAssistantProfileResources(List.of(new SystemAssistantConfiguration.Skill("s", "Skill", "CURRENT_SKILL")),
+        var current = new SystemAssistantProfileResources("", List.of(new SystemAssistantConfiguration.Skill("s", "Skill", "Procedura testowa", "CURRENT_SKILL")),
                 List.of(new pl.mkn.tdw.integrations.openapi.contract.OpenApiExecution(tool, null)));
         when(snapshot.forProfile("test_profile")).thenReturn(current);
         try (var reopened = new ServiceClose(new SystemAssistantConversationService(configurations, ai, history(store()), new LocalAnalysisRunOperationGuard(), mock(pl.mkn.tdw.integrations.httpauth.OidcLoginPort.class)))) {

@@ -19,7 +19,7 @@ class SystemAssistantPersistenceTest {
     @TempDir Path directory;
     private final ObjectMapper mapper = new ObjectMapper();
     private SystemAssistantConfiguration configuration(String text) {
-        return SystemAssistantTestSupport.config(List.of(), List.of(new SystemAssistantConfiguration.Skill("demo", "Demo", text)));
+        return SystemAssistantTestSupport.config(List.of(), List.of(new SystemAssistantConfiguration.Skill("demo", "Demo", "Procedura testowa", text)));
     }
     @Test
     void rejectsCollidingGeneratedNamesAndKeepsAcceptedCallbacksUnchanged() throws Exception {
@@ -57,7 +57,7 @@ class SystemAssistantPersistenceTest {
             restored.load(); assertThat(restored.current().skills().get(0).content()).isEqualTo("CURRENT");
             var path = directory.resolve("system-assistant/catalog.json");
             assertThat(Files.readString(path)).doesNotContain("FIRST", "revision", "digest");
-            assertThat(Files.readString(path.getParent().resolve("skills/demo.md"))).isEqualTo("CURRENT");
+            assertThat(Files.readString(path.getParent().resolve("skills/demo/SKILL.md"))).endsWith("CURRENT");
             Files.writeString(path, "{broken"); restored.load();
             assertThatThrownBy(restored::snapshot).isInstanceOf(SystemAssistantException.class);
             restored.save(configuration("REPAIRED"));

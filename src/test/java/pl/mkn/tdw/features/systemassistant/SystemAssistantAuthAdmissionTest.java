@@ -31,9 +31,9 @@ class SystemAssistantAuthAdmissionTest {
                 "crm-client", null, "openid", "https://sso.example.com", "http://localhost/api/system-assistant/auth/callback", "none");
         configuration.save(new SystemAssistantConfiguration(List.of(new SystemAssistantConfiguration.ApiDefinition("crm", "CRM",
                 Files.readString(Path.of("src/test/resources/openapi/crm-api.yaml")))), List.of(),
-                List.of(new SystemAssistantConfiguration.Profile("crm", "CRM", "*",
+                List.of(new SystemAssistantConfiguration.Profile("crm", "CRM", "*", "",
                         List.of(new SystemAssistantConfiguration.ApiBinding("crm", auth.id())), List.of()),
-                        new SystemAssistantConfiguration.Profile("missing", "Missing CRM", "*",
+                        new SystemAssistantConfiguration.Profile("missing", "Missing CRM", "*", "",
                                 List.of(new SystemAssistantConfiguration.ApiBinding("deleted", auth.id())), List.of())), List.of(auth)));
         var oidc = mock(OidcLoginPort.class);
         when(oidc.authorization(auth)).thenThrow(new HttpAuthException("Login required")).thenReturn("Bearer test-token");

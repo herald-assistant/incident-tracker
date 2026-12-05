@@ -36,7 +36,7 @@ describe('Assistant Auth profiles', () => {
     fixture.componentRef.setInput('profiles', [profile]);
     fixture.componentRef.setInput('expandedIds', new Set(['crm']));
     fixture.componentRef.setInput('apis', [{id: 'crm_api', name: 'CRM API', yaml: ''}]);
-    fixture.componentRef.setInput('assistantProfiles', [{id: 'work', name: 'CRM work', urlPattern: '*', apiBindings: [{apiId: 'crm_api', authProfileId: 'crm'}], skillIds: []}]);
+    fixture.componentRef.setInput('assistantProfiles', [{id: 'work', name: 'CRM work', urlPattern: '*', instructions: '', apiBindings: [{apiId: 'crm_api', authProfileId: 'crm'}], skillIds: []}]);
     fixture.componentRef.setInput('dirty', true); fixture.componentRef.setInput('showErrors', true);
     const changed = vi.fn(); fixture.componentInstance.profilesChange.subscribe(changed); fixture.detectChanges();
     fixture.componentInstance.remove(0); expect(changed).not.toHaveBeenCalled();
@@ -69,7 +69,7 @@ describe('Assistant Auth profiles', () => {
   it('round trips all four plain auth types and assignments, omitting runtime tokens and rejecting the old V1 shape', () => {
     const profiles = (['BASIC', 'BEARER', 'OAUTH2', 'OIDC'] as const).map(type => ({...newAuthProfile(type, type, type, 'http://localhost'),
       password: 'public-test-password', token: 'public-token', clientSecret: 'public-secret'}));
-    const configuration = {apis: [{id: 'crm', name: 'CRM', yaml: 'yaml'}], skills: [], profiles: [{id: 'work', name: 'CRM work', urlPattern: '*', apiBindings: [{apiId: 'crm', authProfileId: 'BASIC'}], skillIds: []}], authProfiles: profiles};
+    const configuration = {apis: [{id: 'crm', name: 'CRM', yaml: 'yaml'}], skills: [], profiles: [{id: 'work', name: 'CRM work', urlPattern: '*', instructions: '', apiBindings: [{apiId: 'crm', authProfileId: 'BASIC'}], skillIds: []}], authProfiles: profiles};
     const draft = {...configuration, runtimeToken: 'do-not-export'};
     const exported = configurationFile(draft);
     expect(JSON.stringify(exported)).toContain('public-test-password');

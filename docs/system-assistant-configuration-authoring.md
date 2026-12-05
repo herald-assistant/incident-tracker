@@ -94,11 +94,11 @@ Wszystkie poniższe klucze są wymagane; nie dodawaj innych pól.
 | `apis` | Do 12 obiektów: `id`, `name`, `yaml` (niepuste stringi) |
 | API `id` | Regex `[a-z][a-z0-9_]{0,23}`; unikalne w `apis` |
 | API `name` / `yaml` | Nazwa do 100 znaków; YAML jako string do 1 000 000 znaków |
-| `skills` | Do 20 obiektów: `id`, `name`, `content`, wszystkie string i niepuste |
+| `skills` | Do 20 obiektów: `id`, `name`, `description`, `content`, wszystkie string i niepuste |
 | Skill `id` | Regex `[a-z][a-z0-9_]{0,39}`; unikalne w `skills` |
 | Skill `name` / `content` | Nazwa do 100 znaków; Markdown jako string do 20 000 znaków |
 | `authProfiles` | Do 20 konfiguracji Basic/Bearer/OAuth2/OIDC; dokładne pola poniżej |
-| `profiles` | Do 20 obiektów: `id`, `name`, `urlPattern`, `apiBindings`, `skillIds` |
+| `profiles` | Do 20 obiektów: `id`, `name`, `urlPattern`, `instructions`, `apiBindings`, `skillIds` |
 | Profil `id` | String regex `[a-zA-Z0-9_-]{1,100}`, unikalny w `profiles`; dla nowego profilu wygeneruj UUID |
 | Profil `name` / `urlPattern` | Niepuste stringi: nazwa do 100 znaków; wzorzec do 2300 znaków |
 | Profil `apiBindings` | Do 12 par `{apiId, authProfileId}`; apiId string, authProfileId string ID Auth lub null (No Auth); każde API najwyżej raz w profilu |
@@ -266,7 +266,7 @@ jeżeli endpoint go nie przyjmuje. Timeout zapisu może oznaczać nieustalony wy
 ## Projektowanie skilli
 
 Każdy skill ma niepustą treść Markdown w `content`; nie wymaga frontmatteru
-ani opakowania plikiem SKILL.md. Asystent otrzyma całą treść przypisanych skilli.
+ani opakowania plikiem SKILL.md. Pole description (Kiedy używać) ma 1–1024 znaki; opisuje dobór procedury. Copilot pobiera jej treść na żądanie. Pole instructions profilu zawiera stałe reguły lub pusty ciąg.
 Wspólne reguły umieść w jednym skillu, a specyficzne procedury w osobnych.
 Nie twórz sprzecznych instrukcji i nie zakładaj mechanizmu priorytetów skilli.
 
@@ -346,11 +346,13 @@ konfiguracji użyj wyłącznie potwierdzonych adresów, operacji i reguł.
       {
         "id": "tickets_basics",
         "name": "Praca ze zgłoszeniami",
+        "description": "Gdy operator pyta o aktualne dane lub stan zgłoszenia.",
         "content": "# Praca ze zgłoszeniami\nOdpowiadaj krótko po polsku. Stan zgłoszenia odczytuj przez getTicket. Jeśli brak ID lub obiekt jest niejednoznaczny, poproś o doprecyzowanie. Nie wnioskuj o bieżącym stanie wyłącznie z historii rozmowy. Oddziel odczytane fakty od wniosków. Nie deklaruj dostępności narzędzia, którego nie ma w aktualnym zestawie.\n"
       },
       {
         "id": "tickets_status",
         "name": "Zmiana statusu zgłoszenia",
+        "description": "Gdy operator zleca zmianę statusu zgłoszenia.",
         "content": "# Zmiana statusu\nNa jednoznaczne polecenie użytkownika ustal ID i docelowy status OPEN albo CLOSED. Odczytaj stan przez getTicket, wykonaj setTicketStatus i potwierdź rezultat ponownym getTicket. Nie deklaruj sukcesu bez potwierdzenia. Po nieustalonym wyniku zapisu nie ponawiaj go automatycznie; odczytaj stan i wyjaśnij ograniczenia.\n"
       }
     ],
@@ -358,6 +360,7 @@ konfiguracji użyj wyłącznie potwierdzonych adresów, operacji i reguł.
       {
         "id": "0a1245cf-b3b3-48bd-a093-95a46336f114",
         "name": "Zgłoszenia — podgląd",
+        "instructions": "",
         "urlPattern": "*",
         "skillIds": [
           "tickets_basics"
@@ -372,6 +375,7 @@ konfiguracji użyj wyłącznie potwierdzonych adresów, operacji i reguł.
       {
         "id": "d15f9c84-9f43-485a-8f69-6e889e1f5bb3",
         "name": "Zgłoszenia — obsługa",
+        "instructions": "",
         "urlPattern": "https://crm.example.invalid/*",
         "skillIds": [
           "tickets_basics",

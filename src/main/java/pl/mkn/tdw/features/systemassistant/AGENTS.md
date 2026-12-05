@@ -6,8 +6,12 @@ feature'ów. API i orkiestracja należą do feature'a; parser/REST do
 
 - Włączany flagą `system-assistant.enabled`; nie ustawia ani nie waliduje
   adresu nasłuchiwania całego TDW. Docelowe API HTTP(S) nie mają ograniczenia hostów.
-- Pierwsza tura tworzy sesję SDK. Następne używają EXISTING i bieżących narzędzi oraz instrukcji inline;
-  `skillsEnabled=false`. Nie zmieniaj wspólnego skill root ani packaged seeda.
+- Pierwsza tura tworzy sesję SDK. Następne używają EXISTING i bieżących narzędzi oraz instrukcji profilu w system message.
+  Przekazuj do SDK natywny `SkillProvider`, bo jeden plik `SKILL.md` może służyć kilku profilom,
+  a operator może zmienić przypisania w trakcie rozmowy. `listSkills()` udostępnia identyfikatory
+  i opisy „Kiedy używać” z profilu przy przyjęciu tury. Gdy model wybierze procedurę,
+  `readSkill(name)` zwraca jej pełny Markdown. Po odpięciu skilla kolejna tura tej samej sesji
+  traci możliwość jego odczytu. Plik pozostaje dostępny innym przypisanym profilom.
 - Konfiguracja ma jeden aktualny zapis. Bez rewizji i archiwalnych promptów.
 - Jedna aktywna tura na rozmowę; edycja nie przepina już przyjętej tury.
 - Rozmowy mają trwały transkrypt V1 w LocalAnalysisRunStore i wspólnej historii.

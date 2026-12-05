@@ -141,6 +141,9 @@ globalnie do konsumentow bez konfiguracji overflow.
   `${analysis.ai.copilot.copilot-home}/skills` tylko brakujace pliki. Save i
   restore atomowo podmieniaja pojedynczy effective `SKILL.md`.
   `SessionConfig.skillDirectories` i `ResumeSessionConfig.skillDirectories`
+  dla sesyjnego SkillProvider System Assistant są puste. Provider dostarcza
+  wyłącznie deskryptory i treść z przyjętej tury, jest wiązany na create/resume.
+  Dla zwykłych skilli katalogowych oba ustawienia
   domyslnie dostaja ten sam pojedynczy root. Feature nie przekazuje katalogow
   ani list wybranych skilli; nie przywracaj selected roots ani selekcji per
   run. `skill` pozostaje domyslnie dostepny, ale feature moze jawnie wylaczyc

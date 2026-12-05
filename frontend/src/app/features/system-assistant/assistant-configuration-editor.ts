@@ -122,11 +122,11 @@ export class AssistantConfigurationEditor implements OnInit {
     if (this.configurationBusy() || this.configuration().profiles.length >= 20) return;
     const id = crypto.randomUUID();
     this.configuration.update(value => ({...value, profiles: [...value.profiles,
-      {id, name: 'Nowy profil', urlPattern: '*', apiBindings: [], skillIds: []}]}));
+      {id, name: 'Nowy profil', urlPattern: '*', instructions: '', apiBindings: [], skillIds: []}]}));
     this.setDefinitionExpanded('profiles', id, true);
     this.notice.set('');
   }
-  updateProfile(index: number, key: 'name' | 'urlPattern', content: string): void {
+  updateProfile(index: number, key: 'name' | 'urlPattern' | 'instructions', content: string): void {
     if (this.configurationBusy()) return;
     this.configuration.update(value => ({...value, profiles: value.profiles.map((item, i) => i === index ? {...item, [key]: content} : item)}));
     this.notice.set('');
@@ -150,7 +150,7 @@ export class AssistantConfigurationEditor implements OnInit {
   addSkill(): void {
     if (this.configurationBusy()) return;
     const id = `skill_${crypto.randomUUID().slice(0, 8)}`;
-    const skill = {id, name: 'Nowy skill', content: ''};
+    const skill = {id, name: 'Nowy skill', description: '', content: ''};
     this.configuration.update(value => ({...value, skills: [...value.skills, skill]}));
     this.setDefinitionExpanded('skills', this.skillRowKey(skill), true);
     this.notice.set('');
@@ -163,7 +163,7 @@ export class AssistantConfigurationEditor implements OnInit {
     }
     return key;
   }
-  updateSkill(index: number, key: 'id' | 'name' | 'content', content: string): void {
+  updateSkill(index: number, key: 'id' | 'name' | 'description' | 'content', content: string): void {
     if (this.configurationBusy()) return;
     const current = this.configuration().skills[index];
     const edited = {...current, [key]: content};
@@ -279,6 +279,12 @@ export class AssistantConfigurationEditor implements OnInit {
     if (invalidApi) {
       this.editingApiId.set(invalidApi.id); this.tabRequested.emit('contracts');
       this.saveError.set(this.apiNameError(invalidApi.name)); return;
+    }
+    const invalidSkill = this.configuration().skills.find(skill => !skill.description.trim() || skill.description.length > 1024);
+    if (invalidSkill) {
+      this.setDefinitionExpanded('skills', this.skillRowKey(invalidSkill), true);
+      this.tabRequested.emit('skills');
+      this.saveError.set('Uzupełnij pole „Kiedy używać” (do 1024 znaków).'); return;
     }
     this.authValidationVisible.set(true);
     if (this.configuration().authProfiles.some(profile => Object.keys(authErrors(profile)).length)) {

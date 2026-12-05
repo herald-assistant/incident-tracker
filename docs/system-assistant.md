@@ -34,7 +34,7 @@ a następnie zaimportuj wygenerowany plik JSON.
 
 Otwórz `/system-assistant`. Ekran zaczyna od `Skilli` i ma sześć zakładek:
 `Skille`, `Kontrakty`, `Auth`, `Profile`, `Rozmowa` oraz `Uruchamianie w systemie`.
-W zakładce `Skille` dodaj instrukcje pracy
+W profilu pole „Instrukcja profilu” określa stałe zasady rozmowy. W zakładce `Skille` podaj „Kiedy używać” i dodaj instrukcje pracy
 asystenta. W zakładce `Kontrakty` wybierz `Dodaj OpenAPI` i wskaż plik JSON lub YAML
 swojego API. W modalu wybierz operacje, nadaj nazwę kontraktu i użyj
 `Użyj wybranych operacji`. Do szkicu trafiają tylko wybrane operacje
@@ -352,7 +352,7 @@ połączenia 3 s i odczytu 8 s. Większe treści wymagają więcej pamięci, mie
 na dysku i tokenów.
 
 Wymagany jest włączony lokalny workspace TDW. Aktualna konfiguracja jest
-zapisana w katalogu `${tdw.workspace.directory}/system-assistant/` (osobne YAML-e i pliki Markdown, katalog nazw, profile i opcjonalny szyfrowany plik `store`),
+zapisana w katalogu `${tdw.workspace.directory}/system-assistant/` (kontrakty YAML, skille w `skills/<id>/SKILL.md`, katalog nazw, profile i opcjonalny szyfrowany plik `store`),
 a transkrypty w `${tdw.workspace.directory}/runs/{id}/run.json` ze wspólnym
 indeksem historii. Skille i kontrakty nie mają rewizji ani archiwum;
 historia rozmowy nie przywraca dawnej konfiguracji.

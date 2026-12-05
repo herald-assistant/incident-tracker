@@ -24,7 +24,7 @@ class SystemAssistantAuthControllerTest {
                 "openid", "https://sso.example.com/issuer", "http://localhost/api/system-assistant/auth/callback", "none");
         var configuration = SystemAssistantTestSupport.configuration((id, yaml) -> List.of());
         configuration.save(new SystemAssistantConfiguration(List.of(), List.of(),
-                List.of(new SystemAssistantConfiguration.Profile("crm_profile", "CRM", "*", List.of(), List.of())), List.of(profile)));
+                List.of(new SystemAssistantConfiguration.Profile("crm_profile", "CRM", "*", "", List.of(), List.of())), List.of(profile)));
         var oidc = mock(OidcLoginPort.class);
         when(oidc.begin(eq(profile), anyString())).thenReturn("https://sso.example.com/authorize?state=first",
                 "https://sso.example.com/authorize?state=denied", "https://sso.example.com/authorize?state=other");

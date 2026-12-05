@@ -237,7 +237,7 @@ class SystemAssistantAttachmentsTest {
                 new SystemAssistantPrompt(mapper), CopilotSessionCleanup.NO_OP);
         var attachments = SystemAssistantTestSupport.attachments(new OpenApiFile("image.png", "image/png", new byte[]{1, 2, 3}),
                 new OpenApiFile("crm.BMP", "image/bmp", OpenApiFileFixtures.bmp("CRM-215")));
-        runner.answer("turn", new SystemAssistantProfileResources(List.of(), List.of()),
+        runner.answer("turn", new SystemAssistantProfileResources("", List.of(), List.of()),
                 null, new SystemAssistantAiPort.SessionTurn("system-assistant-chat", true, "user"), new SystemAssistantMessageRequest("Pytanie", "test_profile", null, null, null), ignored -> {}, ignored -> {},
                 attachments);
         assertThat(options.getAttachments()).hasSize(2);

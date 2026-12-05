@@ -251,7 +251,7 @@ class SystemAssistantMcpWireTest {
                     .replace("operationId: createOrder", "operationId: " + operationId)
                     .replace(":8081", ":" + api.getAddress().getPort());
             var base = SystemAssistantTestSupport.config(List.of(new SystemAssistantConfiguration.ApiDefinition("orders", "Orders", yaml)), List.of());
-            configurations.save(new SystemAssistantConfiguration(base.apis(), base.skills(), List.of(new SystemAssistantConfiguration.Profile("test_profile", "Test", "*", List.of(new SystemAssistantConfiguration.ApiBinding("orders", "crm_bearer")), List.of())), List.of(
+            configurations.save(new SystemAssistantConfiguration(base.apis(), base.skills(), List.of(new SystemAssistantConfiguration.Profile("test_profile", "Test", "*", "", List.of(new SystemAssistantConfiguration.ApiBinding("orders", "crm_bearer")), List.of())), List.of(
                     new pl.mkn.tdw.integrations.httpauth.contract.HttpAuthProfile("crm_bearer", "CRM test", "BEARER", null, null,
                             "public-crm-token", null, null, null, null, null, null, null))));
             var transport = HttpClientStreamableHttpTransport.builder("http://127.0.0.1:" + port).endpoint(OpenApiMcpEndpoint.path("test_profile")).build();
@@ -437,7 +437,7 @@ class SystemAssistantMcpWireTest {
                           responses: {'200': {description: CRM user}}
                     """.formatted(api.getAddress().getPort());
             var profiles = java.util.stream.Stream.of("operator", "admin", "anonymous").map(id ->
-                    new SystemAssistantConfiguration.Profile(id, id, "*", List.of(new SystemAssistantConfiguration.ApiBinding("crm",
+                    new SystemAssistantConfiguration.Profile(id, id, "*", "", List.of(new SystemAssistantConfiguration.ApiBinding("crm",
                             id.equals("anonymous") ? null : id)), List.of())).toList();
             var auth = java.util.stream.Stream.of("operator", "admin").map(id ->
                     new pl.mkn.tdw.integrations.httpauth.contract.HttpAuthProfile(id, id, "BEARER", null, null,

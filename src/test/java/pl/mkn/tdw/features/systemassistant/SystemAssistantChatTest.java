@@ -68,7 +68,7 @@ class SystemAssistantChatTest {
     }
 
     private SystemAssistantConfiguration config(String instructions) {
-        return SystemAssistantTestSupport.config(List.of(), List.of(new SystemAssistantConfiguration.Skill("demo", "Demo", instructions)));
+        return SystemAssistantTestSupport.config(List.of(), List.of(new SystemAssistantConfiguration.Skill("demo", "Demo", "Procedura testowa", instructions)));
     }
     private SystemAssistantMessageRequest message(String text) { return new SystemAssistantMessageRequest(text, "test_profile", null, null, null); }
 
@@ -222,21 +222,40 @@ class SystemAssistantChatTest {
     }
 
     @Test
-    void createsNewSessionWithoutSdkSkillsOrStaleInstructions() {
+    void createsNewSessionWithOnDemandProfileSkills() {
         var mapper = new ObjectMapper();
         var sdkTools = new CopilotSdkToolFactory(List.of(), mapper, List.of(), mock(CopilotToolInvocationHandler.class));
         var runner = new SystemAssistantCopilotRunner(() -> "synthetic-fixture", sdkTools,
                 new OpenApiToolSetFactory((execution, args) -> null, mapper), null, null, new SystemAssistantPrompt(mapper), pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionCleanup.NO_OP);
         var session = new SystemAssistantAiPort.SessionTurn("system-assistant-one", false, "user");
-        var run = runner.assemble("one", new SystemAssistantProfileResources(config("CURRENT").skills(), List.of()),
+        var run = runner.assemble("one", new SystemAssistantProfileResources("PROFILE", config("CURRENT").skills(), List.of()),
                 null, session, message("Pytanie"), ignored -> {}, ignored -> {}, TurnAttachments.EMPTY);
         assertThat(run.sessionTarget().existing()).isFalse();
-        assertThat(run.sessionConfigRequest().skillsEnabled()).isFalse();
-        assertThat(run.sessionConfigRequest().effectiveAvailableToolNames()).isEmpty();
-        assertThat(run.sessionConfigRequest().durableSystemInstructions()).contains("CURRENT");
+        assertThat(run.sessionConfigRequest().skillsEnabled()).isTrue();
+        assertThat(run.sessionConfigRequest().effectiveAvailableToolNames()).containsExactly("skill");
+        assertThat(run.sessionConfigRequest().durableSystemInstructions()).contains("PROFILE").doesNotContain("CURRENT");
         assertThat(run.prompt()).contains("Pytanie").doesNotContain("CURRENT");
+        var empty = runner.assemble("two", new SystemAssistantProfileResources("UPDATED", List.of(), List.of()),
+                null, new SystemAssistantAiPort.SessionTurn(session.sessionId(), true, "user2"),
+                message("Dalej"), ignored -> {}, ignored -> {}, TurnAttachments.EMPTY);
+        assertThat(empty.sessionTarget().existing()).isTrue();
+        assertThat(empty.sessionConfigRequest().skillsEnabled()).isFalse();
+        assertThat(empty.sessionConfigRequest().effectiveAvailableToolNames()).doesNotContain("skill");
+        assertThat(empty.sessionConfigRequest().skillProvider().listSkills().join()).isEmpty();
+        assertThat(empty.sessionConfigRequest().durableSystemInstructions()).contains("UPDATED").doesNotContain("CURRENT");
         assertThat(run.initialReport()).isNull();
         assertThat(run.artifactContents()).isEmpty();
+    }
+
+    @Test
+    void wideProfileExposesDescriptionsAndKeepsBodiesOutOfInitialInstructions() {
+        var skills = java.util.stream.IntStream.range(0, 20).mapToObj(index ->
+                new SystemAssistantConfiguration.Skill("s" + index, "Skill " + index, "Kiedy " + index,
+                        "x".repeat(20_000))).toList();
+        var profile = new SystemAssistantProfileResources("Tryb operatora", skills, List.of());
+        var empty = new SystemAssistantProfileResources("Tryb operatora", List.of(), List.of());
+        var prompts = new SystemAssistantPrompt(new ObjectMapper());
+        assertThat(prompts.instructions(profile)).isEqualTo(prompts.instructions(empty)).contains("Tryb operatora");
     }
 
     @Test
@@ -255,11 +274,13 @@ class SystemAssistantChatTest {
         for (int i = 0; i < 6; i++) {
             operations.add(new OpenApiExecution(importer.parse("crm" + i, yaml).get(0), null));
             if (i < 4) continue;
-            var profile = new SystemAssistantProfileResources(List.of(), operations);
+            var profile = new SystemAssistantProfileResources("", config("PROCEDURE_BODY").skills(), operations);
             var config = runner.assemble("turn", profile, null, new SystemAssistantAiPort.SessionTurn("system-assistant-chat", false, "user"), message("Pytanie"), null, null, TurnAttachments.EMPTY)
                     .sessionConfigRequest();
             var expected = i == 4 ? com.github.copilot.rpc.ToolDefer.NEVER : com.github.copilot.rpc.ToolDefer.AUTO;
             assertThat(config.tools()).hasSize(i + 1).allSatisfy(tool -> assertThat(tool.defer()).isEqualTo(expected));
+            assertThat(config.effectiveAvailableToolNames()).contains("skill", operations.get(0).operation().name());
+            assertThat(config.durableSystemInstructions()).doesNotContain("PROCEDURE_BODY");
             if (i == 4) assertThat(config.durableSystemInstructions()).doesNotContain("tool_search_tool");
             else assertThat(config.durableSystemInstructions()).contains("tool_search_tool", operations.get(0).operation().name());
         }
@@ -279,7 +300,7 @@ class SystemAssistantChatTest {
             var operations = importer.parse("crm", yaml.replace("operationId: getTicket",
                     "operationId: getTicket\n      x-tdw-activity-label: " + label));
             var operation = operations.get(0);
-            var profile = new SystemAssistantProfileResources(List.of(), List.of(new OpenApiExecution(operation, null)));
+            var profile = new SystemAssistantProfileResources("", List.of(), List.of(new OpenApiExecution(operation, null)));
             var run = runner.assemble("turn", profile, null, new SystemAssistantAiPort.SessionTurn("system-assistant-chat", false, "user"), message("Pytanie"),
                     ignored -> {}, events::add, TurnAttachments.EMPTY);
             assertThat(run.sessionConfigRequest().effectiveAvailableToolNames()).contains(operation.name());

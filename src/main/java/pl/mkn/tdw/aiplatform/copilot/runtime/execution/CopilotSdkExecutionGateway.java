@@ -1,5 +1,9 @@
 package pl.mkn.tdw.aiplatform.copilot.runtime.execution;
 
+import java.util.stream.Collectors;
+import com.github.copilot.generated.rpc.SkillSource;
+import com.github.copilot.SkillProviderDescriptor;
+import com.github.copilot.SkillProvider;
 import com.github.copilot.CopilotClient;
 import com.github.copilot.CopilotSession;
 import com.github.copilot.generated.*;
@@ -104,6 +108,9 @@ public class CopilotSdkExecutionGateway {
                             RuntimeException sendFailure = null;
 
                             try (var session = openSession(client, preparedSession, runtimeResumeSessionId)) {
+                                var config = preparedSession.sessionConfig();
+                                if (config != null && config.getSkillProvider() != null && config.getEnableSkills().orElse(false))
+                                    verifySkillCatalog(session, config.getSkillProvider());
                                 logDuration(sessionOperation, runReference, nanosToMillis(openSessionStart));
                                 var sessionId = resolvedSessionId(session, preparedSession, runtimeResumeSessionId);
 
@@ -270,6 +277,19 @@ public class CopilotSdkExecutionGateway {
         }
 
         return preparedSession.sessionConfig() != null ? preparedSession.sessionConfig().getSessionId() : null;
+    }
+
+    void verifySkillCatalog(CopilotSession session, SkillProvider provider) {
+        var skills = session.getRpc().skills;
+        if (!skills.reload().join().errors().isEmpty())
+            throw new CopilotSdkInvocationException("Nie udało się odświeżyć katalogu skilli sesji.");
+        var expected = provider.listSkills().join().stream().collect(Collectors.toMap(
+                SkillProviderDescriptor::name, SkillProviderDescriptor::description));
+        var actual = skills.list().join().skills();
+        if (actual.size() != expected.size() || actual.stream().anyMatch(skill ->
+                skill.source() != SkillSource.SDK
+                        || !skill.description().equals(expected.get(skill.name())) || Boolean.FALSE.equals(skill.enabled())))
+            throw new CopilotSdkInvocationException("Katalog skilli CLI różni się od katalogu providera sesji.");
     }
 
     private CopilotSession openSession(

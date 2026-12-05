@@ -143,7 +143,7 @@ public class SystemAssistantConfigurationService {
                 if (binding != null) executions.add(new OpenApiExecution(operation, authById.get(binding.authProfileId())));
             }
             var skills = value.skills().stream().filter(skill -> profile.skillIds().contains(skill.id())).toList();
-            profiles.put(profile.id(), new SystemAssistantProfileResources(skills, executions));
+            profiles.put(profile.id(), new SystemAssistantProfileResources(profile.instructions(), skills, executions));
         }
         return profiles;
     }

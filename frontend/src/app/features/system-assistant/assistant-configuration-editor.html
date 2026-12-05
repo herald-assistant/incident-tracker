@@ -37,6 +37,7 @@
           <div class="assistant-definition-body" [id]="'assistant-skill-body-' + i" [hidden]="!expandedDefinitions().skills.has(skillRowKey(item))">
             <app-text-field [disabled]="configurationBusy()" label="ID skilla" [value]="item.id" (valueChange)="updateSkill(i, 'id', $event)" />
             <app-text-field [disabled]="configurationBusy()" label="Nazwa skilla" [value]="item.name" (valueChange)="updateSkill(i, 'name', $event)" />
+            <app-text-field label="Kiedy używać" [maxLength]="1024" [required]="true" [disabled]="configurationBusy()" [value]="item.description" (valueChange)="updateSkill(i, 'description', $event)" />
             <app-text-field [disabled]="configurationBusy()" label="Instrukcje Markdown" type="textarea" [rows]="6" [value]="item.content" (valueChange)="updateSkill(i, 'content', $event)" />
           </div>
         </section>
@@ -79,6 +80,7 @@
           <div class="assistant-definition-body" [id]="'assistant-profile-body-' + i" [hidden]="!expandedDefinitions().profiles.has(item.id)">
             <app-text-field label="Nazwa profilu" [value]="item.name" [maxLength]="100" [required]="true" [disabled]="configurationBusy()" (valueChange)="updateProfile(i, 'name', $event)" />
             <app-text-field label="Wzorzec URL" [value]="item.urlPattern" [maxLength]="2300" [required]="true" hint="* oznacza dowolny ciąg. Dopasowanie do origin + ścieżka, bez query i hash." [disabled]="configurationBusy()" (valueChange)="updateProfile(i, 'urlPattern', $event)" />
+            <app-text-field label="Instrukcja profilu" type="textarea" [rows]="4" [disabled]="configurationBusy()" [value]="item.instructions" (valueChange)="updateProfile(i, 'instructions', $event)" />
             <div class="assistant-profile-resources">
               <fieldset><legend>Skille</legend>
                 @for (resource of profileResources(item, 'skills'); track resource.id) {

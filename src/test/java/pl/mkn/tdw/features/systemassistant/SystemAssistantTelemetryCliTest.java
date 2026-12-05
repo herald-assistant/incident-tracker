@@ -60,7 +60,7 @@ class SystemAssistantTelemetryCliTest {
                 new SystemAssistantPrompt(mapper), CopilotSessionCleanup.NO_OP);
         var yaml = Files.readString(Path.of("src/test/resources/openapi/crm-api.yaml"));
         var operation = new OpenApiImporter(mapper).parse("crm", yaml).get(0);
-        var profile = new SystemAssistantProfileResources(List.of(new Skill("crm", "CRM", "SKILL_MARKER")),
+        var profile = new SystemAssistantProfileResources("PROFILE_MARKER", List.of(new Skill("crm", "CRM", "Procedura testowa", "SKILL_MARKER")),
                 List.of(new OpenApiExecution(operation, null)));
         var requests = new ConcurrentLinkedQueue<JsonNode>();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -87,7 +87,7 @@ class SystemAssistantTelemetryCliTest {
                     CompletableFuture.runAsync(() -> runTurn("CRM_TURN_C", second, false, profile, runner, sessions, provider)));
             CompletableFuture.allOf(jobs.toArray(CompletableFuture[]::new)).get(100, TimeUnit.SECONDS);
             runTurn("CRM_TURN_B", first, true, profile, runner, sessions, provider);
-            var editedProfile = new SystemAssistantProfileResources(List.of(new Skill("crm", "CRM", "UPDATED_SKILL_MARKER")), List.of());
+            var editedProfile = new SystemAssistantProfileResources("UPDATED_PROFILE_MARKER", List.of(new Skill("crm", "CRM", "Procedura testowa", "UPDATED_SKILL_MARKER")), List.of());
             runTurn("CRM_TURN_D", first, true, editedProfile, runner, sessions, provider);
             try (var files = Files.list(directory)) {
                 assertThat(files.map(path -> path.getFileName().toString())).containsExactlyInAnyOrder(first + ".jsonl", second + ".jsonl");
@@ -102,9 +102,9 @@ class SystemAssistantTelemetryCliTest {
                     .containsOnlyOnce("CRM_TURN_D").doesNotContain("CRM_TURN_C");
             assertThat(requests).hasSize(4).allSatisfy(wire -> {
                 var system = wire.path("messages").get(0).path("content").toString();
-                assertThat(system).containsOnlyOnce("SKILL_MARKER").hasSizeLessThan(4000);
+                assertThat(system).doesNotContain("SKILL_MARKER").containsOnlyOnce("PROFILE_MARKER").hasSizeLessThan(4000);
                 if (wire == lastRequest) {
-                    assertThat(system).contains("UPDATED_SKILL_MARKER");
+                    assertThat(system).contains("UPDATED_PROFILE_MARKER");
                     assertThat(wire.path("tools").toString()).doesNotContain(operation.name());
                 } else {
                     assertThat(wire.path("tools").toString()).contains(operation.name()).doesNotContain("tool_search_tool");
@@ -145,7 +145,7 @@ class SystemAssistantTelemetryCliTest {
             if ("chat".equals(attributes.path("gen_ai.operation.name").asText()) && attributes.has("gen_ai.output.messages")) {
                 assertThat(file.getFileName().toString()).isEqualTo(attributes.path("gen_ai.conversation.id").asText() + ".jsonl");
                 assertThat(attributes.path("gen_ai.output.messages").asText()).contains("CRM_OK");
-                assertThat(attributes.path("gen_ai.system_instructions").asText()).containsOnlyOnce("SKILL_MARKER");
+                assertThat(attributes.path("gen_ai.system_instructions").asText()).doesNotContain("SKILL_MARKER").containsOnlyOnce("PROFILE_MARKER");
                 inputs.add(attributes.path("gen_ai.input.messages").asText());
             }
         }

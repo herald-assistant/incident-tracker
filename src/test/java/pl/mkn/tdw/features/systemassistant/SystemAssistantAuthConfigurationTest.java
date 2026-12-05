@@ -26,7 +26,7 @@ class SystemAssistantAuthConfigurationTest {
                     null, null, null, null, null, null, null, null);
             var configuration = new SystemAssistantConfiguration(
                     List.of(new SystemAssistantConfiguration.ApiDefinition("crm", "CRM", "test YAML")), List.of(),
-                    List.of(new SystemAssistantConfiguration.Profile("operator", "Operator", "*",
+                    List.of(new SystemAssistantConfiguration.Profile("operator", "Operator", "*", "",
                             List.of(new SystemAssistantConfiguration.ApiBinding("crm", "crm_auth")), List.of())), List.of(auth));
             store.write(configuration);
             assertThat(store.read()).isEqualTo(configuration);
@@ -51,9 +51,9 @@ class SystemAssistantAuthConfigurationTest {
         var first = new HttpAuthProfile("first_auth", "First", "BASIC", "first", "test-password", null, null, null, null, null, null, null, null);
         var second = new HttpAuthProfile("second_auth", "Second", "BASIC", "second", "other-password", null, null, null, null, null, null, null, null);
         var profiles = List.of(
-                new SystemAssistantConfiguration.Profile("first", "First", "*", List.of(new SystemAssistantConfiguration.ApiBinding("crm", "first_auth")), List.of()),
-                new SystemAssistantConfiguration.Profile("second", "Second", "*", List.of(new SystemAssistantConfiguration.ApiBinding("crm", "second_auth")), List.of()),
-                new SystemAssistantConfiguration.Profile("anonymous", "Anonymous", "*", List.of(new SystemAssistantConfiguration.ApiBinding("crm", null)), List.of()));
+                new SystemAssistantConfiguration.Profile("first", "First", "*", "", List.of(new SystemAssistantConfiguration.ApiBinding("crm", "first_auth")), List.of()),
+                new SystemAssistantConfiguration.Profile("second", "Second", "*", "", List.of(new SystemAssistantConfiguration.ApiBinding("crm", "second_auth")), List.of()),
+                new SystemAssistantConfiguration.Profile("anonymous", "Anonymous", "*", "", List.of(new SystemAssistantConfiguration.ApiBinding("crm", null)), List.of()));
         var current = new SystemAssistantConfiguration(List.of(api), List.of(), profiles, List.of(first, second));
         service.save(current);
         var captured = service.snapshot().forProfile("first").executions();
@@ -67,12 +67,12 @@ class SystemAssistantAuthConfigurationTest {
         assertThatThrownBy(() -> service.save(new SystemAssistantConfiguration(List.of(api), List.of(), profiles, List.of())))
                 .hasMessageContaining("nieistniejące uwierzytelnianie");
         assertThat(service.current()).isEqualTo(current);
-        var replacement = List.of(new SystemAssistantConfiguration.Profile("first", "First", "*", List.of(new SystemAssistantConfiguration.ApiBinding("crm", "second_auth")), List.of()));
+        var replacement = List.of(new SystemAssistantConfiguration.Profile("first", "First", "*", "", List.of(new SystemAssistantConfiguration.ApiBinding("crm", "second_auth")), List.of()));
         service.save(new SystemAssistantConfiguration(List.of(api), List.of(), replacement, List.of(first, second)));
         assertThat(captured).allSatisfy(binding -> assertThat(binding.authentication()).isEqualTo(first));
         assertThat(service.snapshot().forProfile("first").executions()).allSatisfy(binding -> assertThat(binding.authentication()).isEqualTo(second));
         assertThatThrownBy(() -> service.save(new SystemAssistantConfiguration(List.of(api), List.of(), List.of(
-                new SystemAssistantConfiguration.Profile("bad", "Bad", "*", List.of(new SystemAssistantConfiguration.ApiBinding("crm", null), new SystemAssistantConfiguration.ApiBinding("crm", "first_auth")), List.of())), List.of(first))))
+                new SystemAssistantConfiguration.Profile("bad", "Bad", "*", "", List.of(new SystemAssistantConfiguration.ApiBinding("crm", null), new SystemAssistantConfiguration.ApiBinding("crm", "first_auth")), List.of())), List.of(first))))
                 .hasMessageContaining("powtarzać");
     }
 }
