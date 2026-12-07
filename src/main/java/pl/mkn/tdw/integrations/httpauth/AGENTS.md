@@ -1,7 +1,7 @@
 # Uwierzytelnianie wychodzących API
 
 Neutralna capability HTTP Auth, niezależna od feature'ów, MCP i Copilota.
-Root zawiera HttpAuthenticationPort, OidcLoginPort i ScriptAuthTestPort. Publiczne modele
+Root zawiera HttpAuthenticationPort, OidcLoginPort, ScriptAuthTestPort i DomainTokenPort. Publiczne modele
 są w contract, transport w adapter.rest, logika/cache w service.
 
 Definicję profilu przekazuje konsument. Nie odczytuj konfiguracji System

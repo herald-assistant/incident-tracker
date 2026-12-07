@@ -207,8 +207,7 @@ class LocalWorkspaceStoreTest {
                         "https://runtime-config.example.com", "crm-runtime-config-token"),
                 new LocalWorkspaceElasticsearchSettings(
                         "https://elastic.example.com", "default", "logs-*", "Bearer crm-elastic-token"),
-                new LocalWorkspaceDynatraceSettings("https://dynatrace.example.com", "crm-dynatrace-token")
-        );
+                new LocalWorkspaceDynatraceSettings("https://dynatrace.example.com", "crm-dynatrace-token"), java.util.Map.of());
 
         fixture.settingsStore.save(saved);
 

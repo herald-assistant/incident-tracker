@@ -1,5 +1,6 @@
 package pl.mkn.tdw.integrations.jira.config;
 
+import pl.mkn.tdw.integrations.httpauth.contract.DomainAuthSettings;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -12,7 +13,7 @@ import java.util.List;
 @Setter
 @Component
 @ConfigurationProperties(prefix = "analysis.jira")
-public class JiraProperties {
+public class JiraProperties extends DomainAuthSettings {
 
     private String baseUrl;
     private String tn;

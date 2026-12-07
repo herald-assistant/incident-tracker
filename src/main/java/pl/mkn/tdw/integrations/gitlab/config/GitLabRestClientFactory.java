@@ -19,15 +19,18 @@ public class GitLabRestClientFactory {
         return create(new GitLabConnectionDetails(
                 "analysis.gitlab",
                 properties.getBaseUrl(),
-                properties.getTn()
+                properties.getTn(), properties.getDomainMethod()
         ));
     }
 
     public RestClient create(GitLabConnectionDetails connection) {
-        var builder = restClientBuilderFactory.newBuilder()
+        var domain = connection.domainMethod();
+        var builder = (domain == null ? restClientBuilderFactory.newBuilder() : restClientBuilderFactory.newDomainBuilder())
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
 
-        if (StringUtils.hasText(connection.token())) {
+        if (domain != null) {
+            domain.configure(builder, "PRIVATE-TOKEN", "");
+        } else if (StringUtils.hasText(connection.token())) {
             builder.defaultHeader("PRIVATE-TOKEN", connection.token());
         }
 

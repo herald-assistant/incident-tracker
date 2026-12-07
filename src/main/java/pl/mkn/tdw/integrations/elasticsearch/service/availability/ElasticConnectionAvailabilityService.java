@@ -41,7 +41,7 @@ public class ElasticConnectionAvailabilityService implements ElasticConnectionAv
         addMissing(missing, BASE_URL_PROPERTY, properties.getBaseUrl());
         addMissing(missing, KIBANA_SPACE_ID_PROPERTY, properties.getKibanaSpaceId());
         addMissing(missing, INDEX_PATTERN_PROPERTY, properties.getIndexPattern());
-        addMissing(missing, AUTHORIZATION_HEADER_PROPERTY, properties.getAuthorizationHeader());
+        if (properties.getDomainMethod() == null) addMissing(missing, AUTHORIZATION_HEADER_PROPERTY, properties.getAuthorizationHeader());
         return List.copyOf(missing);
     }
 

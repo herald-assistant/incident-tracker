@@ -47,13 +47,17 @@ public class ElasticRestClientFactory {
 
     @Autowired
     public ElasticRestClientFactory(RestClient.Builder restClientBuilder) {
-        this(restClientBuilder, insecureRequestFactory());
+        this(restClientBuilder, insecureRequestFactory(false));
         log.warn("Elasticsearch REST client is configured to ignore SSL certificate and hostname validation errors. Use only in trusted internal environments.");
     }
 
     ElasticRestClientFactory(RestClient.Builder restClientBuilder, ClientHttpRequestFactory requestFactory) {
         this.restClientBuilder = restClientBuilder;
         this.requestFactory = requestFactory;
+    }
+
+    private static final class DomainTransport {
+        static final ClientHttpRequestFactory INSTANCE = insecureRequestFactory(true);
     }
 
     static ElasticRestClientFactory forMockServer(RestClient.Builder restClientBuilder) {
@@ -66,24 +70,27 @@ public class ElasticRestClientFactory {
                 .defaultHeader("kbn-xsrf", "true")
                 .defaultHeader("x-elastic-internal-origin", "Kibana");
 
-        if (StringUtils.hasText(connectionDetails.authorizationHeader())) {
+        if (connectionDetails.domainMethod() != null) {
+            connectionDetails.domainMethod().configure(builder, HttpHeaders.AUTHORIZATION, "Bearer ");
+        } else if (StringUtils.hasText(connectionDetails.authorizationHeader())) {
             builder.defaultHeader(HttpHeaders.AUTHORIZATION, connectionDetails.authorizationHeader());
         }
 
         if (requestFactory != null) {
-            builder.requestFactory(requestFactory);
+            builder.requestFactory(connectionDetails.domainMethod() == null ? requestFactory : DomainTransport.INSTANCE);
         }
 
         return builder.build();
     }
 
-    private static ClientHttpRequestFactory insecureRequestFactory() {
+    private static ClientHttpRequestFactory insecureRequestFactory(boolean domain) {
         var sslContext = insecureSslContext();
 
         return new SimpleClientHttpRequestFactory() {
             @Override
             protected void prepareConnection(HttpURLConnection connection, String httpMethod) throws IOException {
                 super.prepareConnection(connection, httpMethod);
+                if (domain) connection.setInstanceFollowRedirects(false);
 
                 if (connection instanceof HttpsURLConnection httpsConnection) {
                     httpsConnection.setSSLSocketFactory(sslContext.getSocketFactory());

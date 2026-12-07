@@ -2,6 +2,7 @@ package pl.mkn.tdw.integrations.httpauth.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpHeaders;
+import pl.mkn.tdw.integrations.httpauth.DomainTokenPort;
 import pl.mkn.tdw.integrations.httpauth.HttpAuthenticationPort;
 import pl.mkn.tdw.integrations.httpauth.adapter.rest.HttpAuthProtocolClient;
 import pl.mkn.tdw.integrations.httpauth.contract.*;
@@ -18,7 +19,7 @@ import java.util.List;
 import pl.mkn.tdw.integrations.httpauth.adapter.script.DomainScripts;
 
 @Service
-public class HttpAuthenticationService implements HttpAuthenticationPort, ScriptAuthTestPort {
+public class HttpAuthenticationService implements HttpAuthenticationPort, ScriptAuthTestPort, DomainTokenPort {
     private final HttpAuthProtocolClient protocol;
     private final OidcLoginPort oidc;
     private final DomainScripts catalog;
@@ -40,6 +41,22 @@ public class HttpAuthenticationService implements HttpAuthenticationPort, Script
         return scripts.obtain(catalog.read(profile.scriptFileName()), clock).expiresAt();
     }
 
+    @Override public String token(String connection, String file, URI recipient) {
+        var profile = new HttpAuthProfile("workspace_" + connection, connection, "SCRIPT", null, null, null,
+                null, null, null, null, null, null, null, file);
+        profile.validate();
+        return scriptToken(profile, recipient);
+    }
+
+    private String scriptToken(HttpAuthProfile profile, URI target) {
+        var source = catalog.read(profile.scriptFileName());
+        String origin = target == null ? "" : target.getScheme() + "://" + target.getRawAuthority();
+        return tokens.get(profile, source, origin, () -> {
+            var result = scripts.obtain(source, clock, Duration.ofSeconds(60), origin);
+            return new BearerTokenCache.Token(result.token(), result.expiresAt());
+        });
+    }
+
     @Override public String authorization(HttpAuthProfile profile) {
         return authorization(profile, null);
     }
@@ -50,14 +67,7 @@ public class HttpAuthenticationService implements HttpAuthenticationPort, Script
         if (profile.type().equals("BASIC")) return "Basic " + HttpHeaders.encodeBasicAuth(profile.username(), profile.password(), StandardCharsets.UTF_8);
         if (profile.type().equals("BEARER")) return "Bearer " + profile.token();
         if (profile.type().equals("OIDC")) return oidc.authorization(profile);
-        if (profile.type().equals("SCRIPT")) {
-            var source = catalog.read(profile.scriptFileName());
-            String origin = target == null ? "" : target.getScheme() + "://" + target.getRawAuthority();
-            return "Bearer " + tokens.get(profile, source, origin, () -> {
-                var result = scripts.obtain(source, clock, Duration.ofSeconds(60), origin);
-                return new BearerTokenCache.Token(result.token(), result.expiresAt());
-            });
-        }
+        if (profile.type().equals("SCRIPT")) return "Bearer " + scriptToken(profile, target);
         try {
             return "Bearer " + tokens.get(profile, () -> {
                 var access = protocol.credentials(profile).getAccessToken();

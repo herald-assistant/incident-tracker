@@ -1,5 +1,6 @@
 package pl.mkn.tdw.integrations.elasticsearch.config;
 
+import pl.mkn.tdw.integrations.httpauth.contract.DomainAuthSettings;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -9,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Setter
 @Component
 @ConfigurationProperties(prefix = "analysis.elasticsearch")
-public class ElasticProperties {
+public class ElasticProperties extends DomainAuthSettings {
 
     private String baseUrl;
     private String kibanaSpaceId = "default";

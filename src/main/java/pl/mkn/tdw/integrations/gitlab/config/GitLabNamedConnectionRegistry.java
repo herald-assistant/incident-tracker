@@ -31,7 +31,7 @@ public class GitLabNamedConnectionRegistry implements GitLabNamedConnectionPort 
         return new GitLabConnectionDetails(
                 normalizedId,
                 baseUrl,
-                configured.getTn()
+                configured.getTn(), configured.getDomainMethod()
         );
     }
 

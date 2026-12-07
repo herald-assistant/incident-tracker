@@ -582,7 +582,8 @@ walidacje. Elasticsearch nadal ma osobny lokalny wyjatek.
   settings Jiry (`analysis.jira.base-url`, `analysis.jira.tn`), Confluence
   (`analysis.confluence.base-url`, `analysis.confluence.tn`), głównego
   GitLaba i named connection `runtime-config`, Elasticsearch i Dynatrace oraz
-  sekrety tych integracji. `analysis.confluence.url-pattern` pozostaje
+  wybór ręcznego tokena lub metody domenowej dla każdego połączenia. [Konfiguracja domyślnych metod](http-api-authentication.md#metody-domenowe-w-workspace-settings).
+  `analysis.confluence.url-pattern` pozostaje
   deploymentowa allowlista adresow, a
   `analysis.confluence.max-text-characters` technicznym limitem odpowiedzi;
   zadne z tych dwoch pol nie jest eksponowane w Workspace Settings.

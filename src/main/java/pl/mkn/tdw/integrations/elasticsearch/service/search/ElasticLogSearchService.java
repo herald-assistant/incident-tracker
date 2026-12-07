@@ -168,7 +168,7 @@ public class ElasticLogSearchService implements ElasticLogSearchPort {
 
         return new ElasticConnectionDetails(
                 properties.getBaseUrl(),
-                properties.getAuthorizationHeader()
+                properties.getAuthorizationHeader(), properties.getDomainMethod()
         );
     }
 

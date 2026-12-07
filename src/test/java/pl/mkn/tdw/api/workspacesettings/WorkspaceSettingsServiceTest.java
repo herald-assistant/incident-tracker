@@ -1,5 +1,29 @@
 package pl.mkn.tdw.api.workspacesettings;
 
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
+import org.springframework.web.client.RestClient;
+import pl.mkn.tdw.integrations.confluence.config.ConfluenceRestClientFactory;
+import pl.mkn.tdw.integrations.dynatrace.config.DynatraceRestClientFactory;
+import pl.mkn.tdw.integrations.elasticsearch.config.ElasticRestClientFactory;
+import pl.mkn.tdw.integrations.elasticsearch.internal.ElasticConnectionDetails;
+import pl.mkn.tdw.integrations.gitlab.config.GitLabNamedConnectionRegistry;
+import pl.mkn.tdw.integrations.gitlab.config.GitLabRestClientFactory;
+import pl.mkn.tdw.integrations.httpauth.DomainTokenPort;
+import pl.mkn.tdw.integrations.httpauth.adapter.script.DomainScripts;
+import pl.mkn.tdw.integrations.httpauth.service.HttpAuthenticationService;
+import pl.mkn.tdw.integrations.jira.config.JiraRestClientFactory;
+import pl.mkn.tdw.testsupport.integrations.IntegrationRestClientBuilderFactoryTestCreator;
 import org.junit.jupiter.api.Test;
 import pl.mkn.tdw.api.uiconfig.UiConfigProperties;
 import pl.mkn.tdw.aiplatform.copilot.runtime.auth.CopilotPatInvalidException;
@@ -37,7 +61,7 @@ class WorkspaceSettingsServiceTest {
 
         assertThrows(CopilotPatInvalidException.class, () -> fixture.service.saveSettings(
                 new WorkspaceSettingsUpdateRequest(null, new WorkspaceSettingsCopilotUpdate("ghp_crm_classic_token"),
-                        null, null, null, null, null, null)));
+                        null, null, null, null, null, null, Map.of())));
 
         assertThat(fixture.store.saved).isEqualTo(LocalWorkspaceSettingsFile.empty());
     }
@@ -102,8 +126,7 @@ class WorkspaceSettingsServiceTest {
                 null,
                 null,
                 null,
-                null
-        ));
+                null, Map.of()));
 
         fixture.service.initialize();
         var response = fixture.service.currentSettings();
@@ -152,8 +175,7 @@ class WorkspaceSettingsServiceTest {
                 new WorkspaceSettingsDynatraceUpdate(
                         "https://dynatrace.crm.example.invalid",
                         "dt0c01.workspace-token"
-                )
-        ));
+                ), Map.of()));
 
         assertThat(fixture.store.saved.copilot().localGithubToken()).isEqualTo("github_pat_crm_workspace_token");
         assertThat(fixture.store.saved.jira().baseUrl()).isNull();
@@ -243,8 +265,7 @@ class WorkspaceSettingsServiceTest {
                 new WorkspaceSettingsDynatraceUpdate(
                         "https://dynatrace.workspace.example.invalid",
                         "dt0c01.workspace-token"
-                )
-        ));
+                ), Map.of()));
 
         var response = fixture.service.saveSettings(new WorkspaceSettingsUpdateRequest(
                 new WorkspaceSettingsAppUiUpdate("App workspace"),
@@ -271,8 +292,7 @@ class WorkspaceSettingsServiceTest {
                 new WorkspaceSettingsDynatraceUpdate(
                         "https://dynatrace.crm.example.invalid",
                         "dt0c01.app-token"
-                )
-        ));
+                ), Map.of()));
 
         assertThat(fixture.store.saved.appUi().title()).isNull();
         assertThat(fixture.store.saved.copilot().localGithubToken()).isNull();
@@ -313,7 +333,107 @@ class WorkspaceSettingsServiceTest {
         assertThat(fixture.dynatraceProperties.getApiTn()).isEqualTo("dt0c01.app-token");
     }
 
+    @Test
+    void selectsInstalledMethodsAndPreservesInheritanceAcrossCopilotOnlySaveAndRestart() {
+        var tokens = Mockito.mock(DomainTokenPort.class);
+        Mockito.when(tokens.scriptFiles()).thenReturn(List.of("jira.ps1"));
+        var fixture = fixture(tokens);
+        fixture.jiraProperties.setDomainScriptFileName("jira.ps1");
+        fixture.confluenceProperties.setDomainScriptFileName("missing.ps1");
+        fixture.service.initialize();
+        assertThat(fixture.jiraProperties.getDomainMethod().fileName()).isEqualTo("jira.ps1");
+        assertThat(fixture.confluenceProperties.getDomainMethod()).isNull();
+        var result = fixture.service.saveSettings(new WorkspaceSettingsUpdateRequest(null,
+                new WorkspaceSettingsCopilotUpdate("github_pat_crm_workspace_token"), null, null, null, null, null, null, Map.of()));
+        assertThat(result.authentication().get("jira").selection()).isEqualTo("AUTO");
+        assertThat(fixture.store.saved.authentication()).isEmpty();
+        assertThat(fixture.store.saved.jira().token()).isNull();
+
+        var restarted = fixture(tokens);
+        restarted.store.save(fixture.store.saved);
+        restarted.jiraProperties.setDomainScriptFileName("jira.ps1");
+        restarted.service.initialize();
+        assertThat(restarted.jiraProperties.getDomainMethod().fileName()).isEqualTo("jira.ps1");
+        restarted.service.saveSettings(new WorkspaceSettingsUpdateRequest(null, null,
+                new WorkspaceSettingsJiraUpdate(null, "manual"), null, null, null, null, null, Map.of("jira", "MANUAL")));
+        assertThat(restarted.jiraProperties.getTn()).isEqualTo("manual");
+        assertThat(restarted.jiraProperties.getDomainMethod()).isNull();
+        restarted.service.saveSettings(new WorkspaceSettingsUpdateRequest(null, null,
+                new WorkspaceSettingsJiraUpdate(null, "manual"), null, null, null, null, null, Map.of("jira", "AUTO")));
+        assertThat(restarted.jiraProperties.getDomainMethod().fileName()).isEqualTo("jira.ps1");
+        assertThat(restarted.store.saved.jira().token()).isNull();
+        Mockito.verify(tokens, Mockito.never()).token(ArgumentMatchers.anyString(),
+                ArgumentMatchers.anyString(), ArgumentMatchers.any());
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void allSixClientsSendProviderTokensToTheirConfiguredApi(@TempDir Path workspace) throws Exception {
+        var scripts = new DomainScripts(workspace);
+        var tokens = new HttpAuthenticationService(null, null, scripts);
+        var fixture = fixture(tokens);
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        var calls = new CopyOnWriteArrayList<String>();
+        server.createContext("/", exchange -> {
+            try (exchange) {
+                String header = exchange.getRequestHeaders().getFirst("Authorization");
+                if (header == null) header = exchange.getRequestHeaders().getFirst("PRIVATE-TOKEN");
+                calls.add(exchange.getRequestURI().getPath() + " " + header);
+                exchange.sendResponseHeaders(204, -1);
+            }
+        });
+        server.start();
+        try {
+            String origin = "http://127.0.0.1:" + server.getAddress().getPort();
+            fixture.jiraProperties.setBaseUrl(origin);
+            fixture.confluenceProperties.setBaseUrl(origin);
+            fixture.gitLabProperties.setBaseUrl(origin);
+            fixture.configDriftViewerConnection().setBaseUrl(origin);
+            fixture.elasticProperties.setBaseUrl(origin);
+            fixture.dynatraceProperties.setBaseUrl(origin);
+            var connections = Map.of("jira", fixture.jiraProperties, "confluence", fixture.confluenceProperties,
+                    "gitlab", fixture.gitLabProperties, "runtime", fixture.configDriftViewerConnection(),
+                    "elastic", fixture.elasticProperties, "dynatrace", fixture.dynatraceProperties);
+            var directory = workspace.resolve("system-assistant/domain-scripts");
+            for (var entry : connections.entrySet()) {
+                String name = entry.getKey();
+                entry.getValue().setDomainScriptFileName(name + ".ps1");
+                Files.writeString(directory.resolve(name + ".ps1"),
+                        "@{token='" + name + "'; expiresAt='2099-01-01T00:00:00Z'} | ConvertTo-Json -Compress");
+            }
+            fixture.service.initialize();
+            var builder = RestClient.builder();
+            var transport = IntegrationRestClientBuilderFactoryTestCreator.create(builder);
+            var git = new GitLabRestClientFactory(fixture.gitLabProperties, transport);
+            var named = new GitLabNamedConnectionRegistry(fixture.gitLabNamedConnectionsProperties);
+            var jira = new JiraRestClientFactory(fixture.jiraProperties, transport).create();
+            var clients = Map.of("jira", jira,
+                    "confluence", new ConfluenceRestClientFactory(fixture.confluenceProperties, transport).create(),
+                    "gitlab", git.create(), "runtime", git.create(named.require("runtime-config")),
+                    "elastic", new ElasticRestClientFactory(builder).create(
+                            new ElasticConnectionDetails(origin, null, fixture.elasticProperties.getDomainMethod())),
+                    "dynatrace", new DynatraceRestClientFactory(transport).create(fixture.dynatraceProperties));
+            Assertions.assertThatThrownBy(() -> jira.get().uri("http://localhost:" + server.getAddress().getPort() + "/jira").retrieve().toBodilessEntity())
+                    .hasMessageContaining("base-url");
+            assertThat(calls).isEmpty();
+            clients.forEach((id, client) -> client.get().uri(origin + "/" + id).retrieve().toBodilessEntity());
+            assertThat(calls).containsExactlyInAnyOrder("/jira Bearer jira", "/confluence Bearer confluence", "/gitlab gitlab",
+                    "/runtime runtime", "/elastic Bearer elastic", "/dynatrace Api-Token dynatrace");
+            Files.writeString(directory.resolve("jira.ps1"), "@{token='updated'} | ConvertTo-Json -Compress");
+            jira.get().uri(origin + "/jira").retrieve().toBodilessEntity();
+            assertThat(calls.get(6)).isEqualTo("/jira Bearer updated");
+            Files.delete(directory.resolve("jira.ps1"));
+            Assertions.assertThatThrownBy(() -> jira.get().uri(origin + "/jira").retrieve().toBodilessEntity())
+                    .hasMessageContaining("Niedostępna metoda domenowa");
+            assertThat(calls).hasSize(7);
+        } finally { server.stop(0); }
+    }
+
     private Fixture fixture() {
+        return fixture(Mockito.mock(DomainTokenPort.class));
+    }
+
+    private Fixture fixture(DomainTokenPort tokens) {
         var uiConfigProperties = new UiConfigProperties();
         uiConfigProperties.setTitle("App workspace");
         var jiraProperties = new JiraProperties();
@@ -357,8 +477,7 @@ class WorkspaceSettingsServiceTest {
                         gitLabProperties,
                         gitLabNamedConnectionsProperties,
                         elasticProperties,
-                        dynatraceProperties
-                )
+                        dynatraceProperties, tokens)
         );
     }
 

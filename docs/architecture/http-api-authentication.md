@@ -4,7 +4,7 @@
 
 `integrations.httpauth` jest neutralną capability Basic, Bearer, OAuth2
 Client Credentials, OIDC Authorization Code z PKCE i SCRIPT. Root zawiera
-`HttpAuthenticationPort`, `OidcLoginPort` i `ScriptAuthTestPort`. Modele są w `contract`, transport
+`HttpAuthenticationPort`, `OidcLoginPort`, `ScriptAuthTestPort` i `DomainTokenPort`. Modele są w `contract`, transport
 Spring OAuth2 Client / REST w `adapter.rest`, a cache i orkiestracja w `service`.
 Integracja nie zna feature'a, MCP, Copilota ani lokalnego storage.
 
@@ -90,6 +90,23 @@ HttpURLConnection ani globalnego przypięcia spring.http.client.factory.
 Wartości z katalogu Auth nie trafiają do promptu, input schema, tool evidence,
 transkryptu ani eksportu rozmowy. Operatorski eksport konfiguracji jest
 odrębnym, jawnym formatem. Nie przechwytujemy cookies strony Browser Tools.
+
+## Metody domenowe w Workspace Settings
+
+Instalacja może przygotować adresy API i pliki metod w katalogu `tdw-data/system-assistant/domain-scripts`. W Settings nazwy są widoczne bez rozszerzenia. Domyślne wartości w `application.properties`:
+
+| Klucz | Nazwa pliku | Nagłówek przy wywołaniu API |
+| --- | --- | --- |
+| analysis.jira.domain-script-file-name | jira.ps1 | Authorization: Bearer |
+| analysis.confluence.domain-script-file-name | confluence.ps1 | Authorization: Bearer |
+| analysis.gitlab.domain-script-file-name | gitlab.ps1 | PRIVATE-TOKEN |
+| integrations.gitlab.named.connections.runtime-config.domain-script-file-name | gitlab-runtime-config.ps1 | PRIVATE-TOKEN |
+| analysis.elasticsearch.domain-script-file-name | elasticsearch.ps1 | Authorization: Bearer |
+| analysis.dynatrace.domain-script-file-name | dynatrace.ps1 | Authorization: Api-Token |
+
+Przy starcie TDW sprawdza nazwy plików. Przy gotowych adresach i plikach wystarczy zapisać PAT GitHub Copilot. Odczyt lub odświeżenie Settings ponownie sprawdza listę, a samo uzyskanie tokena następuje dopiero przy żądaniu integracji. Istniejący lokalny token wybiera tryb ręczny. Wybór oznaczony jako domyślny przywraca dziedziczenie i usuwa lokalne nadpisanie tokena. Ręczne ustawienie Elasticsearch nadal przyjmuje pełną wartość Authorization.
+
+Metoda jest związana z originem base-url z konfiguracji instalacji. Zmiana hosta wymaga odpowiedniej aktualizacji tej konfiguracji. Plik usunięty podczas pracy powoduje błąd przed wysłaniem żądania, również przy ważnym tokenie w cache. Przy kolejnym starcie wybór domyślny jest ustalany z aktualnej zawartości katalogu. Jawny wybór metody jest trwały także po usunięciu pliku. Zasady obowiązują również przy wyłączonym System Assistant.
 
 ## SCRIPT
 

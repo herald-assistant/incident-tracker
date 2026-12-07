@@ -26,7 +26,10 @@ import pl.mkn.tdw.localworkspace.settings.LocalWorkspaceSettingsFile;
 import pl.mkn.tdw.localworkspace.settings.LocalWorkspaceSettingsStore;
 import pl.mkn.tdw.localworkspace.settings.WorkspaceSettingsStorageException;
 
-import java.util.Objects;
+import java.util.*;
+import pl.mkn.tdw.integrations.httpauth.DomainTokenPort;
+import pl.mkn.tdw.integrations.httpauth.contract.*;
+import pl.mkn.tdw.api.workspacesettings.WorkspaceSettingsDtos.DomainSource;
 
 import static pl.mkn.tdw.api.workspacesettings.WorkspaceSettingsDtos.WorkspaceSettingsAppUiResponse;
 import static pl.mkn.tdw.api.workspacesettings.WorkspaceSettingsDtos.WorkspaceSettingsAppUiUpdate;
@@ -66,13 +69,19 @@ public class WorkspaceSettingsService {
     private final ElasticProperties elasticProperties;
     private final DynatraceProperties dynatraceProperties;
 
+    private final DomainTokenPort domainTokens;
+    private static final Set<String> CONNECTIONS = Set.of("jira", "confluence", "gitLab",
+            "configDriftViewerGitLab", "elasticsearch", "dynatrace");
+    private final Set<String> observedDefaults = new HashSet<>();
     private WorkspaceSettingsValues applicationValues;
 
     @PostConstruct
     void initialize() {
         applicationValues = snapshotApplicationValues();
         try {
-            applySettings(settingsStore.read());
+            var file = settingsStore.read();
+            applySettings(file);
+            configureDomainSources(file, domainTokens.scriptFiles());
         } catch (WorkspaceSettingsStorageException exception) {
             log.warn("TDW settings unavailable at startup: {}", exception.getMessage());
         }
@@ -80,43 +89,55 @@ public class WorkspaceSettingsService {
 
     public synchronized WorkspaceSettingsResponse currentSettings() {
         var settings = settingsStore.read();
-        return toResponse(settings);
+        return toResponse(settings, domainTokens.scriptFiles());
     }
 
     public synchronized WorkspaceSettingsResponse saveSettings(WorkspaceSettingsUpdateRequest request) {
         if (!settingsStore.enabled()) {
-            return toResponse(settingsStore.read());
+            return toResponse(settingsStore.read(), domainTokens.scriptFiles());
         }
 
+        var previous = settingsStore.read();
         var appUi = request != null && request.appUi() != null
                 ? request.appUi()
-                : new WorkspaceSettingsAppUiUpdate(null);
+                : new WorkspaceSettingsAppUiUpdate(previous.appUi().title());
         var copilot = request != null && request.copilot() != null
                 ? request.copilot()
-                : new WorkspaceSettingsCopilotUpdate(null);
+                : new WorkspaceSettingsCopilotUpdate(previous.copilot().localGithubToken());
         if (StringUtils.hasText(copilot.localGithubToken())
                 && !CopilotFineGrainedPat.valid(copilot.localGithubToken())) {
             throw new CopilotPatInvalidException();
         }
         var jira = request != null && request.jira() != null
                 ? request.jira()
-                : new WorkspaceSettingsJiraUpdate(null, null);
+                : new WorkspaceSettingsJiraUpdate(previous.jira().baseUrl(), previous.jira().token());
         var confluence = request != null && request.confluence() != null
                 ? request.confluence()
-                : new WorkspaceSettingsConfluenceUpdate(null, null);
+                : new WorkspaceSettingsConfluenceUpdate(previous.confluence().baseUrl(), previous.confluence().token());
         var gitLab = request != null && request.gitLab() != null
                 ? request.gitLab()
-                : new WorkspaceSettingsGitLabUpdate(null, null, null);
+                : new WorkspaceSettingsGitLabUpdate(previous.gitLab().baseUrl(), previous.gitLab().group(), previous.gitLab().token());
         var configDriftViewerGitLab = request != null && request.configDriftViewerGitLab() != null
                 ? request.configDriftViewerGitLab()
-                : new WorkspaceSettingsConfigDriftViewerGitLabUpdate(null, null);
+                : new WorkspaceSettingsConfigDriftViewerGitLabUpdate(previous.configDriftViewerGitLab().baseUrl(), previous.configDriftViewerGitLab().token());
         var elasticsearch = request != null && request.elasticsearch() != null
                 ? request.elasticsearch()
-                : new WorkspaceSettingsElasticsearchUpdate(null, null, null, null);
+                : new WorkspaceSettingsElasticsearchUpdate(previous.elasticsearch().baseUrl(), previous.elasticsearch().kibanaSpaceId(), previous.elasticsearch().indexPattern(), previous.elasticsearch().authorizationHeader());
         var dynatrace = request != null && request.dynatrace() != null
                 ? request.dynatrace()
-                : new WorkspaceSettingsDynatraceUpdate(null, null);
+                : new WorkspaceSettingsDynatraceUpdate(previous.dynatrace().baseUrl(), previous.dynatrace().apiToken());
 
+        var choices = new HashMap<>(previous.authentication());
+        if (request != null && request.authentication() != null) {
+            request.authentication().forEach((id, choice) -> {
+                if (!CONNECTIONS.contains(id) || !("AUTO".equals(choice) || "MANUAL".equals(choice)
+                        || HttpAuthProfile.validScriptFileName(choice))) {
+                    throw new HttpAuthException("Niepoprawny wybór źródła uwierzytelniania.");
+                }
+                if ("AUTO".equals(choice)) choices.remove(id);
+                else choices.put(id, choice);
+            });
+        }
         var settings = new LocalWorkspaceSettingsFile(
                 LocalWorkspaceSettingsFile.SCHEMA,
                 LocalWorkspaceSettingsFile.VERSION,
@@ -129,51 +150,47 @@ public class WorkspaceSettingsService {
                 ),
                 new LocalWorkspaceJiraSettings(
                         overrideValue(jira.baseUrl(), application().jira().baseUrl()),
-                        overrideValue(jira.token(), application().jira().token())
+                        manualOverride(request, "jira", jira.token(), application().jira().token())
                 ),
                 new LocalWorkspaceConfluenceSettings(
                         overrideValue(confluence.baseUrl(), application().confluence().baseUrl()),
-                        overrideValue(confluence.token(), application().confluence().token())
+                        manualOverride(request, "confluence", confluence.token(), application().confluence().token())
                 ),
                 new LocalWorkspaceGitLabSettings(
                         overrideValue(gitLab.baseUrl(), application().gitLab().baseUrl()),
                         overrideValue(gitLab.group(), application().gitLab().group()),
-                        overrideValue(gitLab.token(), application().gitLab().token())
+                        manualOverride(request, "gitLab", gitLab.token(), application().gitLab().token())
                 ),
                 new LocalWorkspaceConfigDriftViewerGitLabSettings(
                         overrideValue(
                                 configDriftViewerGitLab.baseUrl(),
                                 application().configDriftViewerGitLab().baseUrl()
                         ),
-                        overrideValue(
-                                configDriftViewerGitLab.token(),
-                                application().configDriftViewerGitLab().token()
-                        )
+                        manualOverride(request, "configDriftViewerGitLab", configDriftViewerGitLab.token(), application().configDriftViewerGitLab().token())
                 ),
                 new LocalWorkspaceElasticsearchSettings(
                         overrideValue(elasticsearch.baseUrl(), application().elasticsearch().baseUrl()),
                         overrideValue(elasticsearch.kibanaSpaceId(), application().elasticsearch().kibanaSpaceId()),
                         overrideValue(elasticsearch.indexPattern(), application().elasticsearch().indexPattern()),
-                        overrideValue(
-                                elasticsearch.authorizationHeader(),
-                                application().elasticsearch().authorizationHeader()
-                        )
+                        manualOverride(request, "elasticsearch", elasticsearch.authorizationHeader(), application().elasticsearch().authorizationHeader())
                 ),
                 new LocalWorkspaceDynatraceSettings(
                         overrideValue(dynatrace.baseUrl(), application().dynatrace().baseUrl()),
-                        overrideValue(dynatrace.apiToken(), application().dynatrace().apiToken())
-                )
+                        manualOverride(request, "dynatrace", dynatrace.apiToken(), application().dynatrace().apiToken())
+                ), choices
         );
 
+        var methods = domainTokens.scriptFiles();
         var saved = settingsStore.save(settings);
         applySettings(saved);
-        return toResponse(saved);
+        return toResponse(saved, methods);
     }
 
-    private WorkspaceSettingsResponse toResponse(LocalWorkspaceSettingsFile settings) {
+    private WorkspaceSettingsResponse toResponse(LocalWorkspaceSettingsFile settings, List<String> methods) {
         var app = application();
         var file = settings == null ? LocalWorkspaceSettingsFile.empty() : settings;
 
+        var sources = configureDomainSources(file, methods);
         return new WorkspaceSettingsResponse(
                 settingsStore.enabled(),
                 settingsStore.settingsPath().toString(),
@@ -267,7 +284,9 @@ public class WorkspaceSettingsService {
                                         true
                                 )
                         )
-                )
+                ),
+                methods,
+                sources
         );
     }
 
@@ -333,6 +352,43 @@ public class WorkspaceSettingsService {
         dynatraceProperties.setApiTn(effectiveValue(file.dynatrace().apiToken(), app.dynatrace().apiToken()));
     }
 
+    private Map<String, DomainSource> configureDomainSources(LocalWorkspaceSettingsFile file, List<String> methods) {
+        var sources = new LinkedHashMap<String, DomainSource>();
+        var app = application();
+        sources.put("jira", configureDomainSource("jira", jiraProperties, app.jira().baseUrl(),
+                file.jira().token(), file.authentication(), methods));
+        sources.put("confluence", configureDomainSource("confluence", confluenceProperties, app.confluence().baseUrl(),
+                file.confluence().token(), file.authentication(), methods));
+        sources.put("gitLab", configureDomainSource("gitLab", gitLabProperties, app.gitLab().baseUrl(),
+                file.gitLab().token(), file.authentication(), methods));
+        sources.put("configDriftViewerGitLab", configureDomainSource("configDriftViewerGitLab", configDriftViewerGitLabConnection(), app.configDriftViewerGitLab().baseUrl(),
+                file.configDriftViewerGitLab().token(), file.authentication(), methods));
+        sources.put("elasticsearch", configureDomainSource("elasticsearch", elasticProperties, app.elasticsearch().baseUrl(),
+                file.elasticsearch().authorizationHeader(), file.authentication(), methods));
+        sources.put("dynatrace", configureDomainSource("dynatrace", dynatraceProperties, app.dynatrace().baseUrl(),
+                file.dynatrace().apiToken(), file.authentication(), methods));
+        return Map.copyOf(sources);
+    }
+
+    private DomainSource configureDomainSource(String id, DomainAuthSettings settings, String trustedBase,
+                                               String localToken, Map<String, String> choices, List<String> methods) {
+        String configured = normalize(settings.getDomainScriptFileName());
+        String defaultMethod = methods.stream().filter(name -> name.equalsIgnoreCase(configured)).findFirst().orElse(null);
+        String selection = choices.getOrDefault(id, StringUtils.hasText(localToken) ? "MANUAL" : "AUTO");
+        // Keep a previously active inherited method selected if its file disappears.
+        if (!"AUTO".equals(selection)) observedDefaults.remove(id);
+        else if (defaultMethod != null) observedDefaults.add(id);
+        else if (observedDefaults.contains(id)) defaultMethod = configured;
+        String active = switch (selection) {
+            case "AUTO" -> defaultMethod;
+            case "MANUAL" -> null;
+            default -> selection;
+        };
+        settings.useDomainMethod(active == null ? null : new DomainMethod(active, trustedBase,
+                target -> domainTokens.token(id, active, target)));
+        return new DomainSource(selection, defaultMethod, active);
+    }
+
     private WorkspaceSettingsValues application() {
         if (applicationValues == null) {
             applicationValues = snapshotApplicationValues();
@@ -374,6 +430,12 @@ public class WorkspaceSettingsService {
                         normalize(dynatraceProperties.getApiTn())
                 )
         );
+    }
+
+    private String manualOverride(WorkspaceSettingsUpdateRequest request, String id, String token, String applicationToken) {
+        var selection = request == null || request.authentication() == null ? null : request.authentication().get(id);
+        if (selection != null && !"MANUAL".equals(selection)) return null;
+        return overrideValue(token, applicationToken);
     }
 
     private String overrideValue(String value, String applicationValue) {

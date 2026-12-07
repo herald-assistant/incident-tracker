@@ -52,7 +52,7 @@ public class ElasticRestLogAdapter implements ElasticLogPort {
 
         return new ElasticConnectionDetails(
                 properties.getBaseUrl(),
-                properties.getAuthorizationHeader()
+                properties.getAuthorizationHeader(), properties.getDomainMethod()
         );
     }
 

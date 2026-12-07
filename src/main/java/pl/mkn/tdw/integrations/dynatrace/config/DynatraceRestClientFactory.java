@@ -15,10 +15,13 @@ public class DynatraceRestClientFactory {
     private final IntegrationRestClientBuilderFactory restClientBuilderFactory;
 
     public RestClient create(DynatraceProperties properties) {
-        var builder = restClientBuilderFactory.newBuilder()
+        var domain = properties.getDomainMethod();
+        var builder = (domain == null ? restClientBuilderFactory.newBuilder() : restClientBuilderFactory.newDomainBuilder())
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
 
-        if (StringUtils.hasText(properties.getApiTn())) {
+        if (domain != null) {
+            domain.configure(builder, HttpHeaders.AUTHORIZATION, "Api-Token ");
+        } else if (StringUtils.hasText(properties.getApiTn())) {
             builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Api-Token " + properties.getApiTn().trim());
         }
 

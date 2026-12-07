@@ -16,10 +16,13 @@ public class JiraRestClientFactory {
     private final IntegrationRestClientBuilderFactory restClientBuilderFactory;
 
     public RestClient create() {
-        var builder = restClientBuilderFactory.newBuilder()
+        var domain = properties.getDomainMethod();
+        var builder = (domain == null ? restClientBuilderFactory.newBuilder() : restClientBuilderFactory.newDomainBuilder())
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
 
-        if (StringUtils.hasText(properties.getTn())) {
+        if (domain != null) {
+            domain.configure(builder, HttpHeaders.AUTHORIZATION, "Bearer ");
+        } else if (StringUtils.hasText(properties.getTn())) {
             builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + properties.getTn().trim());
         }
 

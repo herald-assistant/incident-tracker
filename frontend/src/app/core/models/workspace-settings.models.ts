@@ -1,6 +1,15 @@
 export type WorkspaceSettingsSource = 'APPLICATION_PROPERTIES' | 'WORKSPACE_SETTINGS';
 
+export type IntegrationId = 'jira' | 'confluence' | 'gitLab' | 'configDriftViewerGitLab' | 'elasticsearch' | 'dynatrace';
+export interface IntegrationAuthSource {
+  selection: string;
+  defaultMethod: string | null;
+  activeMethod: string | null;
+}
+
 export interface WorkspaceSettingsResponse {
+  domainMethods: string[];
+  authentication: Record<IntegrationId, IntegrationAuthSource>;
   workspaceEnabled: boolean;
   settingsPath: string;
   values: WorkspaceSettingsValues;
@@ -68,6 +77,7 @@ export interface WorkspaceSettingsField {
 }
 
 export interface WorkspaceSettingsUpdateRequest {
+  authentication: Partial<Record<IntegrationId, string>>;
   appUi: {
     title: string;
   };

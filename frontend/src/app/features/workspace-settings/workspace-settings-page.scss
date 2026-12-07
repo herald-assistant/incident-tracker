@@ -265,3 +265,11 @@
     justify-content: center;
   }
 }
+
+.workspace-auth-source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .5rem;
+}
+.workspace-auth-source .field-hint { grid-column: 1 / -1; }

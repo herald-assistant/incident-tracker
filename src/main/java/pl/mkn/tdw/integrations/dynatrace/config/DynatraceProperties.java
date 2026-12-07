@@ -1,5 +1,6 @@
 package pl.mkn.tdw.integrations.dynatrace.config;
 
+import pl.mkn.tdw.integrations.httpauth.contract.DomainAuthSettings;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -12,7 +13,7 @@ import java.time.Duration;
 @Setter
 @Component
 @ConfigurationProperties(prefix = "analysis.dynatrace")
-public class DynatraceProperties {
+public class DynatraceProperties extends DomainAuthSettings {
 
     private String baseUrl;
     private String apiTn;
@@ -28,7 +29,7 @@ public class DynatraceProperties {
     private Duration queryPaddingAfter = Duration.ofMinutes(15);
 
     public boolean isConfigured() {
-        return StringUtils.hasText(baseUrl) && StringUtils.hasText(apiTn);
+        return StringUtils.hasText(baseUrl) && (getDomainMethod() != null || StringUtils.hasText(apiTn));
     }
 
 }

@@ -1,5 +1,8 @@
 package pl.mkn.tdw.api.workspacesettings;
 
+import java.util.List;
+import java.util.Map;
+
 public final class WorkspaceSettingsDtos {
 
     private WorkspaceSettingsDtos() {
@@ -13,9 +16,13 @@ public final class WorkspaceSettingsDtos {
     public record WorkspaceSettingsResponse(
             boolean workspaceEnabled,
             String settingsPath,
-            WorkspaceSettingsValuesResponse values
+            WorkspaceSettingsValuesResponse values,
+            List<String> domainMethods,
+            Map<String, DomainSource> authentication
     ) {
     }
+
+    public record DomainSource(String selection, String defaultMethod, String activeMethod) { }
 
     public record WorkspaceSettingsValuesResponse(
             WorkspaceSettingsAppUiResponse appUi,
@@ -96,7 +103,8 @@ public final class WorkspaceSettingsDtos {
             WorkspaceSettingsGitLabUpdate gitLab,
             WorkspaceSettingsConfigDriftViewerGitLabUpdate configDriftViewerGitLab,
             WorkspaceSettingsElasticsearchUpdate elasticsearch,
-            WorkspaceSettingsDynatraceUpdate dynatrace
+            WorkspaceSettingsDynatraceUpdate dynatrace,
+            Map<String, String> authentication
     ) {
     }
 

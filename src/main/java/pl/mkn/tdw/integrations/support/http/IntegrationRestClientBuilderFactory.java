@@ -35,6 +35,18 @@ public class IntegrationRestClientBuilderFactory {
         return builder;
     }
 
+    /** Keep domain credentials on the original request, including nonstandard headers such as PRIVATE-TOKEN. */
+    public RestClient.Builder newDomainBuilder() {
+        var builder = newBuilder();
+        if (!properties.isIgnoreSslErrors()) builder.requestFactory(VerifiedRequestFactoryHolder.INSTANCE);
+        return builder;
+    }
+
+    private static final class VerifiedRequestFactoryHolder {
+        private static final ClientHttpRequestFactory INSTANCE = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build());
+    }
+
     /** Bounded JDK transport for API/auth; redirects disabled, JDK's built-in GET retries remain. */
     public ClientHttpRequestFactory newRequestFactory(Duration connectTimeout, Duration readTimeout) {
         try {

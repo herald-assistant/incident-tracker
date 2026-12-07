@@ -9,6 +9,7 @@ import { By } from '@angular/platform-browser';
 import { MatTooltip } from '@angular/material/tooltip';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
+import {choice} from '../testing/form-controls';
 
 import { App } from './app';
 import { routes } from './app.routes';
@@ -677,6 +678,44 @@ describe('App', () => {
     expect(router.url).toBe('/ai-models');
     expect((fixture.nativeElement as HTMLElement).querySelector('app-ai-models-page')).not.toBeNull();
     expect(navLink?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('keeps domain authentication inherited when saving Copilot and supports a manual override', async () => {
+    const fixture = TestBed.createComponent(App);
+    const http = TestBed.inject(HttpTestingController);
+    await TestBed.inject(Router).navigateByUrl('/workspace-settings');
+    fixture.detectChanges();
+    flushUiConfig(http, 'CRM Workspace');
+    const config = workspaceSettingsResponse();
+    const settings = {...config, domainMethods: ['jira.ps1'], authentication: {
+      ...(config['authentication'] as Record<string, unknown>),
+      jira: {selection: 'AUTO', defaultMethod: 'jira.ps1', activeMethod: 'jira.ps1'}
+    }};
+    http.expectOne('/api/workspace/settings').flush(settings);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.textContent).toContain('Domenowe · jira (domyślnie)');
+    expect(root.querySelector('#jiraToken')).toBeNull();
+    const pat = root.querySelector<HTMLInputElement>('#copilotGithubToken')!;
+    pat.value = 'github_pat_crm_workspace_token';
+    pat.dispatchEvent(new Event('input'));
+    const refresh = Array.from(root.querySelectorAll('button')).find(button => button.textContent.trim() === 'Odśwież metody')!;
+    refresh.click();
+    http.expectOne('/api/workspace/settings').flush({...settings, domainMethods: ['jira.ps1', 'another.ps1']});
+    fixture.detectChanges();
+    expect(pat.value).toBe('github_pat_crm_workspace_token');
+    root.querySelector<HTMLButtonElement>('.workspace-settings-actions button[type="submit"]')!.click();
+    const save = http.expectOne('/api/workspace/settings');
+    expect(save.request.body.authentication.jira).toBe('AUTO');
+    expect(save.request.body.copilot.localGithubToken).toBe(pat.value);
+    save.flush(settings);
+    flushUiConfig(http, 'CRM Workspace');
+    await fixture.whenStable();
+    const select = await choice(fixture, 'app-choice-select[label="Źródło tokena"] mat-select');
+    await select.clickOptions({text: /^Token ręczny$/});
+    fixture.detectChanges();
+    expect(root.querySelector('#jiraToken')).not.toBeNull();
   });
 
   it('should merge defined legacy settings into the form and persist them only on save', async () => {
@@ -1407,6 +1446,9 @@ function flushUiConfig(http: HttpTestingController, title = 'Team Delivery Works
 function workspaceSettingsResponse(): Record<string, unknown> {
   return {
     workspaceEnabled: true,
+    domainMethods: [],
+    authentication: Object.fromEntries(['jira', 'confluence', 'gitLab', 'configDriftViewerGitLab', 'elasticsearch', 'dynatrace']
+      .map(id => [id, {selection: 'AUTO', defaultMethod: null, activeMethod: null}])),
     settingsPath: '~/.tdw/settings',
     values: {
       appUi: {

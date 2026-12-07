@@ -1,3 +1,5 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { ChoiceSelectComponent } from '../../components/choice-select/choice-select';
 import { TextFieldComponent } from '../../components/text-field/text-field';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -12,6 +14,7 @@ import {
   type SourceState
 } from '../../components/source-state-pill/source-state-pill';
 import {
+  IntegrationId,
   WorkspaceSettingsField,
   WorkspaceSettingsResponse,
   WorkspaceSettingsUpdateRequest
@@ -23,7 +26,7 @@ import { readJsonFile } from '../../core/utils/json-file.utils';
 
 @Component({
   selector: 'app-workspace-settings-page',
-  imports: [TextFieldComponent, ReactiveFormsModule, MatTooltipModule, SourceStatePillComponent],
+  imports: [NgTemplateOutlet, ChoiceSelectComponent, TextFieldComponent, ReactiveFormsModule, MatTooltipModule, SourceStatePillComponent],
   templateUrl: './workspace-settings-page.html',
   styleUrl: './workspace-settings-page.scss'
 })
@@ -32,6 +35,51 @@ export class WorkspaceSettingsPageComponent {
   private readonly settingsApi = inject(WorkspaceSettingsApiService);
   private readonly uiConfig = inject(AppUiConfigService);
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly manualFields = {jira: 'token', confluence: 'token', gitLab: 'token', configDriftViewerGitLab: 'token',
+    elasticsearch: 'authorizationHeader', dynatrace: 'apiToken'} as const;
+  readonly selections = signal<Partial<Record<IntegrationId, string>>>({});
+  readonly methodLabel = (name: string) => name.replace(/\.ps1$/i, '');
+
+  sourceOptions(id: IntegrationId) {
+    const settings = this.settings()!;
+    const inherited = settings.authentication[id].defaultMethod;
+    const methods = settings.domainMethods;
+    const selected = this.selections()[id];
+    const options = [
+      {value: 'AUTO', label: inherited ? 'Domenowe · ' + this.methodLabel(inherited) + ' (domyślnie)' : 'Token ręczny (domyślnie)'},
+      {value: 'MANUAL', label: 'Token ręczny'},
+      ...methods.map(name => ({value: name, label: 'Domenowe · ' + this.methodLabel(name)}))
+    ];
+    if (selected && !options.some(item => item.value === selected))
+      options.push({value: selected, label: 'Domenowe · ' + this.methodLabel(selected)});
+    return options;
+  }
+
+  selectedSource(id: IntegrationId): string { return this.selections()[id] ?? 'AUTO'; }
+
+  activeMethod(id: IntegrationId): string | null {
+    const source = this.selections()[id];
+    if (!source || source === 'AUTO') return this.settings()?.authentication[id].defaultMethod ?? null;
+    return source === 'MANUAL' ? null : source;
+  }
+
+  setSource(id: IntegrationId, selection: string): void {
+    this.selections.update(current => ({...current, [id]: selection}));
+    if (selection === 'AUTO') {
+      const field = this.manualFields[id];
+      const values: Record<string, WorkspaceSettingsField> = {...this.settings()!.values[id]};
+      this.form.get([id, field])?.reset(values[field].applicationValue);
+    }
+  }
+
+  refreshMethods(): void {
+    this.isLoading.set(true);
+    this.settingsApi.getSettings().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading.set(false))).subscribe({
+      next: updated => this.settings.update(current => current && ({...current, authentication: updated.authentication, domainMethods: updated.domainMethods})),
+      error: error => this.errorMessage.set(toErrorMessage(error, 'Nie udało się odświeżyć metod domenowych.'))
+    });
+  }
 
   readonly settings = signal<WorkspaceSettingsResponse | null>(null);
   readonly isLoading = signal(false);
@@ -90,7 +138,8 @@ export class WorkspaceSettingsPageComponent {
     if (!settings) {
       return 0;
     }
-    return this.fields(settings).filter((field) => field.source === 'WORKSPACE_SETTINGS').length;
+    return this.fields(settings).filter((field) => field.source === 'WORKSPACE_SETTINGS').length
+      + Object.values(settings.authentication).filter(source => source.selection !== 'AUTO').length;
   });
 
   readonly workspaceStatusLabel = computed(() =>
@@ -168,6 +217,8 @@ export class WorkspaceSettingsPageComponent {
           if (typeof value === 'string' && value.trim()) {
             control.setValue(value.trim());
             control.markAsDirty();
+            const id = section as IntegrationId;
+            if (this.manualFields[id] === name) this.setSource(id, 'MANUAL');
             importedFields++;
           }
         }
@@ -275,7 +326,8 @@ export class WorkspaceSettingsPageComponent {
 
   private applySettings(settings: WorkspaceSettingsResponse): void {
     this.settings.set(settings);
-    this.form.setValue({
+    this.selections.set(Object.fromEntries(Object.entries(settings.authentication).map(([id, source]) => [id, source.selection])));
+    this.form.reset({
       appUi: {
         title: settings.values.appUi.title.value
       },
@@ -313,7 +365,15 @@ export class WorkspaceSettingsPageComponent {
   }
 
   private requestFromForm(): WorkspaceSettingsUpdateRequest {
+    const authentication = {...this.selections()};
+    // Typing a token into an inherited manual field is an explicit manual override.
+    for (const id of Object.keys(this.manualFields) as IntegrationId[]) {
+      const field = this.form.get([id, this.manualFields[id]]);
+      if (authentication[id] === 'AUTO' && !this.activeMethod(id) && field?.dirty && field.value?.trim())
+        authentication[id] = 'MANUAL';
+    }
     return {
+      authentication,
       appUi: {
         title: this.form.controls.appUi.controls.title.value.trim()
       },

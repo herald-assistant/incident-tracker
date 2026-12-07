@@ -6,7 +6,7 @@ public interface GitLabSettingsPort {
 
     String getGroup();
 
-    String getTn();
+    boolean hasAuthentication();
 
     int getSearchResultsPerTerm();
 

@@ -245,63 +245,66 @@
               />
             </label>
 
-            <label class="workspace-settings-field" for="jiraToken">
-              <span class="workspace-settings-field__header">
-                <span>
-                  <span
-                    class="field-label"
-                    [matTooltip]="currentSettings.values.jira.token.propertyKey"
-                    matTooltipPosition="above"
-                    [matTooltipShowDelay]="120"
-                  >
-                    Personal access token
-                  </span>
-                </span>
-                <span class="workspace-settings-source-controls">
-                  <app-source-state-pill
-                    [state]="sourceLabel(currentSettings.values.jira.token, form.controls.jira.controls.token.value)"
-                    [tooltip]="defaultTooltip(currentSettings.values.jira.token)"
-                  />
-                  @if (usesCustomValue(currentSettings.values.jira.token, form.controls.jira.controls.token.value)) {
-                    <button
-                      class="secondary-button workspace-settings-field-reset-button"
-                      type="button"
-                      aria-label="Restore default for Jira personal access token"
-                      matTooltip="Restore default"
+            <ng-container *ngTemplateOutlet="authSource; context: {$implicit: 'jira'}" />
+            @if (!activeMethod('jira')) {
+              <label class="workspace-settings-field" for="jiraToken">
+                <span class="workspace-settings-field__header">
+                  <span>
+                    <span
+                      class="field-label"
+                      [matTooltip]="currentSettings.values.jira.token.propertyKey"
                       matTooltipPosition="above"
                       [matTooltipShowDelay]="120"
-                      [disabled]="isSaving()"
-                      (click)="resetFieldToDefault($event, form.controls.jira.controls.token, currentSettings.values.jira.token)"
                     >
-                      <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
-                    </button>
-                  }
-                </span>
-              </span>
-              <span class="workspace-settings-secret-control">
-                <app-text-field
-                  inputId="jiraToken"
-                  [type]="showJiraToken() ? 'text' : 'password'"
-                  autocomplete="off"
-                  spellcheck="false"
-                  [formControl]="form.controls.jira.controls.token"
-                  ariaLabel="Personal access token"
-                />
-                <button
-                  class="secondary-button workspace-settings-icon-button"
-                  type="button"
-                  [attr.aria-label]="showJiraToken() ? 'Hide Jira personal access token' : 'Show Jira personal access token'"
-                  [matTooltip]="showJiraToken() ? 'Hide Jira personal access token' : 'Show Jira personal access token'"
-                  matTooltipPosition="above"
-                  [matTooltipShowDelay]="120"
-                  (click)="toggleJiraTokenVisibility()"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">
-                    {{ showJiraToken() ? 'visibility_off' : 'visibility' }}
+                      Personal access token
+                    </span>
                   </span>
-                </button>
-              </span>
-            </label>
+                  <span class="workspace-settings-source-controls">
+                    <app-source-state-pill
+                      [state]="sourceLabel(currentSettings.values.jira.token, form.controls.jira.controls.token.value)"
+                      [tooltip]="defaultTooltip(currentSettings.values.jira.token)"
+                    />
+                    @if (usesCustomValue(currentSettings.values.jira.token, form.controls.jira.controls.token.value)) {
+                      <button
+                        class="secondary-button workspace-settings-field-reset-button"
+                        type="button"
+                        aria-label="Restore default for Jira personal access token"
+                        matTooltip="Restore default"
+                        matTooltipPosition="above"
+                        [matTooltipShowDelay]="120"
+                        [disabled]="isSaving()"
+                        (click)="resetFieldToDefault($event, form.controls.jira.controls.token, currentSettings.values.jira.token)"
+                      >
+                        <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+                      </button>
+                    }
+                  </span>
+                </span>
+                <span class="workspace-settings-secret-control">
+                  <app-text-field
+                    inputId="jiraToken"
+                    [type]="showJiraToken() ? 'text' : 'password'"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [formControl]="form.controls.jira.controls.token"
+                    ariaLabel="Personal access token"
+                  />
+                  <button
+                    class="secondary-button workspace-settings-icon-button"
+                    type="button"
+                    [attr.aria-label]="showJiraToken() ? 'Hide Jira personal access token' : 'Show Jira personal access token'"
+                    [matTooltip]="showJiraToken() ? 'Hide Jira personal access token' : 'Show Jira personal access token'"
+                    matTooltipPosition="above"
+                    [matTooltipShowDelay]="120"
+                    (click)="toggleJiraTokenVisibility()"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">
+                      {{ showJiraToken() ? 'visibility_off' : 'visibility' }}
+                    </span>
+                  </button>
+                </span>
+              </label>
+            }
           </div>
         } @else {
           <div class="workspace-settings-placeholder">
@@ -364,63 +367,66 @@
               />
             </label>
 
-            <label class="workspace-settings-field" for="confluenceToken">
-              <span class="workspace-settings-field__header">
-                <span>
-                  <span
-                    class="field-label"
-                    [matTooltip]="currentSettings.values.confluence.token.propertyKey"
-                    matTooltipPosition="above"
-                    [matTooltipShowDelay]="120"
-                  >
-                    Personal access token
-                  </span>
-                </span>
-                <span class="workspace-settings-source-controls">
-                  <app-source-state-pill
-                    [state]="sourceLabel(currentSettings.values.confluence.token, form.controls.confluence.controls.token.value)"
-                    [tooltip]="defaultTooltip(currentSettings.values.confluence.token)"
-                  />
-                  @if (usesCustomValue(currentSettings.values.confluence.token, form.controls.confluence.controls.token.value)) {
-                    <button
-                      class="secondary-button workspace-settings-field-reset-button"
-                      type="button"
-                      aria-label="Restore default for Confluence personal access token"
-                      matTooltip="Restore default"
+            <ng-container *ngTemplateOutlet="authSource; context: {$implicit: 'confluence'}" />
+            @if (!activeMethod('confluence')) {
+              <label class="workspace-settings-field" for="confluenceToken">
+                <span class="workspace-settings-field__header">
+                  <span>
+                    <span
+                      class="field-label"
+                      [matTooltip]="currentSettings.values.confluence.token.propertyKey"
                       matTooltipPosition="above"
                       [matTooltipShowDelay]="120"
-                      [disabled]="isSaving()"
-                      (click)="resetFieldToDefault($event, form.controls.confluence.controls.token, currentSettings.values.confluence.token)"
                     >
-                      <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
-                    </button>
-                  }
-                </span>
-              </span>
-              <span class="workspace-settings-secret-control">
-                <app-text-field
-                  inputId="confluenceToken"
-                  [type]="showConfluenceToken() ? 'text' : 'password'"
-                  autocomplete="off"
-                  spellcheck="false"
-                  [formControl]="form.controls.confluence.controls.token"
-                  ariaLabel="Personal access token"
-                />
-                <button
-                  class="secondary-button workspace-settings-icon-button"
-                  type="button"
-                  [attr.aria-label]="showConfluenceToken() ? 'Hide Confluence personal access token' : 'Show Confluence personal access token'"
-                  [matTooltip]="showConfluenceToken() ? 'Hide Confluence personal access token' : 'Show Confluence personal access token'"
-                  matTooltipPosition="above"
-                  [matTooltipShowDelay]="120"
-                  (click)="toggleConfluenceTokenVisibility()"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">
-                    {{ showConfluenceToken() ? 'visibility_off' : 'visibility' }}
+                      Personal access token
+                    </span>
                   </span>
-                </button>
-              </span>
-            </label>
+                  <span class="workspace-settings-source-controls">
+                    <app-source-state-pill
+                      [state]="sourceLabel(currentSettings.values.confluence.token, form.controls.confluence.controls.token.value)"
+                      [tooltip]="defaultTooltip(currentSettings.values.confluence.token)"
+                    />
+                    @if (usesCustomValue(currentSettings.values.confluence.token, form.controls.confluence.controls.token.value)) {
+                      <button
+                        class="secondary-button workspace-settings-field-reset-button"
+                        type="button"
+                        aria-label="Restore default for Confluence personal access token"
+                        matTooltip="Restore default"
+                        matTooltipPosition="above"
+                        [matTooltipShowDelay]="120"
+                        [disabled]="isSaving()"
+                        (click)="resetFieldToDefault($event, form.controls.confluence.controls.token, currentSettings.values.confluence.token)"
+                      >
+                        <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+                      </button>
+                    }
+                  </span>
+                </span>
+                <span class="workspace-settings-secret-control">
+                  <app-text-field
+                    inputId="confluenceToken"
+                    [type]="showConfluenceToken() ? 'text' : 'password'"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [formControl]="form.controls.confluence.controls.token"
+                    ariaLabel="Personal access token"
+                  />
+                  <button
+                    class="secondary-button workspace-settings-icon-button"
+                    type="button"
+                    [attr.aria-label]="showConfluenceToken() ? 'Hide Confluence personal access token' : 'Show Confluence personal access token'"
+                    [matTooltip]="showConfluenceToken() ? 'Hide Confluence personal access token' : 'Show Confluence personal access token'"
+                    matTooltipPosition="above"
+                    [matTooltipShowDelay]="120"
+                    (click)="toggleConfluenceTokenVisibility()"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">
+                      {{ showConfluenceToken() ? 'visibility_off' : 'visibility' }}
+                    </span>
+                  </button>
+                </span>
+              </label>
+            }
           </div>
         } @else {
           <div class="workspace-settings-placeholder">
@@ -526,63 +532,66 @@
               />
             </label>
 
-            <label class="workspace-settings-field" for="gitlabToken">
-              <span class="workspace-settings-field__header">
-                <span>
-                  <span
-                    class="field-label"
-                    [matTooltip]="currentSettings.values.gitLab.token.propertyKey"
-                    matTooltipPosition="above"
-                    [matTooltipShowDelay]="120"
-                  >
-                    Token
-                  </span>
-                </span>
-                <span class="workspace-settings-source-controls">
-                  <app-source-state-pill
-                    [state]="sourceLabel(currentSettings.values.gitLab.token, form.controls.gitLab.controls.token.value)"
-                    [tooltip]="defaultTooltip(currentSettings.values.gitLab.token)"
-                  />
-                  @if (usesCustomValue(currentSettings.values.gitLab.token, form.controls.gitLab.controls.token.value)) {
-                    <button
-                      class="secondary-button workspace-settings-field-reset-button"
-                      type="button"
-                      aria-label="Restore default for Token"
-                      matTooltip="Restore default"
+            <ng-container *ngTemplateOutlet="authSource; context: {$implicit: 'gitLab'}" />
+            @if (!activeMethod('gitLab')) {
+              <label class="workspace-settings-field" for="gitlabToken">
+                <span class="workspace-settings-field__header">
+                  <span>
+                    <span
+                      class="field-label"
+                      [matTooltip]="currentSettings.values.gitLab.token.propertyKey"
                       matTooltipPosition="above"
                       [matTooltipShowDelay]="120"
-                      [disabled]="isSaving()"
-                      (click)="resetFieldToDefault($event, form.controls.gitLab.controls.token, currentSettings.values.gitLab.token)"
                     >
-                      <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
-                    </button>
-                  }
-                </span>
-              </span>
-              <span class="workspace-settings-secret-control">
-                <app-text-field
-                  inputId="gitlabToken"
-                  [type]="showToken() ? 'text' : 'password'"
-                  autocomplete="off"
-                  spellcheck="false"
-                  [formControl]="form.controls.gitLab.controls.token"
-                  ariaLabel="Token"
-                />
-                <button
-                  class="secondary-button workspace-settings-icon-button"
-                  type="button"
-                  [attr.aria-label]="showToken() ? 'Hide token' : 'Show token'"
-                  [matTooltip]="showToken() ? 'Hide token' : 'Show token'"
-                  matTooltipPosition="above"
-                  [matTooltipShowDelay]="120"
-                  (click)="toggleTokenVisibility()"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">
-                    {{ showToken() ? 'visibility_off' : 'visibility' }}
+                      Token
+                    </span>
                   </span>
-                </button>
-              </span>
-            </label>
+                  <span class="workspace-settings-source-controls">
+                    <app-source-state-pill
+                      [state]="sourceLabel(currentSettings.values.gitLab.token, form.controls.gitLab.controls.token.value)"
+                      [tooltip]="defaultTooltip(currentSettings.values.gitLab.token)"
+                    />
+                    @if (usesCustomValue(currentSettings.values.gitLab.token, form.controls.gitLab.controls.token.value)) {
+                      <button
+                        class="secondary-button workspace-settings-field-reset-button"
+                        type="button"
+                        aria-label="Restore default for Token"
+                        matTooltip="Restore default"
+                        matTooltipPosition="above"
+                        [matTooltipShowDelay]="120"
+                        [disabled]="isSaving()"
+                        (click)="resetFieldToDefault($event, form.controls.gitLab.controls.token, currentSettings.values.gitLab.token)"
+                      >
+                        <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+                      </button>
+                    }
+                  </span>
+                </span>
+                <span class="workspace-settings-secret-control">
+                  <app-text-field
+                    inputId="gitlabToken"
+                    [type]="showToken() ? 'text' : 'password'"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [formControl]="form.controls.gitLab.controls.token"
+                    ariaLabel="Token"
+                  />
+                  <button
+                    class="secondary-button workspace-settings-icon-button"
+                    type="button"
+                    [attr.aria-label]="showToken() ? 'Hide token' : 'Show token'"
+                    [matTooltip]="showToken() ? 'Hide token' : 'Show token'"
+                    matTooltipPosition="above"
+                    [matTooltipShowDelay]="120"
+                    (click)="toggleTokenVisibility()"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">
+                      {{ showToken() ? 'visibility_off' : 'visibility' }}
+                    </span>
+                  </button>
+                </span>
+              </label>
+            }
           </div>
         } @else {
           <div class="workspace-settings-placeholder">
@@ -645,63 +654,66 @@
               />
             </label>
 
-            <label class="workspace-settings-field" for="configDriftViewerGitLabToken">
-              <span class="workspace-settings-field__header">
-                <span>
-                  <span
-                    class="field-label"
-                    [matTooltip]="currentSettings.values.configDriftViewerGitLab.token.propertyKey"
-                    matTooltipPosition="above"
-                    [matTooltipShowDelay]="120"
-                  >
-                    Token
-                  </span>
-                </span>
-                <span class="workspace-settings-source-controls">
-                  <app-source-state-pill
-                    [state]="sourceLabel(currentSettings.values.configDriftViewerGitLab.token, form.controls.configDriftViewerGitLab.controls.token.value)"
-                    [tooltip]="defaultTooltip(currentSettings.values.configDriftViewerGitLab.token)"
-                  />
-                  @if (usesCustomValue(currentSettings.values.configDriftViewerGitLab.token, form.controls.configDriftViewerGitLab.controls.token.value)) {
-                    <button
-                      class="secondary-button workspace-settings-field-reset-button"
-                      type="button"
-                      aria-label="Restore default for Config Drift GitLab token"
-                      matTooltip="Restore default"
+            <ng-container *ngTemplateOutlet="authSource; context: {$implicit: 'configDriftViewerGitLab'}" />
+            @if (!activeMethod('configDriftViewerGitLab')) {
+              <label class="workspace-settings-field" for="configDriftViewerGitLabToken">
+                <span class="workspace-settings-field__header">
+                  <span>
+                    <span
+                      class="field-label"
+                      [matTooltip]="currentSettings.values.configDriftViewerGitLab.token.propertyKey"
                       matTooltipPosition="above"
                       [matTooltipShowDelay]="120"
-                      [disabled]="isSaving()"
-                      (click)="resetFieldToDefault($event, form.controls.configDriftViewerGitLab.controls.token, currentSettings.values.configDriftViewerGitLab.token)"
                     >
-                      <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
-                    </button>
-                  }
-                </span>
-              </span>
-              <span class="workspace-settings-secret-control">
-                <app-text-field
-                  inputId="configDriftViewerGitLabToken"
-                  [type]="showConfigDriftViewerGitLabToken() ? 'text' : 'password'"
-                  autocomplete="off"
-                  spellcheck="false"
-                  [formControl]="form.controls.configDriftViewerGitLab.controls.token"
-                  ariaLabel="Token"
-                />
-                <button
-                  class="secondary-button workspace-settings-icon-button"
-                  type="button"
-                  [attr.aria-label]="showConfigDriftViewerGitLabToken() ? 'Hide Config Drift GitLab token' : 'Show Config Drift GitLab token'"
-                  [matTooltip]="showConfigDriftViewerGitLabToken() ? 'Hide Config Drift GitLab token' : 'Show Config Drift GitLab token'"
-                  matTooltipPosition="above"
-                  [matTooltipShowDelay]="120"
-                  (click)="toggleConfigDriftViewerGitLabTokenVisibility()"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">
-                    {{ showConfigDriftViewerGitLabToken() ? 'visibility_off' : 'visibility' }}
+                      Token
+                    </span>
                   </span>
-                </button>
-              </span>
-            </label>
+                  <span class="workspace-settings-source-controls">
+                    <app-source-state-pill
+                      [state]="sourceLabel(currentSettings.values.configDriftViewerGitLab.token, form.controls.configDriftViewerGitLab.controls.token.value)"
+                      [tooltip]="defaultTooltip(currentSettings.values.configDriftViewerGitLab.token)"
+                    />
+                    @if (usesCustomValue(currentSettings.values.configDriftViewerGitLab.token, form.controls.configDriftViewerGitLab.controls.token.value)) {
+                      <button
+                        class="secondary-button workspace-settings-field-reset-button"
+                        type="button"
+                        aria-label="Restore default for Config Drift GitLab token"
+                        matTooltip="Restore default"
+                        matTooltipPosition="above"
+                        [matTooltipShowDelay]="120"
+                        [disabled]="isSaving()"
+                        (click)="resetFieldToDefault($event, form.controls.configDriftViewerGitLab.controls.token, currentSettings.values.configDriftViewerGitLab.token)"
+                      >
+                        <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+                      </button>
+                    }
+                  </span>
+                </span>
+                <span class="workspace-settings-secret-control">
+                  <app-text-field
+                    inputId="configDriftViewerGitLabToken"
+                    [type]="showConfigDriftViewerGitLabToken() ? 'text' : 'password'"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [formControl]="form.controls.configDriftViewerGitLab.controls.token"
+                    ariaLabel="Token"
+                  />
+                  <button
+                    class="secondary-button workspace-settings-icon-button"
+                    type="button"
+                    [attr.aria-label]="showConfigDriftViewerGitLabToken() ? 'Hide Config Drift GitLab token' : 'Show Config Drift GitLab token'"
+                    [matTooltip]="showConfigDriftViewerGitLabToken() ? 'Hide Config Drift GitLab token' : 'Show Config Drift GitLab token'"
+                    matTooltipPosition="above"
+                    [matTooltipShowDelay]="120"
+                    (click)="toggleConfigDriftViewerGitLabTokenVisibility()"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">
+                      {{ showConfigDriftViewerGitLabToken() ? 'visibility_off' : 'visibility' }}
+                    </span>
+                  </button>
+                </span>
+              </label>
+            }
           </div>
         } @else {
           <div class="workspace-settings-placeholder">
@@ -850,63 +862,66 @@
               />
             </label>
 
-            <label class="workspace-settings-field" for="elasticsearchAuthorizationHeader">
-              <span class="workspace-settings-field__header">
-                <span>
-                  <span
-                    class="field-label"
-                    [matTooltip]="currentSettings.values.elasticsearch.authorizationHeader.propertyKey"
-                    matTooltipPosition="above"
-                    [matTooltipShowDelay]="120"
-                  >
-                    Authorization header
-                  </span>
-                </span>
-                <span class="workspace-settings-source-controls">
-                  <app-source-state-pill
-                    [state]="sourceLabel(currentSettings.values.elasticsearch.authorizationHeader, form.controls.elasticsearch.controls.authorizationHeader.value)"
-                    [tooltip]="defaultTooltip(currentSettings.values.elasticsearch.authorizationHeader)"
-                  />
-                  @if (usesCustomValue(currentSettings.values.elasticsearch.authorizationHeader, form.controls.elasticsearch.controls.authorizationHeader.value)) {
-                    <button
-                      class="secondary-button workspace-settings-field-reset-button"
-                      type="button"
-                      aria-label="Restore default for Authorization header"
-                      matTooltip="Restore default"
+            <ng-container *ngTemplateOutlet="authSource; context: {$implicit: 'elasticsearch'}" />
+            @if (!activeMethod('elasticsearch')) {
+              <label class="workspace-settings-field" for="elasticsearchAuthorizationHeader">
+                <span class="workspace-settings-field__header">
+                  <span>
+                    <span
+                      class="field-label"
+                      [matTooltip]="currentSettings.values.elasticsearch.authorizationHeader.propertyKey"
                       matTooltipPosition="above"
                       [matTooltipShowDelay]="120"
-                      [disabled]="isSaving()"
-                      (click)="resetFieldToDefault($event, form.controls.elasticsearch.controls.authorizationHeader, currentSettings.values.elasticsearch.authorizationHeader)"
                     >
-                      <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
-                    </button>
-                  }
-                </span>
-              </span>
-              <span class="workspace-settings-secret-control">
-                <app-text-field
-                  inputId="elasticsearchAuthorizationHeader"
-                  [type]="showElasticsearchAuthorizationHeader() ? 'text' : 'password'"
-                  autocomplete="off"
-                  spellcheck="false"
-                  [formControl]="form.controls.elasticsearch.controls.authorizationHeader"
-                  ariaLabel="Authorization header"
-                />
-                <button
-                  class="secondary-button workspace-settings-icon-button"
-                  type="button"
-                  [attr.aria-label]="showElasticsearchAuthorizationHeader() ? 'Hide authorization header' : 'Show authorization header'"
-                  [matTooltip]="showElasticsearchAuthorizationHeader() ? 'Hide authorization header' : 'Show authorization header'"
-                  matTooltipPosition="above"
-                  [matTooltipShowDelay]="120"
-                  (click)="toggleElasticsearchAuthorizationHeaderVisibility()"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">
-                    {{ showElasticsearchAuthorizationHeader() ? 'visibility_off' : 'visibility' }}
+                      Authorization header
+                    </span>
                   </span>
-                </button>
-              </span>
-            </label>
+                  <span class="workspace-settings-source-controls">
+                    <app-source-state-pill
+                      [state]="sourceLabel(currentSettings.values.elasticsearch.authorizationHeader, form.controls.elasticsearch.controls.authorizationHeader.value)"
+                      [tooltip]="defaultTooltip(currentSettings.values.elasticsearch.authorizationHeader)"
+                    />
+                    @if (usesCustomValue(currentSettings.values.elasticsearch.authorizationHeader, form.controls.elasticsearch.controls.authorizationHeader.value)) {
+                      <button
+                        class="secondary-button workspace-settings-field-reset-button"
+                        type="button"
+                        aria-label="Restore default for Authorization header"
+                        matTooltip="Restore default"
+                        matTooltipPosition="above"
+                        [matTooltipShowDelay]="120"
+                        [disabled]="isSaving()"
+                        (click)="resetFieldToDefault($event, form.controls.elasticsearch.controls.authorizationHeader, currentSettings.values.elasticsearch.authorizationHeader)"
+                      >
+                        <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+                      </button>
+                    }
+                  </span>
+                </span>
+                <span class="workspace-settings-secret-control">
+                  <app-text-field
+                    inputId="elasticsearchAuthorizationHeader"
+                    [type]="showElasticsearchAuthorizationHeader() ? 'text' : 'password'"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [formControl]="form.controls.elasticsearch.controls.authorizationHeader"
+                    ariaLabel="Authorization header"
+                  />
+                  <button
+                    class="secondary-button workspace-settings-icon-button"
+                    type="button"
+                    [attr.aria-label]="showElasticsearchAuthorizationHeader() ? 'Hide authorization header' : 'Show authorization header'"
+                    [matTooltip]="showElasticsearchAuthorizationHeader() ? 'Hide authorization header' : 'Show authorization header'"
+                    matTooltipPosition="above"
+                    [matTooltipShowDelay]="120"
+                    (click)="toggleElasticsearchAuthorizationHeaderVisibility()"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">
+                      {{ showElasticsearchAuthorizationHeader() ? 'visibility_off' : 'visibility' }}
+                    </span>
+                  </button>
+                </span>
+              </label>
+            }
           </div>
         } @else {
           <div class="workspace-settings-placeholder">
@@ -969,63 +984,66 @@
               />
             </label>
 
-            <label class="workspace-settings-field" for="dynatraceApiToken">
-              <span class="workspace-settings-field__header">
-                <span>
-                  <span
-                    class="field-label"
-                    [matTooltip]="currentSettings.values.dynatrace.apiToken.propertyKey"
-                    matTooltipPosition="above"
-                    [matTooltipShowDelay]="120"
-                  >
-                    API token
-                  </span>
-                </span>
-                <span class="workspace-settings-source-controls">
-                  <app-source-state-pill
-                    [state]="sourceLabel(currentSettings.values.dynatrace.apiToken, form.controls.dynatrace.controls.apiToken.value)"
-                    [tooltip]="defaultTooltip(currentSettings.values.dynatrace.apiToken)"
-                  />
-                  @if (usesCustomValue(currentSettings.values.dynatrace.apiToken, form.controls.dynatrace.controls.apiToken.value)) {
-                    <button
-                      class="secondary-button workspace-settings-field-reset-button"
-                      type="button"
-                      aria-label="Restore default for Dynatrace API token"
-                      matTooltip="Restore default"
+            <ng-container *ngTemplateOutlet="authSource; context: {$implicit: 'dynatrace'}" />
+            @if (!activeMethod('dynatrace')) {
+              <label class="workspace-settings-field" for="dynatraceApiToken">
+                <span class="workspace-settings-field__header">
+                  <span>
+                    <span
+                      class="field-label"
+                      [matTooltip]="currentSettings.values.dynatrace.apiToken.propertyKey"
                       matTooltipPosition="above"
                       [matTooltipShowDelay]="120"
-                      [disabled]="isSaving()"
-                      (click)="resetFieldToDefault($event, form.controls.dynatrace.controls.apiToken, currentSettings.values.dynatrace.apiToken)"
                     >
-                      <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
-                    </button>
-                  }
-                </span>
-              </span>
-              <span class="workspace-settings-secret-control">
-                <app-text-field
-                  inputId="dynatraceApiToken"
-                  [type]="showDynatraceApiToken() ? 'text' : 'password'"
-                  autocomplete="off"
-                  spellcheck="false"
-                  [formControl]="form.controls.dynatrace.controls.apiToken"
-                  ariaLabel="API token"
-                />
-                <button
-                  class="secondary-button workspace-settings-icon-button"
-                  type="button"
-                  [attr.aria-label]="showDynatraceApiToken() ? 'Hide API token' : 'Show API token'"
-                  [matTooltip]="showDynatraceApiToken() ? 'Hide API token' : 'Show API token'"
-                  matTooltipPosition="above"
-                  [matTooltipShowDelay]="120"
-                  (click)="toggleDynatraceApiTokenVisibility()"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">
-                    {{ showDynatraceApiToken() ? 'visibility_off' : 'visibility' }}
+                      API token
+                    </span>
                   </span>
-                </button>
-              </span>
-            </label>
+                  <span class="workspace-settings-source-controls">
+                    <app-source-state-pill
+                      [state]="sourceLabel(currentSettings.values.dynatrace.apiToken, form.controls.dynatrace.controls.apiToken.value)"
+                      [tooltip]="defaultTooltip(currentSettings.values.dynatrace.apiToken)"
+                    />
+                    @if (usesCustomValue(currentSettings.values.dynatrace.apiToken, form.controls.dynatrace.controls.apiToken.value)) {
+                      <button
+                        class="secondary-button workspace-settings-field-reset-button"
+                        type="button"
+                        aria-label="Restore default for Dynatrace API token"
+                        matTooltip="Restore default"
+                        matTooltipPosition="above"
+                        [matTooltipShowDelay]="120"
+                        [disabled]="isSaving()"
+                        (click)="resetFieldToDefault($event, form.controls.dynatrace.controls.apiToken, currentSettings.values.dynatrace.apiToken)"
+                      >
+                        <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+                      </button>
+                    }
+                  </span>
+                </span>
+                <span class="workspace-settings-secret-control">
+                  <app-text-field
+                    inputId="dynatraceApiToken"
+                    [type]="showDynatraceApiToken() ? 'text' : 'password'"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [formControl]="form.controls.dynatrace.controls.apiToken"
+                    ariaLabel="API token"
+                  />
+                  <button
+                    class="secondary-button workspace-settings-icon-button"
+                    type="button"
+                    [attr.aria-label]="showDynatraceApiToken() ? 'Hide API token' : 'Show API token'"
+                    [matTooltip]="showDynatraceApiToken() ? 'Hide API token' : 'Show API token'"
+                    matTooltipPosition="above"
+                    [matTooltipShowDelay]="120"
+                    (click)="toggleDynatraceApiTokenVisibility()"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">
+                      {{ showDynatraceApiToken() ? 'visibility_off' : 'visibility' }}
+                    </span>
+                  </button>
+                </span>
+              </label>
+            }
           </div>
         } @else {
           <div class="workspace-settings-placeholder">
@@ -1054,3 +1072,16 @@
     </form>
   </main>
 </div>
+
+<ng-template #authSource let-id>
+  <div class="workspace-auth-source">
+    <app-choice-select label="Źródło tokena" [options]="sourceOptions(id)" [value]="selectedSource(id)"
+      [disabled]="!canEdit()" (valueChange)="setSource(id, $event)" />
+    <button type="button" class="secondary-button" [disabled]="!canEdit()" (click)="refreshMethods()">Odśwież metody</button>
+    @if (activeMethod(id); as method) {
+      @if (!settings()?.domainMethods?.includes(method)) {
+        <span class="field-hint" role="alert">Niedostępna metoda domenowa: {{ methodLabel(method) }}</span>
+      }
+    }
+  </div>
+</ng-template>

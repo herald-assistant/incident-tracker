@@ -1,5 +1,7 @@
 package pl.mkn.tdw.localworkspace.settings;
 
+import java.util.Map;
+
 public record LocalWorkspaceSettingsFile(
         String schema,
         int version,
@@ -10,13 +12,15 @@ public record LocalWorkspaceSettingsFile(
         LocalWorkspaceGitLabSettings gitLab,
         LocalWorkspaceConfigDriftViewerGitLabSettings configDriftViewerGitLab,
         LocalWorkspaceElasticsearchSettings elasticsearch,
-        LocalWorkspaceDynatraceSettings dynatrace
+        LocalWorkspaceDynatraceSettings dynatrace,
+        Map<String, String> authentication
 ) {
 
     public static final String SCHEMA = "tdw.workspace-settings";
     public static final int VERSION = 1;
 
     public LocalWorkspaceSettingsFile {
+        authentication = authentication == null ? Map.of() : Map.copyOf(authentication);
         if (appUi == null) {
             appUi = LocalWorkspaceAppUiSettings.empty();
         }
@@ -54,7 +58,7 @@ public record LocalWorkspaceSettingsFile(
                 LocalWorkspaceGitLabSettings.empty(),
                 LocalWorkspaceConfigDriftViewerGitLabSettings.empty(),
                 LocalWorkspaceElasticsearchSettings.empty(),
-                LocalWorkspaceDynatraceSettings.empty()
+                LocalWorkspaceDynatraceSettings.empty(), Map.of()
         );
     }
 }

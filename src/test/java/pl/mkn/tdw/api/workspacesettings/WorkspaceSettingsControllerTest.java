@@ -273,7 +273,6 @@ class WorkspaceSettingsControllerTest {
                                         true
                                 )
                         )
-                )
-        );
+                ), java.util.List.of(), java.util.Map.of());
     }
 }
