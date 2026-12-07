@@ -729,6 +729,45 @@ describe('SystemAssistantPage', () => {
     editor.updateAuthProfiles([{...auth, scopes: ''}]); expect(editor.dirty()).toBe(false);
     fixture.destroy();
   });
+  it('opens imported PowerShell definitions for review before saving', async () => {
+    const fixture = ready();
+    const editor = configurationEditor(fixture);
+    const profile = {...newAuthProfile('SCRIPT', 'demo', 'Demo', 'http://localhost'), scriptFileName: 'fixture.ps1'};
+    const configuration = {...editor.configuration(), authProfiles: [profile]};
+    await editor.importConfiguration(configurationInput(JSON.stringify({version: 1, configuration})).event);
+    expect(editor.expandedDefinitions().authProfiles.has('demo')).toBe(true);
+    expect(fixture.componentInstance.workspaceView()).toBe('auth');
+    expect(editor.notice()).toContain('metody domenowe');
+    fixture.detectChanges();
+    http.expectOne('/api/system-assistant/auth/scripts').flush([]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Niedostępna metoda domenowa: fixture');
+    const refresh = fixture.nativeElement.querySelector('button[aria-label="Odśwież listę metod domenowych"]') as HTMLButtonElement;
+    expect(refresh.textContent.trim()).toBe('Odśwież');
+    refresh.click();
+    http.expectOne('/api/system-assistant/auth/scripts').flush(['custom.test.PS1']);
+    fixture.detectChanges();
+    const select = await choice(fixture, 'mat-select[aria-label="Metoda domenowa"]');
+    expect(await select.getValueText()).toBe('fixture');
+    await select.clickOptions({text: /^custom\.test$/});
+    expect(await select.getValueText()).toBe('custom.test');
+    expect(editor.configuration().authProfiles[0].scriptFileName).toBe('custom.test.PS1');
+    expect(editor.dirty()).toBe(true);
+    fixture.destroy();
+  });
+
+  it('runs the saved local script', () => {
+    const profile = {...newAuthProfile('SCRIPT', 'demo', 'Demo', 'http://localhost'), scriptFileName: 'fixture.ps1'};
+    const fixture = ready([], {authProfiles: [profile]});
+    const editor = configurationEditor(fixture);
+    editor.testScript('demo');
+    const test = http.expectOne('/api/system-assistant/auth/demo/test');
+    expect(test.request.body).toEqual({});
+    test.flush({success: true, expiresAt: null});
+    expect(editor.notice()).toContain('Uzyskano token');
+    fixture.destroy();
+  });
+
   it('imports the whole draft without activation and preserves chat, tools and AI preferences until Save', async () => {
     const fixture = ready(); const page = fixture.componentInstance;
     const editor = configurationEditor(fixture);

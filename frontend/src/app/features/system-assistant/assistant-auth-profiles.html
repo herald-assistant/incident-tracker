@@ -24,6 +24,13 @@
           <app-text-field label="Hasło" type="password" [passwordToggle]="true" [value]="item.password || ''" autocomplete="off" [required]="true" [disabled]="disabled()" [error]="error(item, 'password')" (valueChange)="update(i, 'password', $event)" />
         } @else if (item.type === 'BEARER') {
           <app-text-field class="auth-wide" label="Token" type="password" [passwordToggle]="true" hint="Sam token, bez prefiksu Bearer." [value]="item.token || ''" autocomplete="off" [required]="true" [disabled]="disabled()" [error]="error(item, 'token')" (valueChange)="update(i, 'token', $event)" />
+        } @else if (item.type === 'SCRIPT') {
+          <app-form-field class="auth-wide" label="Metoda domenowa" [controlId]="method.inputId()" (focusRequested)="method.selectControl()?.focus()">
+            <div class="domain-method-row">
+              <app-choice-select #method ariaLabel="Metoda domenowa" [options]="methodOptions(item.scriptFileName)" [value]="item.scriptFileName" [disabled]="disabled()" [error]="scriptError(item)" (valueChange)="update(i, 'scriptFileName', $event)" />
+              <button type="button" class="secondary-button" aria-label="Odśwież listę metod domenowych" (click)="refreshFiles()">Odśwież</button>
+            </div>
+          </app-form-field>
         } @else {
           @if (item.type === 'OAUTH2') {
             <app-text-field class="auth-wide" label="Token URL" type="url" hint="Adres serwera wydającego tokeny dla konta technicznego." [value]="item.tokenUrl || ''" [required]="true" [disabled]="disabled()" [error]="error(item, 'tokenUrl')" (valueChange)="update(i, 'tokenUrl', $event)" />
@@ -40,6 +47,10 @@
         }
       </div>
       @if (usages(item.id); as usedBy) { <p class="auth-hint">Używane przez: {{usedBy}}. Przed usunięciem zmień uwierzytelnianie tych API w zakładce Profile.</p> }
+      @if (item.type === 'SCRIPT') {
+        <button type="button" class="secondary-button" [disabled]="disabled() || dirty() || !!busyId()" (click)="testScript.emit(item.id)">Uruchom lokalnie</button>
+        @if (dirty()) { <span class="auth-hint">Zapisz profil przed uruchomieniem.</span> }
+      }
       @if (item.type === 'OIDC') {
         <div class="auth-connection" aria-live="polite">
           @if (connections()[item.id]; as connection) {

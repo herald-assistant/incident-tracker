@@ -137,7 +137,7 @@ tury korzystają z jego bieżących zasobów we wznowionej sesji SDK.
 Browser Tools filtruje profile wzorcem URL z wildcardem `*`; pełny ekran
 pokazuje wszystkie. Brak usuniętego zasobu daje ostrzeżenie w konfiguracji
 profilu i nie blokuje rozmowy. Konfiguracja ma jeden aktualny zapis. Rozmowa obsługuje załączniki PNG/JPEG/WebP/GIF/BMP, PDF i DOCX, zachowywane przy runie i dołączane do wiadomości jeden raz. Auth obejmuje Basic, Bearer,
-OAuth2 i OIDC, z formularzami inline i przypisaniem API–Auth w profilu, domyślnie No Auth. Rozmowy są trwale zapisywane w historii;
+OAuth2, OIDC i SCRIPT, z formularzami inline i przypisaniem API–Auth w profilu, domyślnie No Auth. Rozmowy są trwale zapisywane w historii;
 kontynuacja odtwarza kontekst, ale używa bieżących instrukcji i narzędzi. Jest to rozszerzenie platformy
 o pracę operacyjną; pozostałe analizy zachowują swoje kontrakty.
 Szczegóły: [runtime System Assistant](system-assistant-runtime-flow.md).

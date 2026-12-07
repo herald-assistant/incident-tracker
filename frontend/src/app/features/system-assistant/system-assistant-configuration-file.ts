@@ -1,6 +1,6 @@
 import { AssistantAuthProfile, AssistantConfiguration } from './system-assistant.models';
 
-const AUTH_FIELDS = ['id', 'name', 'type', 'username', 'password', 'token', 'tokenUrl', 'clientId', 'clientSecret', 'scopes', 'issuerUrl', 'redirectUri', 'clientAuthentication'];
+const AUTH_FIELDS = ['id', 'name', 'type', 'username', 'password', 'token', 'tokenUrl', 'clientId', 'clientSecret', 'scopes', 'issuerUrl', 'redirectUri', 'clientAuthentication', 'scriptFileName'];
 
 export const ASSISTANT_CONFIGURATION_FILE_NAME = 'system-assistant-configuration.json';
 export const ASSISTANT_CONFIGURATION_FILE_MAX_BYTES = 100_000_000;
@@ -46,7 +46,7 @@ export function parseConfigurationFile(value: unknown): AssistantConfiguration {
   if (!validRows(apis, ['id', 'name', 'yaml']) || !validRows(skills, ['id', 'name', 'description', 'content'])) throw invalid();
   if (!authProfiles.every(profile => objectWithKeys(profile, AUTH_FIELDS)
     && ['id', 'name', 'type'].every(key => typeof profile[key] === 'string')
-    && ['BASIC', 'BEARER', 'OAUTH2', 'OIDC'].includes(profile['type'] as string)
+    && ['BASIC', 'BEARER', 'OAUTH2', 'OIDC', 'SCRIPT'].includes(profile['type'] as string)
     && AUTH_FIELDS.slice(3).every(key => profile[key] === null || typeof profile[key] === 'string'))) throw invalid();
   const ids = (value: unknown, max: number) => Array.isArray(value) && value.length <= max && value.every(id => typeof id === 'string');
   if (!profiles.every(profile => objectWithKeys(profile, ['id', 'name', 'urlPattern', 'instructions', 'apiBindings', 'skillIds'])

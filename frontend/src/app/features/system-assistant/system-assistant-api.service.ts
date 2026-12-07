@@ -40,6 +40,11 @@ export class SystemAssistantApi {
     return this.http.post<{authorizationUrl: string}>(`${this.base}/auth/${encodeURIComponent(id)}/login`, destination ?? {returnPath: '/system-assistant'});
   }
   disconnectAuth(id: string) { return this.http.post<void>(`${this.base}/auth/${encodeURIComponent(id)}/disconnect`, {}); }
+  testScript(id: string) {
+    return this.http.post<{success: boolean; expiresAt: string | null}>(`${this.base}/auth/${encodeURIComponent(id)}/test`, {});
+  }
+
+  scriptFiles() { return this.http.get<string[]>(this.base + '/auth/scripts'); }
 
   previewOpenApi(id: string, yaml: string) {
     return this.http.post<OpenApiPreview>(`${this.base}/configuration/openapi/preview`, {id, yaml});
@@ -76,6 +81,9 @@ export class SystemAssistantApi {
 
 export function assistantErrorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
+    if (error.status === 403 && (error.url?.endsWith('/configuration') || error.url?.endsWith('/test'))) {
+      return 'Odmowa dostępu. Otwórz edytor pod adresem TDW.';
+    }
     if (error.status === 404) return 'System Assistant jest wyłączony albo rozmowa już nie istnieje. Włącz system-assistant.enabled=true lub rozpocznij nową rozmowę.';
     if (error.error?.fieldErrors?.length) return error.error.fieldErrors.map((field: { field: string; message: string }) => `${field.field}: ${field.message}`).join('; ');
     return error.error?.message || 'Nie udało się wykonać operacji. Spróbuj ponownie.';

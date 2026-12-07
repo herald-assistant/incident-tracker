@@ -4,11 +4,12 @@ export const AUTH_TYPES = [
   {value: 'BASIC', label: 'Basic', hint: 'Login i hasło'},
   {value: 'BEARER', label: 'Bearer', hint: 'Gotowy token dostępu'},
   {value: 'OAUTH2', label: 'OAuth2', hint: 'Konto techniczne · Client Credentials'},
-  {value: 'OIDC', label: 'OIDC', hint: 'Logowanie użytkownika, np. przez Keycloak'}
+  {value: 'OIDC', label: 'OIDC', hint: 'Logowanie użytkownika, np. przez Keycloak'},
+  {value: 'SCRIPT', label: 'Domenowe', hint: 'Token z wybranej metody domenowej'}
 ];
 
 export function newAuthProfile(type: AssistantAuthType, id: string, name: string, origin: string): AssistantAuthProfile {
-  return {id, name, type, username: null, password: null, token: null, tokenUrl: null, clientId: null, clientSecret: null,
+  return {id, name, type, scriptFileName: null, username: null, password: null, token: null, tokenUrl: null, clientId: null, clientSecret: null,
     scopes: type === 'OIDC' ? 'openid profile' : null, issuerUrl: null,
     redirectUri: type === 'OIDC' ? `${origin}/api/system-assistant/auth/callback` : null,
     clientAuthentication: type === 'OIDC' ? 'none' : type === 'OAUTH2' ? 'client_secret_basic' : null};
@@ -29,6 +30,12 @@ export function authErrors(profile: AssistantAuthProfile): Record<string, string
   } else if (profile.type === 'BEARER') {
     required('token', 'Podaj token.');
     if (profile.token && !/^[A-Za-z0-9._~+/=-]+$/.test(profile.token)) errors['token'] = 'Wklej sam token, bez prefiksu Bearer i spacji.';
+  } else if (profile.type === 'SCRIPT') {
+    required('scriptFileName', 'Wybierz metodę domenową.');
+    const name = profile.scriptFileName;
+    if (name && (!/^[a-z0-9_-][a-z0-9._ -]{0,150}\.ps1$/i.test(name) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9]) *\./i.test(name))) {
+      errors['scriptFileName'] = 'Wybierz metodę domenową z listy.';
+    }
   } else if (profile.type === 'OAUTH2' || profile.type === 'OIDC') {
     required('clientId', 'Podaj client ID.');
     if (profile.type === 'OAUTH2') { url('tokenUrl'); required('clientSecret', 'Podaj client secret.'); }
@@ -41,7 +48,7 @@ export function authErrors(profile: AssistantAuthProfile): Record<string, string
     if (!methods.includes(profile.clientAuthentication || '')) errors['clientAuthentication'] = 'Wybierz sposób uwierzytelniania zgodny z sekretem klienta.';
   } else errors['type'] = 'Wybierz obsługiwany typ uwierzytelniania.';
   for (const [field, value] of Object.entries(profile)) {
-    if (typeof value === 'string' && (/[\r\n]/.test(value) || value.length > 16384)) errors[field] = 'Pole jest zbyt długie lub zawiera znak nowej linii.';
+    if (typeof value === 'string' && (/[\r\n]/.test(value) || value.includes('\0') || value.length > 16384)) errors[field] = 'Pole jest zbyt długie lub zawiera znak nowej linii.';
   }
   return errors;
 }

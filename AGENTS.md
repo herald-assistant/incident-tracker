@@ -96,7 +96,7 @@ Przed wieksza zmiana zacznij od:
   Zmiana działa od następnej przyjętej tury. Feature jest domyślnie wyłączony
   i nie ustawia ani nie waliduje adresu nasłuchiwania TDW. Docelowe API HTTP(S)
   mogą wskazywać dowolny poprawny host; nie dodawaj reguł loopback-only ani
-  założeń o fikcyjnych danych. Auth API obsługuje Basic, Bearer, OAuth2 i OIDC przez pary API–Auth przypisane w profilu asystenta;
+  założeń o fikcyjnych danych. Auth API obsługuje Basic, Bearer, OAuth2, OIDC i SCRIPT przez pary API–Auth przypisane w profilu asystenta;
   API i eksport zawierają jawne pola, a lokalny plik `system-assistant/store` chroni Windows DPAPI. Załączniki PNG/JPEG/WebP/GIF/BMP, PDF i DOCX są trwale zapisane przy runie rozmowy, poza eksportem; SDK dostaje blob tylko w wiadomości, do której przypisano plik. Upload jest dostępny wyłącznie podczas idle, bez limitów TDW i walidacji kompatybilności modelu. Parser/REST należy
   do `integrations.openapi`, callbacki i neutralny MCP do `agenttools.openapi`.
   Nie dodawaj tej semantyki do globalnego Copilot runtime lub skill root.

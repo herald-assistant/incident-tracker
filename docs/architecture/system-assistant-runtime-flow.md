@@ -11,7 +11,7 @@ z zapisanej aktualnej treści. Ekran: `/system-assistant`.
 
 Operator może podłączyć HTTP(S) API dowolnego systemu, z hostem DNS, IP lub
 localhost, w obsługiwanym podzbiorze OpenAPI 3.0.x/3.1.x opisanym poniżej.
-Bieżący zakres obsługuje jedną osobę w workspace. Obsługuje source auth Basic/Bearer/OAuth2/OIDC. Obejmuje załączniki PNG/JPEG/WebP/GIF/BMP, PDF i DOCX. Nie obejmuje approval workflow ani integracji CLP.
+Bieżący zakres obsługuje jedną osobę w workspace. Obsługuje source auth Basic/Bearer/OAuth2/OIDC/SCRIPT. Obejmuje załączniki PNG/JPEG/WebP/GIF/BMP, PDF i DOCX. Nie obejmuje approval workflow ani integracji CLP.
 Konfigurację, rozmowę i testy opisuje [instrukcja obsługi](../system-assistant.md).
 Skille określają sposób pracy AI, nie egzekwują uprawnień biznesowych.
 Kontrakt operatora lub jego proxy może ograniczać i orkiestrować wywołania API;
@@ -55,7 +55,7 @@ operacji; ich stan trzeba ustalić w systemie źródłowym.
 | --- | --- |
 | `features.systemassistant` | Konfiguracja użytkownika, rozmowy, kolejka tur, prompt, transcript, skille robocze i kompozycja ekspozycji MCP |
 | `integrations.openapi` | Porty importu i wykonania; typowane operacje i wyniki; parser, walidacja schema, RestClient |
-| `integrations.httpauth` | Neutralne Basic/Bearer/OAuth2/OIDC, transport dostawcy i pamięciowy stan tokenów |
+| `integrations.httpauth` | Neutralne Basic/Bearer/OAuth2/OIDC/SCRIPT, transport dostawcy i pamięciowy stan tokenów |
 | `agenttools.openapi` | Generowane callbacki oraz aktualny katalog runtime |
 | `agenttools.openapi.mcp` | Neutralny serwer Streamable HTTP; brak zależności od feature'a i Copilota |
 | `aiplatform.copilot` | Wspólny runtime NEW/EXISTING, jawna allowlista/hook, invocation events, usage i cleanup sesji |
@@ -107,7 +107,8 @@ fallbacku. Adres MCP wynika z ID profilu i nie jest prezentowany w formularzu.
 
 ## Uwierzytelnianie źródłowych API
 
-Zakładka Auth utrzymuje Basic, Bearer, OAuth2 Client Credentials i OIDC.
+Zakładka Auth utrzymuje Basic, Bearer, OAuth2 Client Credentials, OIDC i SCRIPT.
+Skrypt pochodzi z lokalnego katalogu domain-scripts. Windows uruchamia go przy użyciu przypisanej operacji OpenAPI albo po wybraniu „Uruchom lokalnie”. [Kontrakt HTTP Auth](http-api-authentication.md#script).
 Każde przypisanie API w profilu ma select Auth domyślnie No Auth. Pola są jawne w kontrakcie konfiguracji, na dysku katalog Auth chroni DPAPI,
 a wykonawca wiąże je z operacją poza argumentami modelu. Logowanie OIDC
 odbywa się przez przekierowanie i powrót /api/system-assistant/auth/callback;

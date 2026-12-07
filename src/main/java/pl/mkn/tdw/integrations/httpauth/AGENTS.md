@@ -1,7 +1,7 @@
 # Uwierzytelnianie wychodzących API
 
 Neutralna capability HTTP Auth, niezależna od feature'ów, MCP i Copilota.
-Root zawiera tylko HttpAuthenticationPort i OidcLoginPort. Publiczne modele
+Root zawiera HttpAuthenticationPort, OidcLoginPort i ScriptAuthTestPort. Publiczne modele
 są w contract, transport w adapter.rest, logika/cache w service.
 
 Definicję profilu przekazuje konsument. Nie odczytuj konfiguracji System
@@ -28,3 +28,5 @@ Porty i kontrakty są jedyną publiczną granicą dla konsumentów. Nowe capabil
 obejmij IntegrationPackageBoundaryTest i testami lokalnego dostawcy.
 
 Kontrakt: docs/architecture/http-api-authentication.md.
+
+Profil SCRIPT wskazuje przez scriptFileName zwykły lokalny plik .ps1. Start uzupełnia brakujące pliki z zasobów JAR. Katalog służy wyłącznie do odczytu przez HTTP, a skrypty są utrzymywane na dysku. Wykonawca odbiera token i opcjonalne expiresAt. Parser nie ujawnia stdout ani stderr. Weryfikacja uprawnień do zmiany konfiguracji i ręcznego testu należy do konsumenta portu. SDK i MCP korzystają z tych samych przypisań i wykonawcy REST.

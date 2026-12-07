@@ -51,7 +51,7 @@
         [disabled]="configurationBusy()" [dirty]="dirty()" [showErrors]="authValidationVisible()"
         [busyId]="authBusyId()" [connections]="authConnections()" (profilesChange)="updateAuthProfiles($event)"
         [expandedIds]="expandedDefinitions().authProfiles" (expansionToggled)="toggleDefinition('authProfiles', $event)"
-        (login)="loginAuth($event)" (disconnect)="disconnectAuth($event)" />
+        (login)="loginAuth($event)" (disconnect)="disconnectAuth($event)" (testScript)="testScript($event)" />
     </fieldset>
     @if (authStatusError()) { <p role="alert">{{authStatusError()}} <button type="button" class="secondary-button" (click)="loadAuthStatus()">Odśwież stan logowania</button></p> }
   } @else if (workspaceView() === 'profiles') {

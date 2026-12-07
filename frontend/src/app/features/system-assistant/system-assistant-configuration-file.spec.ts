@@ -1,4 +1,5 @@
 import { configurationFile, parseConfigurationFile } from './system-assistant-configuration-file';
+import { authErrors, newAuthProfile } from './assistant-auth';
 
 describe('System Assistant configuration file', () => {
   const configuration = {authProfiles: [], profiles: [{id: 'crm', name: 'CRM', urlPattern: 'https://crm.example/*', instructions: '', apiBindings: [{apiId: "products", authProfileId: null}, {apiId: "removed", authProfileId: null}], skillIds: ['first']}],
@@ -20,6 +21,17 @@ describe('System Assistant configuration file', () => {
       apis: configuration.apis.map(api => ({...api, credentials: 'secret'})),
       skills: configuration.skills.map(skill => ({...skill, revision: 9}))};
     expect(configurationFile(draft)).toEqual({version: 1, configuration});
+  });
+
+  it('preserves a local script filename and requires the explicit script field in V1', () => {
+    const profile = newAuthProfile('SCRIPT', 'demo', 'Demo', 'https://tdw.example.com');
+    profile.scriptFileName = 'fixture.ps1';
+    expect(authErrors(profile)).toEqual({});
+    const draft = {...configuration, authProfiles: [profile]};
+    const file = configurationFile(draft);
+    expect(parseConfigurationFile(file)).toEqual(draft);
+    const {scriptFileName, ...old} = profile;
+    expect(() => parseConfigurationFile({...file, configuration: {...draft, authProfiles: [old]}})).toThrow();
   });
 
   it('rejects the old global API authentication and profile apiIds format', () => {

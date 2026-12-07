@@ -17,11 +17,27 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class SystemAssistantAuthControllerTest {
+    @Test void scriptTestReadsSavedProfileAndReturnsOnlyExpiry() throws Exception {
+        var saved = new HttpAuthProfile("demo", "Demo", "SCRIPT", null, null, null,
+                null, null, null, null, null, null, null, "fixture.ps1");
+        var configuration = SystemAssistantTestSupport.configuration((id, yaml) -> List.of());
+        configuration.save(new SystemAssistantConfiguration(List.of(), List.of(), List.of(), List.of(saved)));
+        var port = mock(pl.mkn.tdw.integrations.httpauth.ScriptAuthTestPort.class);
+        var mvc = MockMvcBuilders.standaloneSetup(new pl.mkn.tdw.features.systemassistant.api.SystemAssistantScriptTestController(configuration, port)).build();
+        mvc.perform(post("/api/system-assistant/auth/demo/test").header("Origin", "https://other.example.com")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        verifyNoInteractions(port);
+        mvc.perform(post("/api/system-assistant/auth/demo/test").header("Origin", "http://localhost")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.success").value(true)).andExpect(jsonPath("$.token").doesNotExist());
+        verify(port).testScript(saved);
+    }
     @ParameterizedTest
     @ValueSource(strings = {"/system-assistant", "/system-assistant/chat"})
     void returnsToTheBoundConversationAndAllowedView(String returnPath) throws Exception {
         var profile = new HttpAuthProfile("crm", "CRM", "OIDC", null, null, null, null, "crm-client", null,
-                "openid", "https://sso.example.com/issuer", "http://localhost/api/system-assistant/auth/callback", "none");
+                "openid", "https://sso.example.com/issuer", "http://localhost/api/system-assistant/auth/callback", "none", null);
         var configuration = SystemAssistantTestSupport.configuration((id, yaml) -> List.of());
         configuration.save(new SystemAssistantConfiguration(List.of(), List.of(),
                 List.of(new SystemAssistantConfiguration.Profile("crm_profile", "CRM", "*", "", List.of(), List.of())), List.of(profile)));
@@ -70,7 +86,7 @@ class SystemAssistantAuthControllerTest {
 
     @Test void bindsLoginToBrowserReturnsOnlyAuthorizationUrlAndUsesFixedReturnLocation() throws Exception {
         var profile = new HttpAuthProfile("crm", "CRM", "OIDC", null, null, null, null, "crm-client", null,
-                "openid", "https://sso.example.com/issuer", "http://localhost/api/system-assistant/auth/callback", "none");
+                "openid", "https://sso.example.com/issuer", "http://localhost/api/system-assistant/auth/callback", "none", null);
         var configuration = SystemAssistantTestSupport.configuration((id, yaml) -> List.of());
         configuration.save(new SystemAssistantConfiguration(List.of(), List.of(), List.of(), List.of(profile)));
         var oidc = mock(OidcLoginPort.class);

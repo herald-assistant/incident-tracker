@@ -46,7 +46,7 @@ class OpenApiAuthenticationTest {
         try {
             var base = "http://127.0.0.1:" + server.getAddress().getPort();
             var protocol = new HttpAuthProtocolClient(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()));
-            var auth = new HttpAuthenticationService(protocol, new pl.mkn.tdw.integrations.httpauth.service.OidcLoginService(protocol, java.time.Clock.systemUTC()));
+            var auth = new HttpAuthenticationService(protocol, new pl.mkn.tdw.integrations.httpauth.service.OidcLoginService(protocol, java.time.Clock.systemUTC()), null);
             var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, auth);
             var operation = new OpenApiOperation("oa_crm_read", "CRM", "POST", java.net.URI.create(base), "/api", List.of(),
                     mapper.readTree("{\"type\":\"object\"}"), mapper.readTree("{\"type\":\"object\"}"), "UNKNOWN", java.util.Map.of(), (status, mime, body) -> mapper.missingNode(), null, null);
@@ -95,7 +95,7 @@ class OpenApiAuthenticationTest {
         assertThatThrownBy(() -> importer.parse("crm", yaml.replace("scheme: bearer", "scheme: digest"))).isInstanceOf(OpenApiException.class);
     }
 
-    private HttpAuthProfile basic() { return new HttpAuthProfile("basic", "CRM", "BASIC", "operator", "public-pass", null, null, null, null, null, null, null, null); }
-    private HttpAuthProfile bearer() { return new HttpAuthProfile("bearer", "CRM", "BEARER", null, null, "public-token", null, null, null, null, null, null, null); }
-    private HttpAuthProfile oauth(String url, String method, String client) { return new HttpAuthProfile("oauth", "CRM", "OAUTH2", null, null, null, url, client, "public-secret", "crm.read", null, null, method); }
+    private HttpAuthProfile basic() { return new HttpAuthProfile("basic", "CRM", "BASIC", "operator", "public-pass", null, null, null, null, null, null, null, null, null); }
+    private HttpAuthProfile bearer() { return new HttpAuthProfile("bearer", "CRM", "BEARER", null, null, "public-token", null, null, null, null, null, null, null, null); }
+    private HttpAuthProfile oauth(String url, String method, String client) { return new HttpAuthProfile("oauth", "CRM", "OAUTH2", null, null, null, url, client, "public-secret", "crm.read", null, null, method, null); }
 }

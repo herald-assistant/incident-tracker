@@ -260,11 +260,13 @@ profile; bieżący format V1 wymaga list profiles i authProfiles oraz apiBinding
 ## Uwierzytelnianie API
 
 W zakładce Auth wybierz Dodaj uwierzytelnianie, nazwij konfigurację i wybierz
-Basic, Bearer, OAuth2 albo OIDC. Formularze są na stronie. Dane dostępowe
+Basic, Bearer, OAuth2, OIDC albo Domenowe. Formularze są na stronie. Dane dostępowe
 są zapisywane w pliku `store`, szyfrowanym Windows DPAPI dla konta uruchamiającego TDW.
 Hasło, token i client secret są domyślnie maskowane. Ikona oka obok pola
 pozwala pokazać i ponownie ukryć wartość bez edycji szkicu.
 Import/eksport całego zestawu obejmuje również jawne wartości tych pól.
+
+W zakładce Auth wybierz Domenowe i wskaż metodę z listy. Zapisz profil, kliknij „Uruchom lokalnie” i przypisz profil do docelowego API. [Kontrakt skryptu i przykład](system-assistant-configuration-authoring.md).
 
 Basic wymaga loginu i hasła; Bearer samego tokenu, bez prefiksu Bearer.
 OAuth2 oznacza konto techniczne Client Credentials: podaj token URL,
@@ -365,7 +367,7 @@ oznaczana błędem i nie jest automatycznie ponawiana. Przy nieustalonym
 wyniku operacji sprawdź stan systemu przed ponownym zleceniem zapisu.
 Błąd odświeżania chatu pozwala ponowić odczyt, bez ponawiania polecenia.
 
-Feature obsługuje Basic, Bearer, OAuth2 Client Credentials i OIDC. Nie przejmuje
+Feature obsługuje Basic, Bearer, OAuth2 Client Credentials, OIDC i SCRIPT. Nie przejmuje
 logowania ze strony. Obsługuje załączniki rozmowy PNG/JPEG/WebP/GIF/BMP, PDF i DOCX. Skille są
 instrukcjami pracy, nie mechanizmem nadawania uprawnień. Importer obsługuje
 wybrane konstrukcje OpenAPI, w tym readOnly, format i nullable;

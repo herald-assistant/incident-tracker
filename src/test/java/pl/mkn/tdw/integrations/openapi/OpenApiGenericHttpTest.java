@@ -33,7 +33,7 @@ class OpenApiGenericHttpTest {
         });
     }
     private HttpAuthProfile auth() {
-        return new HttpAuthProfile("selected", "Selected", "BEARER", null, null, "test-token", null, null, null, null, null, null, null);
+        return new HttpAuthProfile("selected", "Selected", "BEARER", null, null, "test-token", null, null, null, null, null, null, null, null);
     }
 
     @Test void selectsJsonAndYamlAndRetainsExecutableMetadataForAllFiveMethods() throws Exception {

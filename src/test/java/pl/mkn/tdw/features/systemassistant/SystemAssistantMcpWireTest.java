@@ -329,8 +329,10 @@ class SystemAssistantMcpWireTest {
         } finally { api.stop(0); configurations.save(SystemAssistantConfiguration.empty()); }
     }
 
-    @Test
-    void publishesShortenedNamesAndNullableArgumentsAndCallsAnApiThroughLocalhost() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void publishesShortenedNamesAndNullableArgumentsAndCallsAnApiThroughLocalhost(boolean script) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(!script || com.sun.jna.Platform.isWindows());
         var operationId = "createOrder" + "WithProductPricingDetails".repeat(6);
         var received = new java.util.concurrent.atomic.AtomicReference<String>();
         var authorization = new java.util.concurrent.atomic.AtomicReference<String>();
@@ -346,15 +348,18 @@ class SystemAssistantMcpWireTest {
             var yaml = Files.readString(Path.of("src/test/resources/openapi/orders-api.yaml"))
                     .replace("operationId: createOrder", "operationId: " + operationId)
                     .replace(":8081", ":" + api.getAddress().getPort());
+            if (script) java.nio.file.Files.writeString(workspace.resolve("system-assistant/domain-scripts/mcp.ps1"), "'{\"token\":\"public-crm-token\"}'");
             var base = SystemAssistantTestSupport.config(List.of(new SystemAssistantConfiguration.ApiDefinition("orders", "Orders", yaml)), List.of());
             configurations.save(new SystemAssistantConfiguration(base.apis(), base.skills(), List.of(new SystemAssistantConfiguration.Profile("test_profile", "Test", "*", "", List.of(new SystemAssistantConfiguration.ApiBinding("orders", "crm_bearer")), List.of())), List.of(
-                    new pl.mkn.tdw.integrations.httpauth.contract.HttpAuthProfile("crm_bearer", "CRM test", "BEARER", null, null,
-                            "public-crm-token", null, null, null, null, null, null, null))));
+                    new pl.mkn.tdw.integrations.httpauth.contract.HttpAuthProfile("crm_bearer", "CRM test", script ? "SCRIPT" : "BEARER", null, null,
+                            script ? null : "public-crm-token", null, null, null, null, null, null, null,
+                            script ? "mcp.ps1" : null))));
             var transport = HttpClientStreamableHttpTransport.builder("http://127.0.0.1:" + port).endpoint(OpenApiMcpEndpoint.path("test_profile")).build();
             try (var client = McpClient.sync(transport).requestTimeout(Duration.ofSeconds(15)).build()) {
                 client.initialize();
                 var tool = client.listTools().tools().stream().filter(item -> item.description().contains("operationId: " + operationId)).findFirst().orElseThrow();
                 assertThat(tool.name()).hasSize(64).startsWith("oa_orders_");
+                assertThat(tool.inputSchema().toString()).doesNotContain("public-crm-token", "authProfileId");
                 var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
                 var properties = mapper.valueToTree(tool.inputSchema()).path("properties").path("body").path("properties");
                 assertThat(properties.path("note").path("type").toString()).isEqualTo("[\"string\",\"null\"]");
@@ -537,7 +542,7 @@ class SystemAssistantMcpWireTest {
                             id.equals("anonymous") ? null : id)), List.of())).toList();
             var auth = java.util.stream.Stream.of("operator", "admin").map(id ->
                     new pl.mkn.tdw.integrations.httpauth.contract.HttpAuthProfile(id, id, "BEARER", null, null,
-                            "public-" + id, null, null, null, null, null, null, null)).toList();
+                            "public-" + id, null, null, null, null, null, null, null, null)).toList();
             configurations.save(new SystemAssistantConfiguration(List.of(new SystemAssistantConfiguration.ApiDefinition("crm", "CRM", yaml)), List.of(), profiles, auth));
             var root = "http://127.0.0.1:" + port;
             try (var first = McpClient.sync(HttpClientStreamableHttpTransport.builder(root).endpoint(OpenApiMcpEndpoint.path("operator")).build()).build();

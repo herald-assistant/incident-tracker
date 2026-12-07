@@ -49,9 +49,28 @@ class SystemAssistantSkeletonTest {
                     .content("{\"apis\":null,\"skills\":[]}"))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
             mvc.perform(put("/api/system-assistant/configuration").contentType("application/json")
+                    .header("Origin", "https://other.example.com")
+                    .content("{\"apis\":[],\"skills\":[],\"profiles\":[],\"authProfiles\":[]}"))
+                    .andExpect(status().isForbidden());
+            mvc.perform(put("/api/system-assistant/configuration").contentType("application/json")
+                    .header("Origin", "http://localhost")
                     .content("{\"apis\":[],\"skills\":[],\"profiles\":[],\"authProfiles\":[]}"))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.apis").isEmpty());
         }
+    }
+
+    @Test
+    void acceptsOnlyLocalFileNamesForScriptBindings() throws Exception {
+        var service = SystemAssistantTestSupport.configuration((id, yaml) -> List.of());
+        var mvc = MockMvcBuilders.standaloneSetup(new SystemAssistantConfigurationController(service)).setControllerAdvice(new ApiExceptionHandler()).build();
+        var endpoint = "/api/system-assistant/configuration";
+        var body = """
+                {"apis":[],"skills":[],"profiles":[],"authProfiles":[{"id":"demo","name":"Demo",
+                "type":"SCRIPT","scriptFileName":"fixture.ps1"}]}
+                """;
+        mvc.perform(put(endpoint).contentType("application/json").content(body)).andExpect(status().isOk());
+        mvc.perform(put(endpoint).contentType("application/json").content(body.replace("fixture.ps1", "../fixture.ps1")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

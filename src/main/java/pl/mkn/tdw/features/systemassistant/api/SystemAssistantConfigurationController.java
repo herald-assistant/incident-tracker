@@ -1,6 +1,7 @@
 package pl.mkn.tdw.features.systemassistant.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -25,7 +26,9 @@ public class SystemAssistantConfigurationController {
     }
 
     @PutMapping
-    public SystemAssistantConfiguration save(@Valid @RequestBody SystemAssistantConfiguration request) {
+    public SystemAssistantConfiguration save(@Valid @RequestBody SystemAssistantConfiguration request,
+                                             HttpServletRequest http) {
+        AssistantOperatorOrigin.check(http);
         return configurations.save(request);
     }
 

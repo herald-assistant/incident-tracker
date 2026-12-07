@@ -34,6 +34,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.*;
 
 class SystemAssistantOpenApiUploadTest {
+    @org.junit.jupiter.api.io.TempDir Path workspace;
+    private pl.mkn.tdw.integrations.httpauth.adapter.script.DomainScripts scripts;
     private final ObjectMapper mapper = new ObjectMapper();
     private final OpenApiImporter importer = new OpenApiImporter(mapper);
     private final OpenApiSelectionService selection = new OpenApiSelectionService(mapper, importer);
@@ -48,6 +50,7 @@ class SystemAssistantOpenApiUploadTest {
     record ReceivedPart(String name, String filename, String mime, byte[] bytes) {}
 
     @BeforeEach void startReceiver() throws Exception {
+        scripts = new pl.mkn.tdw.integrations.httpauth.adapter.script.DomainScripts(workspace);
         files = Map.of("crm-offer", new OpenApiFile("oferta główna.pdf", "application/pdf", OpenApiFileFixtures.pdf("CRM-1")),
                 "crm-cover", new OpenApiFile("okładka.bmp", "image/bmp", OpenApiFileFixtures.bmp("CRM-2")));
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -102,10 +105,25 @@ class SystemAssistantOpenApiUploadTest {
     }
 
     private ToolCallback callback(OpenApiOperation operation, Map<String, OpenApiFile> available) {
-        var auth = new HttpAuthenticationService(null, null);
+        var bearer = new HttpAuthProfile("crm", "Demo", "BEARER", null, null, "fixture-token", null, null, null, null, null, null, null, null);
+        return callback(operation, available, bearer);
+    }
+
+    private ToolCallback callback(OpenApiOperation operation, Map<String, OpenApiFile> available, HttpAuthProfile profile) {
+        var auth = new HttpAuthenticationService(null, null, scripts);
         var rest = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, auth);
-        var bearer = new HttpAuthProfile("crm", "Demo", "BEARER", null, null, "fixture-token", null, null, null, null, null, null, null);
-        return new OpenApiToolSetFactory(rest, mapper).create(List.of(new OpenApiExecution(operation, bearer)), new AtomicBoolean(), available::get).get(0);
+        return new OpenApiToolSetFactory(rest, mapper).create(List.of(new OpenApiExecution(operation, profile)), new AtomicBoolean(), available::get).get(0);
+    }
+
+    @Test @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
+    void sdkCallbackUsesBoundScriptOutsideToolSchema() throws Exception {
+        Files.writeString(workspace.resolve("system-assistant/domain-scripts/sdk.ps1"), "'{\"token\":\"sdk-fixture\"}'");
+        var auth = new HttpAuthProfile("crm", "Demo", "SCRIPT", null, null, null,
+                null, null, null, null, null, null, null, "sdk.ps1");
+        var tool = callback(selected(source("crm-file-upload"), "POST", "/files"), files, auth);
+        assertThat(tool.getToolDefinition().inputSchema()).doesNotContain("sdk-fixture", "authProfileId");
+        assertThat(tool.call(mapper.writeValueAsString(Map.of("body", ref("crm-offer"))))).contains("CRM-314").doesNotContain("sdk-fixture");
+        assertThat(authorization).isEqualTo("Bearer sdk-fixture");
     }
 
     private static Map<String, String> ref(String id) { return Map.of("attachmentId", id); }

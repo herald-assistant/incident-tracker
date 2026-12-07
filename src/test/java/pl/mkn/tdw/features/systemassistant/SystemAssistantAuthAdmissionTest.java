@@ -28,7 +28,7 @@ class SystemAssistantAuthAdmissionTest {
     @Test void rejectsBeforeAcceptanceThenAllowsManualResendOnceAuthenticationIsReady() throws Exception {
         var configuration = SystemAssistantTestSupport.configuration(new OpenApiImporter(new ObjectMapper()));
         var auth = new HttpAuthProfile("crm_oidc", "CRM login", "OIDC", null, null, null, null,
-                "crm-client", null, "openid", "https://sso.example.com", "http://localhost/api/system-assistant/auth/callback", "none");
+                "crm-client", null, "openid", "https://sso.example.com", "http://localhost/api/system-assistant/auth/callback", "none", null);
         configuration.save(new SystemAssistantConfiguration(List.of(new SystemAssistantConfiguration.ApiDefinition("crm", "CRM",
                 Files.readString(Path.of("src/test/resources/openapi/crm-api.yaml")))), List.of(),
                 List.of(new SystemAssistantConfiguration.Profile("crm", "CRM", "*", "",

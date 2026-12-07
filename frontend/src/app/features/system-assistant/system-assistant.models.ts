@@ -6,12 +6,13 @@ export interface AssistantApiBinding { apiId: string; authProfileId: string | nu
 export interface AssistantProfile { id: string; name: string; urlPattern: string; instructions: string; apiBindings: AssistantApiBinding[]; skillIds: string[]; }
 export type AssistantProfileOption = Pick<AssistantProfile, 'id' | 'name' | 'urlPattern'>;
 export interface AssistantConfiguration { apis: AssistantApiDefinition[]; skills: AssistantSkill[]; profiles: AssistantProfile[]; authProfiles: AssistantAuthProfile[]; }
-export type AssistantAuthType = 'BASIC' | 'BEARER' | 'OAUTH2' | 'OIDC';
+export type AssistantAuthType = 'BASIC' | 'BEARER' | 'OAUTH2' | 'OIDC' | 'SCRIPT';
 export interface AssistantAuthProfile {
   id: string; name: string; type: AssistantAuthType;
   username: string | null; password: string | null; token: string | null;
   tokenUrl: string | null; clientId: string | null; clientSecret: string | null;
   scopes: string | null; issuerUrl: string | null; redirectUri: string | null;
+  scriptFileName: string | null;
   clientAuthentication: string | null;
 }
 export interface AssistantOidcConnection { connected: boolean; username: string | null; expiresAt: string | null; message: string; }

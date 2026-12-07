@@ -3,8 +3,8 @@
 ## Ownership
 
 `integrations.httpauth` jest neutralną capability Basic, Bearer, OAuth2
-Client Credentials i OIDC Authorization Code z PKCE. Root zawiera
-`HttpAuthenticationPort` i `OidcLoginPort`. Modele są w `contract`, transport
+Client Credentials, OIDC Authorization Code z PKCE i SCRIPT. Root zawiera
+`HttpAuthenticationPort`, `OidcLoginPort` i `ScriptAuthTestPort`. Modele są w `contract`, transport
 Spring OAuth2 Client / REST w `adapter.rest`, a cache i orkiestracja w `service`.
 Integracja nie zna feature'a, MCP, Copilota ani lokalnego storage.
 
@@ -26,11 +26,12 @@ zapis; nie ma fallbacku do No Auth. Brakujące API jest nadal pomijane.
 
 `authProfiles` to maksymalnie 20 nazwanych obiektów. Każdy ma dokładne pola
 `id`, `name`, `type`, `username`, `password`, `token`, `tokenUrl`, `clientId`,
-`clientSecret`, `scopes`, `issuerUrl`, `redirectUri`, `clientAuthentication`.
+`clientSecret`, `scopes`, `issuerUrl`, `redirectUri`, `clientAuthentication`, `scriptFileName`.
 Pola nieużywane mają null. ID jest stabilnym identyfikatorem, nie rewizją.
 
 | type | Ustawienia |
 | --- | --- |
+| SCRIPT | nazwa pliku .ps1 w katalogu domain-scripts |
 | BASIC | username bez dwukropka, password |
 | BEARER | token bez prefiksu Bearer i spacji |
 | OAUTH2 | tokenUrl, clientId, clientSecret, opcjonalne scopes; client_secret_basic albo client_secret_post |
@@ -89,6 +90,14 @@ HttpURLConnection ani globalnego przypięcia spring.http.client.factory.
 Wartości z katalogu Auth nie trafiają do promptu, input schema, tool evidence,
 transkryptu ani eksportu rozmowy. Operatorski eksport konfiguracji jest
 odrębnym, jawnym formatem. Nie przechwytujemy cookies strony Browser Tools.
+
+## SCRIPT
+
+Start TDW uzupełnia katalog system-assistant/domain-scripts w workspace plikami z JAR-a. Operator utrzymuje pliki na dysku. GET /api/system-assistant/auth/scripts zwraca ich nazwy. Zapis i ręczny test sprawdzają Origin i Sec-Fetch-Site. Profil oraz eksport przechowują scriptFileName. Przed każdym użyciem tokena wykonawca czyta bieżący plik. Klucz cache uwzględnia jego treść i origin docelowego API.
+
+Skrypt jest kodem zaufanego operatora. Windows PowerShell 5.1 wykonuje go bez interakcji pod kontem procesu TDW. Kod trafia na stdin w UTF-8. Limit czasu to 60 s, wspólny limit stdout i stderr to 64 KiB. Windows Job Object pozwala zakończyć także procesy potomne przy zakończeniu wywołania. Kod wyjścia 0 i pojedynczy obiekt JSON na stdout oznaczają sukces. Obowiązkowy `token` to wartość Bearer, opcjonalne `expiresAt` musi wskazywać przyszłą chwilę ISO 8601 ze strefą. Podgląd błędów nie ujawnia wyjścia skryptu.
+
+Token z datą ważności można wykorzystać ponownie do 15 s przed wygaśnięciem. Przy braku daty lub krótszej ważności służy jednemu żądaniu. Cache SCRIPT i OAuth2 przechowuje łącznie do 128 pełnych definicji, a blokada pobierania dotyczy jednej definicji. Test zapisanego profilu zawsze pobiera nowy token, zwraca jedynie `success` i `expiresAt` z `Cache-Control: no-store`. Zapis, import i przyjęcie tury nie wykonują kodu. SDK i MCP korzystają z tego samego przypisania i wykonawcy OpenAPI. Wycofanie ustawienia wymaga zapisania poprzedniego przypisania Auth lub odpięcia skryptu.
 
 ## OIDC
 

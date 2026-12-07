@@ -64,9 +64,9 @@ class IntegrationPackageBoundaryTest {
     @Test
     void httpAuthRootContainsOnlyPublicPorts() throws IOException {
         assertRootContainsOnlyPublicPorts(INTEGRATIONS_ROOT.resolve("httpauth"),
-                "pl.mkn.tdw.integrations.httpauth", "HttpAuthenticationPort.java", "OidcLoginPort.java");
+                "pl.mkn.tdw.integrations.httpauth", "HttpAuthenticationPort.java", "OidcLoginPort.java", "ScriptAuthTestPort.java");
         assertConsumersDependOnlyOnPortAndContract("pl.mkn.tdw.integrations.httpauth",
-                null, "HttpAuthenticationPort", "OidcLoginPort");
+                null, "HttpAuthenticationPort", "OidcLoginPort", "ScriptAuthTestPort");
     }
 
     @Test

@@ -12,7 +12,7 @@ do definicji architektury.
 
 ## Uwierzytelnianie wychodzących API
 
-`integrations.httpauth` udostępnia neutralne porty Basic/Bearer/OAuth2/OIDC.
+`integrations.httpauth` udostępnia neutralne porty Basic/Bearer/OAuth2/OIDC/SCRIPT.
 System Assistant posiada katalog i HTTP API logowania, a OpenAPI/SDK/MCP
 przekazują jawne wiązanie wykonania poza argumentami modelu. Dane formularzy
 są jawne w kontrakcie API i eksporcie, a na dysku chronione przez DPAPI; stan OIDC jest pamięciowy. Nie zmienia to

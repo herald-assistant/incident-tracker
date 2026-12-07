@@ -169,7 +169,7 @@ class AssistantStorageTransactionTest {
             var old = new SystemAssistantConfiguration(List.of(), List.of(), List.of(profile), List.of());
             service.save(old);
             clearInvocations(files);
-            var secret = new HttpAuthProfile("a","A","BEARER",null,null,"test-token",null,null,null,null,null,null,null);
+            var secret = new HttpAuthProfile("a","A","BEARER",null,null,"test-token",null,null,null,null,null,null,null, null);
             dpapi.when(() -> WindowsDataProtection.protect(any())).thenThrow(new UnsupportedOperationException());
             assertThatThrownBy(() -> service.save(new SystemAssistantConfiguration(List.of(), List.of(), List.of(), List.of(secret))))
                     .hasMessageContaining("zapisać");
@@ -209,7 +209,7 @@ class AssistantStorageTransactionTest {
 
     private SystemAssistantConfiguration bearerConfiguration(String token) {
         var auth = new HttpAuthProfile("auth", "Auth", "BEARER", null, null, token,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
         return new SystemAssistantConfiguration(List.of(), List.of(), List.of(), List.of(auth));
     }
 

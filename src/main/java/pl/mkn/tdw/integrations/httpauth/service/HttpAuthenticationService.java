@@ -2,48 +2,70 @@ package pl.mkn.tdw.integrations.httpauth.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpHeaders;
-import org.springframework.security.oauth2.core.endpoint.OAuth2AccessTokenResponse;
 import pl.mkn.tdw.integrations.httpauth.HttpAuthenticationPort;
 import pl.mkn.tdw.integrations.httpauth.adapter.rest.HttpAuthProtocolClient;
 import pl.mkn.tdw.integrations.httpauth.contract.*;
+import pl.mkn.tdw.integrations.httpauth.adapter.script.PowerShellTokenProvider;
+import pl.mkn.tdw.integrations.httpauth.ScriptAuthTestPort;
+import pl.mkn.tdw.integrations.httpauth.OidcLoginPort;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.net.URI;
 import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.List;
+
+import pl.mkn.tdw.integrations.httpauth.adapter.script.DomainScripts;
 
 @Service
-public class HttpAuthenticationService implements HttpAuthenticationPort {
+public class HttpAuthenticationService implements HttpAuthenticationPort, ScriptAuthTestPort {
     private final HttpAuthProtocolClient protocol;
-    private final pl.mkn.tdw.integrations.httpauth.OidcLoginPort oidc;
-    private final Map<HttpAuthProfile, OAuth2AccessTokenResponse> tokens = new LinkedHashMap<>(16, .75f, true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<HttpAuthProfile, OAuth2AccessTokenResponse> entry) { return size() > 128; }
-    };
+    private final OidcLoginPort oidc;
+    private final DomainScripts catalog;
+    private final Clock clock = Clock.systemUTC();
+    private final BearerTokenCache tokens = new BearerTokenCache(clock);
+    private final PowerShellTokenProvider scripts = new PowerShellTokenProvider();
 
-    public HttpAuthenticationService(HttpAuthProtocolClient protocol, pl.mkn.tdw.integrations.httpauth.OidcLoginPort oidc) {
-        this.protocol = protocol; this.oidc = oidc;
+    public HttpAuthenticationService(HttpAuthProtocolClient protocol, OidcLoginPort oidc, DomainScripts catalog) {
+        this.catalog = catalog;
+        this.protocol = protocol;
+        this.oidc = oidc;
     }
 
-    @Override public synchronized String authorization(HttpAuthProfile profile) {
+    @Override public List<String> scriptFiles() { return catalog.names(); }
+
+    @Override public Instant testScript(HttpAuthProfile profile) {
+        profile.validate();
+        if (!"SCRIPT".equals(profile.type())) throw new HttpAuthException("Wybierz zapisany profil uwierzytelniania domenowego.");
+        return scripts.obtain(catalog.read(profile.scriptFileName()), clock).expiresAt();
+    }
+
+    @Override public String authorization(HttpAuthProfile profile) {
+        return authorization(profile, null);
+    }
+
+    @Override public String authorization(HttpAuthProfile profile, URI target) {
         if (profile == null) return null;
         profile.validate();
         if (profile.type().equals("BASIC")) return "Basic " + HttpHeaders.encodeBasicAuth(profile.username(), profile.password(), StandardCharsets.UTF_8);
         if (profile.type().equals("BEARER")) return "Bearer " + profile.token();
         if (profile.type().equals("OIDC")) return oidc.authorization(profile);
+        if (profile.type().equals("SCRIPT")) {
+            var source = catalog.read(profile.scriptFileName());
+            String origin = target == null ? "" : target.getScheme() + "://" + target.getRawAuthority();
+            return "Bearer " + tokens.get(profile, source, origin, () -> {
+                var result = scripts.obtain(source, clock, Duration.ofSeconds(60), origin);
+                return new BearerTokenCache.Token(result.token(), result.expiresAt());
+            });
+        }
         try {
-            var response = tokens.get(profile);
-            if (!valid(response)) {
-                response = protocol.credentials(profile);
-                tokens.put(profile, response);
-            }
-            return "Bearer " + response.getAccessToken().getTokenValue();
+            return "Bearer " + tokens.get(profile, () -> {
+                var access = protocol.credentials(profile).getAccessToken();
+                return new BearerTokenCache.Token(access.getTokenValue(), access.getExpiresAt());
+            });
         } catch (RuntimeException failure) {
-            tokens.remove(profile);
             throw new HttpAuthException("Nie udało się uzyskać tokenu OAuth2 dla „" + profile.name() + "”. Sprawdź ustawienia i uprawnienia klienta.");
         }
     }
 
-    private boolean valid(OAuth2AccessTokenResponse response) {
-        return response != null && response.getAccessToken().getExpiresAt() != null
-                && response.getAccessToken().getExpiresAt().isAfter(Instant.now().plusSeconds(15));
-    }
 }

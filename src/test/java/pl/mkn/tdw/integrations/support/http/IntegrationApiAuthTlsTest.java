@@ -21,12 +21,12 @@ class IntegrationApiAuthTlsTest {
     private final ObjectMapper mapper = new ObjectMapper();
     private HttpAuthProfile profile(String tokenUrl) {
         return new HttpAuthProfile("test", "Fikcyjny OAuth2", "OAUTH2", null, null, null, tokenUrl,
-                "test-client", "test-secret", null, null, null, "client_secret_post");
+                "test-client", "test-secret", null, null, null, "client_secret_post", null);
     }
     private OpenApiRestExecutor executor(IntegrationRestClientBuilderFactory factory) {
         var protocol = new HttpAuthProtocolClient(factory);
         return new OpenApiRestExecutor(factory, mapper,
-                new HttpAuthenticationService(protocol, new OidcLoginService(protocol, Clock.systemUTC())));
+                new HttpAuthenticationService(protocol, new OidcLoginService(protocol, Clock.systemUTC()), null));
     }
 
     @Test void appliesTheFlagToBothOAuth2AndApiPatch() throws Exception {

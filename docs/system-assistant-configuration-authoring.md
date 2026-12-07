@@ -97,7 +97,7 @@ Wszystkie poniższe klucze są wymagane; nie dodawaj innych pól.
 | `skills` | Do 20 obiektów: `id`, `name`, `description`, `content`, wszystkie string i niepuste |
 | Skill `id` | Regex `[a-z][a-z0-9_]{0,39}`; unikalne w `skills` |
 | Skill `name` / `content` | Nazwa do 100 znaków; Markdown jako string do 20 000 znaków |
-| `authProfiles` | Do 20 konfiguracji Basic/Bearer/OAuth2/OIDC; dokładne pola poniżej |
+| `authProfiles` | Do 20 konfiguracji Basic/Bearer/OAuth2/OIDC/SCRIPT; dokładne pola poniżej |
 | `profiles` | Do 20 obiektów: `id`, `name`, `urlPattern`, `instructions`, `apiBindings`, `skillIds` |
 | Profil `id` | String regex `[a-zA-Z0-9_-]{1,100}`, unikalny w `profiles`; dla nowego profilu wygeneruj UUID |
 | Profil `name` / `urlPattern` | Niepuste stringi: nazwa do 100 znaków; wzorzec do 2300 znaków |
@@ -221,7 +221,7 @@ TDW obsługuje katalog `authProfiles`. Każdy wpis zawiera dokładnie:
 
 ```text
 id, name, type, username, password, token, tokenUrl, clientId,
-clientSecret, scopes, issuerUrl, redirectUri, clientAuthentication
+clientSecret, scopes, issuerUrl, redirectUri, clientAuthentication, scriptFileName
 ```
 
 `id`, `name`, `type` są stringami; pozostałe pola są stringami albo null.
@@ -232,10 +232,21 @@ YAML-a, URL-a lub argumentów modelu.
 
 | type | Wymagane ustawienia |
 | --- | --- |
+| SCRIPT | scriptFileName wskazuje lokalny plik .ps1. Skrypt wypisuje na stdout jeden obiekt JSON z token oraz opcjonalnym expiresAt. |
 | BASIC | username bez dwukropka, password |
 | BEARER | token bez prefiksu Bearer i spacji |
 | OAUTH2 | tokenUrl, clientId, clientSecret, opcjonalne scopes; clientAuthentication = client_secret_basic lub client_secret_post |
 | OIDC | issuerUrl, clientId, scopes zawierające openid, redirectUri do /api/system-assistant/auth/callback w originie TDW; bez sekretu: none; z sekretem: client_secret_basic/post |
+
+Dla SCRIPT wybierz w zakładce Auth typ Domenowe, nadaj profilowi nazwę i wybierz metodę. Lista pokazuje nazwy bez rozszerzenia .ps1. Zapisz profil i kliknij „Uruchom lokalnie”. Test potwierdza uzyskanie tokena na koncie Windows backendu. Następnie przypisz profil Auth do API i wykonaj operację odczytu. TDW wysyła token w nagłówku Authorization Bearer.
+
+Przykład końcowej instrukcji skryptu po uzyskaniu wartości od dostawcy:
+
+```powershell
+@{ token = $accessToken } | ConvertTo-Json -Compress
+```
+
+Pliki .ps1 dodawaj, edytuj i usuwaj ręcznie w tdw-data/system-assistant/domain-scripts. Odśwież listę po zmianie. Start TDW kopiuje z JAR-a tylko brakujące pliki, więc zachowuje lokalne edycje i odtwarza usunięty plik dostarczany z aplikacją. Eksport i import profilu SCRIPT przenoszą nazwę pliku. Odbiorcy własnego skryptu przekaż plik osobno. Domyślna dystrybucja nie zawiera gotowych metod domenowych.
 
 Pola nieużywane ustaw na null. Nowe przypisanie API w profilu otrzymuje `authProfileId: null` (No Auth).
 Przy innym wyborze para apiBindings musi wskazywać istniejący wpis authProfiles.

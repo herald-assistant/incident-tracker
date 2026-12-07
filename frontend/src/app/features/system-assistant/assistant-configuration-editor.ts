@@ -218,12 +218,18 @@ export class AssistantConfigurationEditor implements OnInit {
       const value = await readJsonFile(file, 'Plik konfiguracji nie zawiera poprawnego JSON-a.');
       if (this.destroyRef.destroyed) return;
       const configuration = parseConfigurationFile(value);
+      const scripts = configuration.authProfiles.filter(profile => profile.type === 'SCRIPT');
       this.editingApiId.set(null);
-      this.expandedDefinitions.set({skills: new Set(), profiles: new Set(), authProfiles: new Set()});
+      this.expandedDefinitions.set({skills: new Set(), profiles: new Set(), authProfiles: new Set(scripts.map(profile => profile.id))});
       this.configuration.set(configuration); this.saveError.set('');
       if (!this.dirty()) this.notice.set('Wczytana konfiguracja jest zgodna z zapisaną.');
       else this.notice.set(`Wczytano konfigurację do szkicu (kontrakty: ${configuration.apis.length}, skille: ${configuration.skills.length}, profile: ${configuration.profiles.length}, Auth: ${configuration.authProfiles.length}). Zapisz, aby ją aktywować.`);
-      this.tabRequested.emit('skills');
+      if (scripts.length) {
+        this.notice.set('Import zawiera metody domenowe. Sprawdź ich dostępność na komputerze TDW.');
+        this.tabRequested.emit('auth');
+      } else {
+        this.tabRequested.emit('skills');
+      }
     } catch (error) {
       if (!this.destroyRef.destroyed) this.error.set(error instanceof Error ? error.message : 'Nie udało się odczytać pliku konfiguracji.');
     } finally {
@@ -376,6 +382,19 @@ export class AssistantConfigurationEditor implements OnInit {
     this.authBusyId.set(id); this.saveError.set('');
     this.api.disconnectAuth(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => { this.authBusyId.set(''); this.loadAuthStatus(); },
+      error: error => { this.authBusyId.set(''); this.saveError.set(assistantErrorMessage(error)); }
+    });
+  }
+  testScript(id: string): void {
+    if (this.dirty() || this.configurationBusy() || this.authBusyId()) return;
+    this.authBusyId.set(id);
+    this.notice.set('');
+    this.saveError.set('');
+    this.api.testScript(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => {
+        this.authBusyId.set('');
+        this.notice.set(result.expiresAt ? `Uzyskano token ważny do ${new Date(result.expiresAt).toLocaleString()}.` : 'Uzyskano token.');
+      },
       error: error => { this.authBusyId.set(''); this.saveError.set(assistantErrorMessage(error)); }
     });
   }

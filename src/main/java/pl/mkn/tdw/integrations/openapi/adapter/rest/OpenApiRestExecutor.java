@@ -122,7 +122,7 @@ public class OpenApiRestExecutor implements OpenApiExecutionPort {
                 if (operation.upload() != null) OpenApiUploadBody.apply(request, operation.upload(), requestArguments, mapper);
                 else request.contentType(MediaType.APPLICATION_JSON).body(mapper.writeValueAsBytes(arguments.get("body")));
             }
-            var authorization = this.authentication.authorization(execution.authentication());
+            var authorization = this.authentication.authorization(execution.authentication(), target);
             if (authorization != null) request.header(org.springframework.http.HttpHeaders.AUTHORIZATION, authorization);
             return request.exchange((sent, response) -> {
                 var bytes = response.getBody().readAllBytes();

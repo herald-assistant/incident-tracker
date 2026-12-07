@@ -74,7 +74,7 @@ class OpenApiOptionalHeaderTest {
         server.start();
         try {
             var operation = importer.parse("items", source().replace(":8099", ":" + server.getAddress().getPort())).get(0);
-            var profile = mapper.readValue("{\"id\":\"test\",\"name\":\"Test\",\"type\":\"BEARER\",\"token\":\"profile-token\"}", pl.mkn.tdw.integrations.httpauth.contract.HttpAuthProfile.class);
+            var profile = mapper.readValue("{\"id\":\"test\",\"name\":\"Test\",\"type\":\"BEARER\",\"token\":\"profile-token\",\"scriptFileName\":null}", pl.mkn.tdw.integrations.httpauth.contract.HttpAuthProfile.class);
             var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, selected -> "Bearer " + selected.token());
             assertThat(executor.execute(new OpenApiExecution(operation, profile), new OpenApiArguments(mapper.readTree("{\"path\":{\"id\":7}}"))).statusCode()).isEqualTo(200);
             assertThat(received.get()).doesNotContainKeys("correlationId", "X-Client");

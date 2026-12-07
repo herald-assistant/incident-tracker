@@ -3,6 +3,8 @@
 :host { display: block; }
 .auth-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; }
 .auth-wide { grid-column: 1 / -1; }
+.domain-method-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .5rem; }
+.domain-method-row button { height: var(--field-min-height, 44px); }
 .auth-hint { color: var(--color-muted); font-size: .875rem; overflow-wrap: anywhere; }
 .auth-connection { display: flex; flex-direction: column; gap: .5rem; margin-top: 1rem; font-size: .875rem; }
 .auth-actions { display: flex; flex-wrap: wrap; gap: .5rem; }

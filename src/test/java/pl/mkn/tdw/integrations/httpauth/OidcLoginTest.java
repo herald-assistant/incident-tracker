@@ -205,7 +205,7 @@ class OidcLoginTest {
         }
 
         HttpAuthProfile profile() { return new HttpAuthProfile("crm_oidc", "CRM OIDC", "OIDC", null, null, null, null,
-                "crm-client", null, "openid profile", issuer, "http://tdw.example.com/api/system-assistant/auth/callback", "none"); }
+                "crm-client", null, "openid profile", issuer, "http://tdw.example.com/api/system-assistant/auth/callback", "none", null); }
         OidcLoginService service() { return service(false); }
         OidcLoginService service(boolean ignore) {
             var factory = IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder(), ignore);
