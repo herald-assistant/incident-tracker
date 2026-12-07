@@ -7,13 +7,13 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { Observable, delay, of } from 'rxjs';
 
 import {
-  GitHubAuthStatus,
+  ModelProviderStatus,
   LocalAnalysisRunDetailResponse
 } from '../../../../core/models/analysis.models';
 import { AiOptionsApiService } from '../../../../core/services/ai-options-api.service';
 import { AnalysisJobPollingOptions, AnalysisJobPollingService } from '../../../../core/services/analysis-job-polling.service';
 import { AnalysisRunHistoryApiService } from '../../../../core/services/analysis-run-history-api.service';
-import { GithubAuthService } from '../../../../core/services/github-auth.service';
+import { ModelProviderService } from '../../../../core/services/model-provider.service';
 import {
   DeliveryComplexityAssessmentExportEnvelope,
   DeliveryComplexityAssessmentJobStartRequest,
@@ -521,7 +521,7 @@ async function createComponent(options: {
   };
   const aiOptions = { getOptions: vi.fn() };
 
-  const authStatus: GitHubAuthStatus = {
+  const authStatus: ModelProviderStatus = {
     configured: true,
     settingsUrl: '/workspace-settings'
   };
@@ -554,7 +554,7 @@ async function createComponent(options: {
     providers: [provideNoopAnimations(),
       { provide: DeliveryComplexityAssessmentApiService, useValue: api },
       { provide: AiOptionsApiService, useValue: aiOptions },
-      { provide: GithubAuthService, useValue: auth },
+      { provide: ModelProviderService, useValue: auth },
       { provide: AnalysisRunHistoryApiService, useValue: history },
       { provide: AnalysisJobPollingService, useValue: polling },
       { provide: Router, useValue: { navigate: vi.fn(() => Promise.resolve(true)) } },

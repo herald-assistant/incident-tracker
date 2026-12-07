@@ -177,3 +177,5 @@ globalnie do konsumentow bez konfiguracji overflow.
   przy `COPILOT_SDK_LIVE_TEST=true` uruchom tylko
   `mvn -q '-Dtest=CopilotSdkContextTierLiveTest#shouldListModelCatalogWithoutStartingModelSession' test`.
   Test wypisuje wersje SDK/CLI i liczbe modeli, bez PAT i pelnego katalogu.
+
+W trybie openai-compatible wybór endpointu, pobranie katalogu, poświadczenia i sprawdzenie odbiorcy sesji należą do platformy. Zasady są w docs/architecture/model-provider.md.

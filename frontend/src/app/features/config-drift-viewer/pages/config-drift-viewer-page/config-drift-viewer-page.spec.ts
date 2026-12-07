@@ -10,12 +10,12 @@ import { BehaviorSubject, of, throwError } from 'rxjs';
 import { choice } from '../../../../../testing/form-controls';
 import {
   AnalysisAiModelOptionsResponse,
-  GitHubAuthStatus
+  ModelProviderStatus
 } from '../../../../core/models/analysis.models';
 import { AiOptionsApiService } from '../../../../core/services/ai-options-api.service';
 import { AnalysisJobPollingService } from '../../../../core/services/analysis-job-polling.service';
 import { AnalysisRunHistoryApiService } from '../../../../core/services/analysis-run-history-api.service';
-import { GithubAuthService } from '../../../../core/services/github-auth.service';
+import { ModelProviderService } from '../../../../core/services/model-provider.service';
 import {
   ConfigDriftViewerBranchCoverage,
   ConfigDriftViewerDeepPreflight,
@@ -40,7 +40,7 @@ describe('ConfigDriftViewerPageComponent', () => {
   let polling: { poll: ReturnType<typeof vi.fn> };
   let historyApi: { getRun: ReturnType<typeof vi.fn> };
   let routeParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
-  let githubAuth: {
+  let modelProviderAuth: {
     getStatus: ReturnType<typeof vi.fn>;
     openSettings: ReturnType<typeof vi.fn>;
   };
@@ -58,7 +58,7 @@ describe('ConfigDriftViewerPageComponent', () => {
     };
     historyApi = { getRun: vi.fn(() => of({ feature: 'config-drift-viewer' })) };
     routeParams = new BehaviorSubject(convertToParamMap({}));
-    githubAuth = {
+    modelProviderAuth = {
       getStatus: vi.fn(() => of(localTokenAuthStatus())),
       openSettings: vi.fn()
     };
@@ -69,7 +69,7 @@ describe('ConfigDriftViewerPageComponent', () => {
         { provide: ConfigDriftViewerApiService, useValue: api },
         { provide: AiOptionsApiService, useValue: { getOptions: () => of(aiOptions()) } },
         { provide: AnalysisJobPollingService, useValue: polling },
-        { provide: GithubAuthService, useValue: githubAuth },
+        { provide: ModelProviderService, useValue: modelProviderAuth },
         { provide: Router, useValue: { navigate: vi.fn(() => Promise.resolve(true)) } },
         {
           provide: AnalysisRunHistoryApiService,
@@ -541,7 +541,7 @@ describe('ConfigDriftViewerPageComponent', () => {
   });
 
   it('should block only DEEP runs when the PAT is missing', () => {
-    fixture.componentInstance.githubAuthStatus.set(missingPatAuthStatus());
+    fixture.componentInstance.modelProviderStatus.set(missingPatAuthStatus());
     fixture.detectChanges();
 
     let compiled = fixture.nativeElement as HTMLElement;
@@ -554,9 +554,9 @@ describe('ConfigDriftViewerPageComponent', () => {
     expect(compiled.textContent).toContain('Dodaj fine-grained PAT przed analizą');
     expect(buttonContaining(compiled, 'Run verification')?.disabled).toBe(true);
     buttonContaining(compiled, 'Workspace Settings')?.click();
-    expect(githubAuth.openSettings).toHaveBeenCalledTimes(1);
+    expect(modelProviderAuth.openSettings).toHaveBeenCalledTimes(1);
 
-    fixture.componentInstance.githubAuthStatus.set(localTokenAuthStatus());
+    fixture.componentInstance.modelProviderStatus.set(localTokenAuthStatus());
     fixture.detectChanges();
     compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('GitHub Copilot gotowy');
@@ -929,14 +929,14 @@ function aiOptions(): AnalysisAiModelOptionsResponse {
   };
 }
 
-function localTokenAuthStatus(): GitHubAuthStatus {
+function localTokenAuthStatus(): ModelProviderStatus {
   return {
     configured: true,
     settingsUrl: '/workspace-settings'
   };
 }
 
-function missingPatAuthStatus(): GitHubAuthStatus {
+function missingPatAuthStatus(): ModelProviderStatus {
   return {
     configured: false,
     settingsUrl: '/workspace-settings'

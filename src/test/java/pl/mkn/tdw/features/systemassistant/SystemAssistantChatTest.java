@@ -225,7 +225,7 @@ class SystemAssistantChatTest {
     void createsNewSessionWithOnDemandProfileSkills() {
         var mapper = new ObjectMapper();
         var sdkTools = new CopilotSdkToolFactory(List.of(), mapper, List.of(), mock(CopilotToolInvocationHandler.class));
-        var runner = new SystemAssistantCopilotRunner(() -> "synthetic-fixture", sdkTools,
+        var runner = new SystemAssistantCopilotRunner(auth -> null, sdkTools,
                 new OpenApiToolSetFactory((execution, args) -> null, mapper), null, null, new SystemAssistantPrompt(mapper), pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionCleanup.NO_OP);
         var session = new SystemAssistantAiPort.SessionTurn("system-assistant-one", false, "user");
         var run = runner.assemble("one", new SystemAssistantProfileResources("PROFILE", config("CURRENT").skills(), List.of()),
@@ -266,7 +266,7 @@ class SystemAssistantChatTest {
             throw new AssertionError("A System Assistant turn must not load the global catalog");
         };
         var sdkTools = new CopilotSdkToolFactory(List.of(unrelated), mapper, List.of(), mock(CopilotToolInvocationHandler.class));
-        var runner = new SystemAssistantCopilotRunner(() -> "synthetic-fixture", sdkTools,
+        var runner = new SystemAssistantCopilotRunner(auth -> null, sdkTools,
                 new OpenApiToolSetFactory((execution, args) -> null, mapper), null, null, new SystemAssistantPrompt(mapper),
                 pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionCleanup.NO_OP);
         var yaml = java.nio.file.Files.readString(java.nio.file.Path.of("src/test/resources/openapi/crm-api.yaml"));
@@ -291,7 +291,7 @@ class SystemAssistantChatTest {
         var mapper = new ObjectMapper();
         var importer = new OpenApiImporter(mapper);
         var sdkTools = new CopilotSdkToolFactory(List.of(), mapper, List.of(), mock(CopilotToolInvocationHandler.class));
-        var runner = new SystemAssistantCopilotRunner(() -> "synthetic-fixture", sdkTools,
+        var runner = new SystemAssistantCopilotRunner(auth -> null, sdkTools,
                 new OpenApiToolSetFactory((execution, args) -> null, mapper), null, null, new SystemAssistantPrompt(mapper),
                 pl.mkn.tdw.aiplatform.copilot.runtime.CopilotSessionCleanup.NO_OP);
         var yaml = java.nio.file.Files.readString(java.nio.file.Path.of("src/test/resources/openapi/crm-api.yaml"));

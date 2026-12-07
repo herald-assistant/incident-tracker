@@ -28,6 +28,7 @@ import { readJsonFile } from '../../core/utils/json-file.utils';
   styleUrl: './workspace-settings-page.scss'
 })
 export class WorkspaceSettingsPageComponent {
+  readonly providerEndpoint = computed(() => this.uiConfig.config().modelEndpoint);
   private readonly settingsApi = inject(WorkspaceSettingsApiService);
   private readonly uiConfig = inject(AppUiConfigService);
   private readonly destroyRef = inject(DestroyRef);

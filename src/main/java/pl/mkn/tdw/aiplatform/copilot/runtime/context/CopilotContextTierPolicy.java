@@ -1,6 +1,7 @@
 package pl.mkn.tdw.aiplatform.copilot.runtime.context;
 
 import com.github.copilot.rpc.SystemMessageConfig;
+import com.github.copilot.rpc.ToolDefinition;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -47,6 +48,16 @@ public class CopilotContextTierPolicy {
         var preference = preparedSession.contextTierPreference() != null
                 ? preparedSession.contextTierPreference()
                 : CopilotContextTierPreference.AUTO;
+        if (properties.modelProvider().custom()) {
+            if (preference == CopilotContextTierPreference.LONG_CONTEXT_REQUIRED) {
+                var meta = properties.modelProvider().getModels().get(modelId);
+                var estimate = estimateInitialContext(preparedSession, settings);
+                if (meta == null || !meta.longContext() || estimate.totalTokens() >= meta.contextWindowTokens()
+                        || estimate.promptTokens() >= meta.maxPromptTokens())
+                    throw new CopilotRequiredContextTierException("Brak potwierdzonego dużego okna dla przygotowanego promptu modelu " + modelId);
+            }
+            return unsupported(false, CopilotContextTierPreference.AUTO, modelId, "Model dostawcy używa natywnego okna kontekstu.");
+        }
         if (!settings.isEnabled()) {
             if (preference == CopilotContextTierPreference.LONG_CONTEXT_REQUIRED) {
                 throw new CopilotRequiredContextTierException(
@@ -57,7 +68,7 @@ public class CopilotContextTierPolicy {
             return unsupported(false, preference, modelId, "Platform context-tier policy is disabled.");
         }
 
-        var estimatedTokens = estimateInitialTokens(preparedSession, settings);
+        var estimatedTokens = estimateInitialContext(preparedSession, settings).totalTokens();
         if (preference == CopilotContextTierPreference.LONG_CONTEXT_REQUIRED) {
             var profile = findAnyProfileBestEffort(preparedSession, modelId);
             if (profile != null && !profile.supportsLongContext()) {
@@ -133,15 +144,16 @@ public class CopilotContextTierPolicy {
         );
     }
 
-    private long estimateInitialTokens(
+    private CopilotInitialContextEstimate estimateInitialContext(
             CopilotPreparedSession preparedSession,
             CopilotSdkProperties.ContextTierPolicy settings
     ) {
-        return CopilotInitialContextEstimator.estimate(
-                preparedSession.prompt(), selectedSystemMessage(preparedSession),
-                preparedSession.sessionConfig() != null ? preparedSession.sessionConfig().getTools() : List.of(),
-                settings
-        ).totalTokens();
+        List<ToolDefinition> tools = preparedSession.sessionConfig() != null ? preparedSession.sessionConfig().getTools() : List.of();
+        if (preparedSession.sessionTarget() != null && preparedSession.sessionTarget().existing()
+                && preparedSession.resumeSessionConfig() != null) {
+            tools = preparedSession.resumeSessionConfig().getTools();
+        }
+        return CopilotInitialContextEstimator.estimate(preparedSession.prompt(), selectedSystemMessage(preparedSession), tools, settings);
     }
 
     private SystemMessageConfig selectedSystemMessage(CopilotPreparedSession preparedSession) {
@@ -195,7 +207,8 @@ public class CopilotContextTierPolicy {
         if (preparedSession.sessionConfig() != null && StringUtils.hasText(preparedSession.sessionConfig().getModel())) {
             return preparedSession.sessionConfig().getModel().trim();
         }
-        return StringUtils.hasText(properties.getModel()) ? properties.getModel().trim() : null;
+        var defaultModel = properties.effectiveDefaultModel();
+        return StringUtils.hasText(defaultModel) ? defaultModel.trim() : null;
     }
 
 }

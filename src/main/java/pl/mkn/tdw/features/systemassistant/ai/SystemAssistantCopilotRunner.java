@@ -7,8 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import pl.mkn.tdw.agenttools.openapi.OpenApiToolSetFactory;
 import pl.mkn.tdw.aiplatform.copilot.runtime.*;
-import pl.mkn.tdw.aiplatform.copilot.runtime.auth.CopilotLocalTokenMissingException;
-import pl.mkn.tdw.aiplatform.copilot.runtime.auth.CopilotPatSource;
+import pl.mkn.tdw.aiplatform.copilot.runtime.auth.CopilotAccessTokenResolver;
 import pl.mkn.tdw.aiplatform.copilot.runtime.auth.CopilotRunAuth;
 import pl.mkn.tdw.aiplatform.copilot.runtime.execution.CopilotSdkExecutionGateway;
 import pl.mkn.tdw.aiplatform.copilot.tools.CopilotSdkToolFactory;
@@ -29,7 +28,7 @@ import java.util.function.Consumer;
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "system-assistant.enabled", havingValue = "true")
 public class SystemAssistantCopilotRunner implements SystemAssistantAiPort {
-    private final CopilotPatSource patSource;
+    private final CopilotAccessTokenResolver tokenResolver;
     private final CopilotSdkToolFactory sdkTools;
     private final OpenApiToolSetFactory tools;
     private final CopilotRunPreparationService preparation;
@@ -39,8 +38,7 @@ public class SystemAssistantCopilotRunner implements SystemAssistantAiPort {
 
     @Override
     public void requireReady() {
-        if (patSource.currentPat() == null || patSource.currentPat().isBlank())
-            throw new CopilotLocalTokenMissingException();
+        tokenResolver.requireReady(CopilotRunAuth.localToken());
     }
 
     public CopilotRunRequest assemble(String turnId, SystemAssistantProfileResources profile,

@@ -3,7 +3,7 @@ package pl.mkn.tdw.features.systemassistant;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.copilot.CopilotClient;
-import com.github.copilot.rpc.ProviderConfig;
+import java.net.URI;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -51,10 +51,10 @@ class SystemAssistantTelemetryCliTest {
         properties.getTelemetry().setCaptureContent(true);
         properties.getTelemetry().setDirectory(directory);
         var factory = new CopilotSessionConfigFactory(properties,
-                auth -> new CopilotAccessToken("synthetic-crm", null, null, true), null,
+                auth -> { throw new AssertionError("Unexpected GitHub credential lookup"); }, null,
                 new CopilotCliExecutableResolver(), new CopilotToolOutputReader(properties, mapper));
         var sessions = new CopilotPreparedSessionFactory(factory);
-        var runner = new SystemAssistantCopilotRunner(() -> "synthetic-crm",
+        var runner = new SystemAssistantCopilotRunner(auth -> null,
                 new CopilotSdkToolFactory(List.of(), mapper, List.of(), null),
                 new OpenApiToolSetFactory((operation, args) -> null, mapper), null, null,
                 new SystemAssistantPrompt(mapper), CopilotSessionCleanup.NO_OP);
@@ -66,9 +66,13 @@ class SystemAssistantTelemetryCliTest {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/v1/chat/completions", exchange -> {
             try (exchange) {
+                if (!"Bearer local-crm".equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
+                    exchange.sendResponseHeaders(401, -1);
+                    return;
+                }
                 requests.add(mapper.readTree(exchange.getRequestBody()));
                 var response = mapper.writeValueAsBytes(Map.of("id", "completion", "object", "chat.completion",
-                        "created", 123, "model", "gpt-4o", "choices", List.of(Map.of("index", 0,
+                        "created", 123, "model", "tdw-private-chat", "choices", List.of(Map.of("index", 0,
                                 "message", Map.of("role", "assistant", "content", "CRM_OK"), "finish_reason", "stop")),
                         "usage", Map.of("prompt_tokens", 100, "completion_tokens", 10, "total_tokens", 110)));
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
@@ -78,17 +82,20 @@ class SystemAssistantTelemetryCliTest {
         });
         server.start();
         try {
-            var provider = new ProviderConfig().setType("openai").setWireApi("completions")
-                    .setBaseUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/v1").setApiKey("local-crm");
+            var provider = properties.modelProvider();
+            provider.setMode(ModelProviderProperties.Mode.OPENAI_COMPATIBLE);
+            provider.setBaseUrl(URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/v1"));
+            provider.setApiKey("local-crm");
+            provider.validate();
             var first = "system-assistant-" + UUID.randomUUID();
             var second = "system-assistant-" + UUID.randomUUID();
             var jobs = List.of(
-                    CompletableFuture.runAsync(() -> runTurn("CRM_TURN_A", first, false, profile, runner, sessions, provider)),
-                    CompletableFuture.runAsync(() -> runTurn("CRM_TURN_C", second, false, profile, runner, sessions, provider)));
+                    CompletableFuture.runAsync(() -> runTurn("CRM_TURN_A", first, false, profile, runner, sessions)),
+                    CompletableFuture.runAsync(() -> runTurn("CRM_TURN_C", second, false, profile, runner, sessions)));
             CompletableFuture.allOf(jobs.toArray(CompletableFuture[]::new)).get(100, TimeUnit.SECONDS);
-            runTurn("CRM_TURN_B", first, true, profile, runner, sessions, provider);
+            runTurn("CRM_TURN_B", first, true, profile, runner, sessions);
             var editedProfile = new SystemAssistantProfileResources("UPDATED_PROFILE_MARKER", List.of(new Skill("crm", "CRM", "Procedura testowa", "UPDATED_SKILL_MARKER")), List.of());
-            runTurn("CRM_TURN_D", first, true, editedProfile, runner, sessions, provider);
+            runTurn("CRM_TURN_D", first, true, editedProfile, runner, sessions);
             try (var files = Files.list(directory)) {
                 assertThat(files.map(path -> path.getFileName().toString())).containsExactlyInAnyOrder(first + ".jsonl", second + ".jsonl");
             }
@@ -96,11 +103,13 @@ class SystemAssistantTelemetryCliTest {
                     .anyMatch(s -> s.contains("CRM_TURN_B")).anyMatch(s -> s.contains("CRM_TURN_D"))
                     .noneMatch(s -> s.contains("CRM_TURN_C"));
             assertThat(chatInputs(directory.resolve(second + ".jsonl"))).singleElement().asString().contains("CRM_TURN_C");
+            assertThat(Files.readString(directory.resolve(first + ".jsonl"))).doesNotContain("local-crm");
             var lastRequest = requests.stream().filter(r -> r.path("messages").toString().contains("CRM_TURN_D")).findFirst().orElseThrow();
             var messages = lastRequest.path("messages").toString();
             assertThat(messages).containsOnlyOnce("CRM_TURN_A").containsOnlyOnce("CRM_TURN_B")
                     .containsOnlyOnce("CRM_TURN_D").doesNotContain("CRM_TURN_C");
             assertThat(requests).hasSize(4).allSatisfy(wire -> {
+                assertThat(wire.path("model").asText()).isEqualTo("tdw-private-chat");
                 var system = wire.path("messages").get(0).path("content").toString();
                 assertThat(system).doesNotContain("SKILL_MARKER").containsOnlyOnce("PROFILE_MARKER").hasSizeLessThan(4000);
                 if (wire == lastRequest) {
@@ -116,17 +125,17 @@ class SystemAssistantTelemetryCliTest {
     }
 
     private void runTurn(String text, String sessionId, boolean followUp, SystemAssistantProfileResources profile, SystemAssistantCopilotRunner runner,
-                         CopilotPreparedSessionFactory sessions, ProviderConfig provider) {
+                         CopilotPreparedSessionFactory sessions) {
         var turn = new SessionTurn(sessionId, followUp, text);
-        var request = new SystemAssistantMessageRequest(text, "crm", "gpt-4o", null, null);
+        var request = new SystemAssistantMessageRequest(text, "crm", "tdw-private-chat", null, null);
         var prepared = sessions.prepare(runner.assemble(text, profile, null, turn, request, null, null, TurnAttachments.EMPTY));
         assertThat(prepared.prompt()).isEqualTo(text);
         assertThat(prepared.sessionTarget().existing()).isEqualTo(followUp);
         try (var client = new CopilotClient(prepared.clientOptions())) {
             client.start().get(30, TimeUnit.SECONDS);
             var opening = prepared.sessionTarget().existing()
-                    ? client.resumeSession(prepared.sessionTarget().sessionId(), prepared.resumeSessionConfig().setProvider(provider))
-                    : client.createSession(prepared.sessionConfig().setProvider(provider));
+                    ? client.resumeSession(prepared.sessionTarget().sessionId(), prepared.resumeSessionConfig())
+                    : client.createSession(prepared.sessionConfig());
             try (var session = opening.get(30, TimeUnit.SECONDS)) {
                 assertThat(session.getSessionId()).isEqualTo(turn.sessionId());
                 var reply = session.sendAndWait(prepared.messageOptions(), 30_000).get(35, TimeUnit.SECONDS);

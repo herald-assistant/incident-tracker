@@ -25,14 +25,14 @@ import {
   AnalysisReportEditRequest,
   AnalysisLogSource,
   ExportState,
-  GitHubAuthStatus,
+  ModelProviderStatus,
   LocalAnalysisRunDetailResponse,
   TransportErrorState
 } from '../../core/models/analysis.models';
 import type { FormTourSource } from '../../core/models/form-tour';
 import { AnalysisApiService } from '../../core/services/analysis-api.service';
 import { AiOptionsApiService } from '../../core/services/ai-options-api.service';
-import { GithubAuthService } from '../../core/services/github-auth.service';
+import { ModelProviderService } from '../../core/services/model-provider.service';
 import { AnalysisRunHistoryApiService } from '../../core/services/analysis-run-history-api.service';
 import {
   buildJobBannerMessage,
@@ -114,7 +114,7 @@ const DEFAULT_ANALYSIS_INPUT_OPTIONS: AnalysisJobInputOptionsResponse = {
 export class AnalysisConsoleComponent implements FormTourSource {
   private readonly analysisApi = inject(AnalysisApiService);
   private readonly aiOptionsApi = inject(AiOptionsApiService);
-  private readonly githubAuth = inject(GithubAuthService);
+  private readonly modelProviderAuth = inject(ModelProviderService);
   private readonly historyApi = inject(AnalysisRunHistoryApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -149,8 +149,8 @@ export class AnalysisConsoleComponent implements FormTourSource {
   readonly isInputOptionsLoading = signal(false);
   readonly inputOptions = signal<AnalysisJobInputOptionsResponse>(DEFAULT_ANALYSIS_INPUT_OPTIONS);
   readonly selectedLogFile = signal<File | null>(null);
-  readonly githubAuthStatus = signal<GitHubAuthStatus | null>(null);
-  readonly githubAuthError = signal('');
+  readonly modelProviderStatus = signal<ModelProviderStatus | null>(null);
+  readonly modelProviderError = signal('');
   readonly chatNeedsGithubAuth = signal(false);
   readonly copiedPreparedPrompt = signal(false);
 
@@ -176,11 +176,11 @@ export class AnalysisConsoleComponent implements FormTourSource {
     this.loadingLogSource() === 'CSV_UPLOAD' ? 'CSV file' : 'Correlation ID'
   );
   readonly isAnalysisBlockedByAuth = computed(() => {
-    const status = this.githubAuthStatus();
+    const status = this.modelProviderStatus();
     return !status?.configured;
   });
   readonly authBadgeText = computed(() => {
-    const status = this.githubAuthStatus();
+    const status = this.modelProviderStatus();
     if (!status) {
       return 'Copilot: sprawdzanie';
     }
@@ -392,7 +392,7 @@ export class AnalysisConsoleComponent implements FormTourSource {
   }
 
   openCopilotSettings(): void {
-    this.githubAuth.openSettings();
+    this.modelProviderAuth.openSettings();
   }
 
   onLogFileSelected(event: Event): void {
@@ -705,14 +705,14 @@ export class AnalysisConsoleComponent implements FormTourSource {
   }
 
   private loadGithubAuthStatus(): void {
-    this.githubAuthError.set('');
+    this.modelProviderError.set('');
     this.isAiModelOptionsLoading.set(true);
-    this.githubAuth
+    this.modelProviderAuth
       .getStatus()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (status) => {
-          this.githubAuthStatus.set(status);
+          this.modelProviderStatus.set(status);
           if (status.configured) {
             this.loadAiModelOptions();
           } else {
@@ -726,7 +726,7 @@ export class AnalysisConsoleComponent implements FormTourSource {
             error,
             'Nie udało się odczytać statusu PAT Copilota.'
           );
-          this.githubAuthError.set(transportError.message);
+          this.modelProviderError.set(transportError.message);
           this.isAiModelOptionsLoading.set(false);
           this.aiModelCatalog.set(EMPTY_ANALYSIS_AI_MODEL_OPTIONS);
           this.syncAiModelSelection();
@@ -755,7 +755,7 @@ export class AnalysisConsoleComponent implements FormTourSource {
             'Nie udało się pobrać listy modeli AI.'
           );
           this.applyGithubAuthError(transportError.code);
-          this.githubAuthError.set(transportError.message);
+          this.modelProviderError.set(transportError.message);
           this.aiModelCatalog.set(EMPTY_ANALYSIS_AI_MODEL_OPTIONS);
           this.syncAiModelSelection();
           this.syncReasoningEffortSelection();
@@ -1158,7 +1158,7 @@ export class AnalysisConsoleComponent implements FormTourSource {
       return;
     }
 
-    this.githubAuthStatus.set({
+    this.modelProviderStatus.set({
       configured: false,
       settingsUrl: '/workspace-settings'
     });

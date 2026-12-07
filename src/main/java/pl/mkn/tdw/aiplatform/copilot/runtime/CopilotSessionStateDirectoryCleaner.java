@@ -21,7 +21,14 @@ class CopilotSessionStateDirectoryCleaner {
     private final CopilotSdkProperties properties;
 
     void deleteSessionStateDirectory(String sessionId) {
-        sessionStateDirectory(sessionId).ifPresent(this::deleteDirectory);
+        sessionStateDirectory(sessionId).ifPresent(directory -> {
+            deleteDirectory(directory);
+            try {
+                Files.deleteIfExists(ModelProviderSessionBinding.file(properties, sessionId));
+            } catch (IOException e) {
+                throw new IllegalStateException("Nie udało się usunąć przypisania dostawcy sesji.", e);
+            }
+        });
     }
 
     private java.util.Optional<Path> sessionStateDirectory(String sessionId) {

@@ -2,10 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { GithubAuthService } from './github-auth.service';
+import { ModelProviderService } from './model-provider.service';
 
-describe('GithubAuthService', () => {
-  let service: GithubAuthService;
+describe('ModelProviderService', () => {
+  let service: ModelProviderService;
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -13,7 +13,7 @@ describe('GithubAuthService', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()]
     });
 
-    service = TestBed.inject(GithubAuthService);
+    service = TestBed.inject(ModelProviderService);
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -29,7 +29,7 @@ describe('GithubAuthService', () => {
       configured = status.configured;
     });
 
-    const request = http.expectOne('/api/auth/github/status');
+    const request = http.expectOne('/api/analysis/ai/provider');
     expect(request.request.method).toBe('GET');
     request.flush({
       configured: true,

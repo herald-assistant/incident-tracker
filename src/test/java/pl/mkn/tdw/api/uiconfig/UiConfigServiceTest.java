@@ -10,7 +10,7 @@ class UiConfigServiceTest {
     @Test
     void shouldUseDefaultTitleWithoutSubtitleWhenTitleIsNotConfigured() {
         var properties = new UiConfigProperties();
-        var service = new UiConfigService(properties, sourceCodeProperties("main"));
+        var service = new UiConfigService(new pl.mkn.tdw.aiplatform.copilot.runtime.ModelProviderProperties(), properties, sourceCodeProperties("main"));
 
         var response = service.currentConfig();
 
@@ -24,7 +24,7 @@ class UiConfigServiceTest {
     void shouldUseConfiguredTitleAndDefaultSubtitleWhenTitleIsConfigured() {
         var properties = new UiConfigProperties();
         properties.setTitle("  CRM Operations Workspace  ");
-        var service = new UiConfigService(properties, sourceCodeProperties("crm-release"));
+        var service = new UiConfigService(new pl.mkn.tdw.aiplatform.copilot.runtime.ModelProviderProperties(), properties, sourceCodeProperties("crm-release"));
 
         var response = service.currentConfig();
 

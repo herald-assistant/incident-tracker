@@ -1,5 +1,7 @@
 # System Assistant — runtime
 
+Konfigurację modeli, katalogu i wznowienia sesji opisuje [Dostawca modeli AI w TDW](model-provider.md).
+
 ## Zakres produktu
 
 System Assistant jest samodzielnym chatem operacyjnym. Nie wymaga initial
@@ -554,7 +556,7 @@ Analysis History. Nie ma importu rozmowy z pliku.
 
 ## Tura AI
 
-1. API sprawdza PAT Copilota i przyjmuje jedną aktywną turę na rozmowę.
+1. API sprawdza gotowość aktywnego dostawcy modeli i przyjmuje jedną aktywną turę na rozmowę.
 2. Pod blokadą rozmowy pobiera aktualny snapshot konfiguracji i rozwiązuje profileId, dopisuje USER
    i IN_PROGRESS assistant, a następnie oddaje wykonanie do lokalnej kolejki.
 3. Callbacki tury zamykają jej niemutowalne operacje i przypisania Auth. Późniejsza edycja nie

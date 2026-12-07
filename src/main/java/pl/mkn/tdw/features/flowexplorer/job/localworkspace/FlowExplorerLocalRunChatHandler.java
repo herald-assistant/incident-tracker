@@ -86,7 +86,7 @@ public class FlowExplorerLocalRunChatHandler implements LocalAnalysisRunChatHand
         var snapshot = validatedSnapshot(indexEntry, record.continuation(), envelope);
         var authRef = authRef(record.continuation());
 
-        accessTokenResolver.resolve(runAuthMapper.toRunAuth(authRef));
+        accessTokenResolver.requireReady(runAuthMapper.toRunAuth(authRef));
 
         var userMessageId = UUID.randomUUID().toString();
         var assistantMessageId = UUID.randomUUID().toString();
@@ -242,7 +242,7 @@ public class FlowExplorerLocalRunChatHandler implements LocalAnalysisRunChatHand
     }
 
     private AnalysisAiAuthRef authRef(LocalAnalysisRunContinuation continuation) {
-        return AnalysisAiAuthRef.localToken(null);
+        return AnalysisAiAuthRef.forContinuation(continuation.authMode(), continuation.authPrincipalRef());
     }
 
     private FlowExplorerJobStateSnapshot appendCompletedChat(

@@ -188,41 +188,41 @@
         </div>
       }
 
-      @if (modeControl.value === 'DEEP' && githubAuthStatus()) {
+      @if (modeControl.value === 'DEEP' && modelProviderStatus()) {
         <section
           class="runtime-auth-card"
-          [class.runtime-auth-card--connected]="githubAuthStatus()?.configured"
+          [class.runtime-auth-card--connected]="modelProviderStatus()?.configured"
           aria-live="polite"
         >
           <span class="material-symbols-outlined" aria-hidden="true">
-            {{ githubAuthBlocked() ? 'lock' : 'verified_user' }}
+            {{ modelProviderBlocked() ? 'lock' : 'verified_user' }}
           </span>
           <div>
             <strong>
-              @if (githubAuthBlocked()) {
+              @if (modelProviderBlocked()) {
                 Dodaj fine-grained PAT przed analizą
               } @else {
-                GitHub Copilot gotowy
+                {{ modelProviderStatus()?.endpoint || 'GitHub Copilot' }} gotowy
               }
             </strong>
             <p>
-              @if (githubAuthBlocked()) {
+              @if (modelProviderBlocked()) {
                 Wprowadź własny token w Workspace Settings.
               } @else {
-                Token jest zapisany w ustawieniach workspace.
+                {{ modelProviderStatus()?.endpoint ? 'Dostawcę skonfigurowano w properties TDW.' : 'Token jest zapisany w ustawieniach workspace.' }}
               }
             </p>
           </div>
-          @if (githubAuthBlocked()) {
+          @if (modelProviderBlocked()) {
             <button type="button" class="primary-button" (click)="openCopilotSettings()">
               Workspace Settings
             </button>
           }
         </section>
       }
-      @if (modeControl.value === 'DEEP' && githubAuthError()) {
+      @if (modeControl.value === 'DEEP' && modelProviderError()) {
         <div class="runtime-message runtime-message--warning" role="status">
-          {{ githubAuthError() }}
+          {{ modelProviderError() }}
         </div>
       }
 

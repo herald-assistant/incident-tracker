@@ -82,7 +82,7 @@ public class IncidentAnalysisLocalRunChatHandler implements LocalAnalysisRunChat
         var authRef = authRef(record.continuation());
         var chatRequest = chatRequest(snapshot, record.continuation(), message, authRef);
 
-        accessTokenResolver.resolve(runAuthMapper.toRunAuth(authRef));
+        accessTokenResolver.requireReady(runAuthMapper.toRunAuth(authRef));
 
         var userMessageId = UUID.randomUUID().toString();
         var assistantMessageId = UUID.randomUUID().toString();
@@ -176,7 +176,7 @@ public class IncidentAnalysisLocalRunChatHandler implements LocalAnalysisRunChat
     }
 
     private AnalysisAiAuthRef authRef(LocalAnalysisRunContinuation continuation) {
-        return AnalysisAiAuthRef.localToken(null);
+        return AnalysisAiAuthRef.forContinuation(continuation.authMode(), continuation.authPrincipalRef());
     }
 
     private AnalysisAiChatRequest chatRequest(

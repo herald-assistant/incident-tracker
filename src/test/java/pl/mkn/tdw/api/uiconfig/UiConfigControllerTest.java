@@ -26,7 +26,7 @@ class UiConfigControllerTest {
                 "CRM Operations Workspace",
                 "Team Delivery Workspace",
                 "Team Delivery Workspace",
-                "crm-release", true, false
+                "crm-release", true, false, null
         ));
 
         mockMvc.perform(get("/api/ui/config"))

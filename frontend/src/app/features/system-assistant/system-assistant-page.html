@@ -37,7 +37,7 @@
           [messageAttachmentNames]="messageAttachmentNames()" [pendingAttachmentNames]="pendingAttachmentNames()" [uploadingAttachments]="uploading()"
           [error]="chatError()" [needsAuth]="!authReady()" [compact]="true" [staticPanel]="true" [openByDefault]="true"
           ariaLabel="Rozmowa System Assistant" emptyText=""
-          placeholder="Wiadomość…" unavailableMessage="Sprawdź dostępność feature'a, model i PAT Copilota w Workspace Settings."
+          placeholder="Wiadomość…" unavailableMessage="Sprawdź dostępność profilu, modelu i konfigurację dostawcy AI."
           (sendMessage)="send($event)" (clearError)="chatError.set('')" (connectAuth)="auth.openSettings()">
           <span chatActions>
             <input #attachmentInput hidden type="file" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.pdf,.docx" aria-label="Wybierz załączniki"

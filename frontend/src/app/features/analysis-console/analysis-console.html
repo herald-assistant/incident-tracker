@@ -110,7 +110,7 @@
           <app-ai-execution-controls data-form-tour="incident-ai"
             modelInputId="aiModel" reasoningInputId="reasoningEffort"
             [catalog]="aiModelCatalog()" [model]="aiModelControl.value" [reasoningEffort]="reasoningEffortControl.value"
-            [loading]="isAiModelOptionsLoading()" [unavailable]="!!githubAuthError()"
+            [loading]="isAiModelOptionsLoading()" [unavailable]="!!modelProviderError()"
             [modelDisabled]="aiModelControl.disabled" [reasoningDisabled]="reasoningEffortControl.disabled"
             (modelChange)="selectAiModel($event)" (reasoningEffortChange)="selectReasoningEffort($event)"
             (modelTouched)="aiModelControl.markAsTouched()" (reasoningTouched)="reasoningEffortControl.markAsTouched()" />
@@ -170,7 +170,7 @@
           </div>
         </div>
 
-        @if (githubAuthStatus() && !githubAuthStatus()?.configured) {
+        @if (modelProviderStatus() && !modelProviderStatus()?.configured) {
           <div class="github-auth-panel">
             <div>
               <p class="github-auth-panel__title">{{ authPanelTitle() }}</p>
@@ -182,8 +182,8 @@
           </div>
         }
 
-        @if (githubAuthError()) {
-          <p class="form-error">{{ githubAuthError() }}</p>
+        @if (modelProviderError()) {
+          <p class="form-error">{{ modelProviderError() }}</p>
         }
 
         @if (formError()) {

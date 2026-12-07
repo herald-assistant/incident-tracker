@@ -84,7 +84,7 @@
         </div>
       </div>
 
-      @if (githubAuthStatus() && !githubAuthStatus()?.configured) {
+      @if (modelProviderStatus() && !modelProviderStatus()?.configured) {
         <div class="runtime-message runtime-message--warning" role="status">
           <span>Dodaj fine-grained PAT w Workspace Settings przed analizą.</span>
           <button type="button" class="secondary-button" (click)="openCopilotSettings()">
@@ -94,9 +94,9 @@
         </div>
       }
 
-      @if (githubAuthError()) {
+      @if (modelProviderError()) {
         <div class="runtime-message runtime-message--warning" role="status">
-          {{ githubAuthError() }}
+          {{ modelProviderError() }}
         </div>
       }
 

@@ -108,6 +108,21 @@ class CopilotInitialContextModelSelectorTest {
                 .sessionConfigRequest().modelSelection().model()).isEqualTo("crm-default");
     }
 
+    @Test
+    void selectsNativeLargeWindowUsingTheConfiguredPromptBudget() {
+        var sdk = settings();
+        var provider = sdk.modelProvider();
+        provider.setMode(pl.mkn.tdw.aiplatform.copilot.runtime.ModelProviderProperties.Mode.OPENAI_COMPATIBLE);
+        provider.setModels(Map.of("crm-extended", new pl.mkn.tdw.aiplatform.copilot.runtime.ModelProviderProperties.Capabilities(
+                PLATFORM_TOKENS + 200, PLATFORM_TOKENS + 180, true, List.of("high"))));
+        var catalogs = List.of(models(false).get(0), new CopilotModelOption("crm-extended", "extended", true,
+                List.of("high"), null, PLATFORM_TOKENS + 200, 0, "", null, PLATFORM_TOKENS + 180, 0));
+        var selector = selector(sdk, catalogs);
+        assertThat(selector.select(request(90, new ArrayList<>()), OVERFLOW).sessionConfigRequest().modelSelection()).isEqualTo(OVERFLOW);
+        assertThatThrownBy(() -> selector.select(request(185, new ArrayList<>()), OVERFLOW))
+                .isInstanceOf(CopilotRequiredContextTierException.class);
+    }
+
     private CopilotSdkProperties settings() {
         var properties = new CopilotSdkProperties();
         properties.getContextTier().setEstimatedCharactersPerToken(1);

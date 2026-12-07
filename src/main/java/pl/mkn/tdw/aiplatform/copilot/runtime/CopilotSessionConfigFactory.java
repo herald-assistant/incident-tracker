@@ -53,7 +53,6 @@ public class CopilotSessionConfigFactory {
     }
 
     public CopilotClientOptions clientOptions(CopilotRunAuth auth, String sessionId) {
-        var accessToken = accessTokenResolver.resolve(auth);
         var githubHost = properties.resolvedGithubHost();
         var environment = new HashMap<>(System.getenv());
         // CLI auto-detects exporters from these variables even when there is no session to trace.
@@ -63,13 +62,13 @@ public class CopilotSessionConfigFactory {
         environment.put("COPILOT_GH_HOST", githubHost);
         var clientOptions = new CopilotClientOptions()
                 .setUseLoggedInUser(false)
-                .setGitHubToken(accessToken.value())
                 .setCwd(properties.getWorkingDirectory())
                 .setCliPath(cliExecutableResolver.resolve(
                         properties.getCliPath(),
                         properties.getWorkingDirectory()
                 ));
 
+        if (!properties.modelProvider().custom()) clientOptions.setGitHubToken(accessTokenResolver.resolve(auth).value());
         clientOptions.setCopilotHome(properties.resolvedCopilotHome().toString());
 
         var telemetry = properties.getTelemetry();
@@ -125,6 +124,7 @@ public class CopilotSessionConfigFactory {
         if (StringUtils.hasText(reasoningEffort)) {
             sessionConfig.setReasoningEffort(reasoningEffort);
         }
+        if (properties.modelProvider().custom()) sessionConfig.setProvider(properties.modelProvider().sdkProvider(model, reasoningEffort));
         return sessionConfig;
     }
 
@@ -159,6 +159,7 @@ public class CopilotSessionConfigFactory {
         if (StringUtils.hasText(reasoningEffort)) {
             resumeSessionConfig.setReasoningEffort(reasoningEffort);
         }
+        if (properties.modelProvider().custom()) resumeSessionConfig.setProvider(properties.modelProvider().sdkProvider(model, reasoningEffort));
         return resumeSessionConfig;
     }
 
@@ -203,7 +204,7 @@ public class CopilotSessionConfigFactory {
     private String selectedModel(CopilotModelSelection modelSelection) {
         return modelSelection != null && StringUtils.hasText(modelSelection.model())
                 ? modelSelection.model()
-                : properties.getModel();
+                : properties.effectiveDefaultModel();
     }
 
     private String selectedReasoningEffort(CopilotModelSelection modelSelection) {
@@ -213,7 +214,7 @@ public class CopilotSessionConfigFactory {
         if (modelSelection != null && StringUtils.hasText(modelSelection.model())) {
             return null;
         }
-        return properties.getReasoningEffort();
+        return properties.effectiveDefaultReasoningEffort();
     }
 
     private List<String> platformSkillDirectories() {

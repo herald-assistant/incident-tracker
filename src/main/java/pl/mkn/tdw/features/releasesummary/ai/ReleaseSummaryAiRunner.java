@@ -34,8 +34,8 @@ public class ReleaseSummaryAiRunner {
     }
 
     private CopilotModelSelection selectedModel(ReleaseSummaryRequest request) {
-        var model=new CopilotModelSelection(request.model()!=null?request.model():properties.getModel(),
-                request.reasoningEffort()!=null?request.reasoningEffort():request.model()!=null?null:properties.getReasoningEffort());
+        var model=new CopilotModelSelection(request.model()!=null?request.model():properties.effectiveDefaultModel(),
+                request.reasoningEffort()!=null?request.reasoningEffort():request.model()!=null?null:properties.effectiveDefaultReasoningEffort());
         if(model.model()==null||model.model().isBlank())throw new ReleaseSummaryException("MODEL_REQUIRED",
                 "Wybierz model AI, aby przygotować raport. Analiza AI nie została uruchomiona.");
         return model;

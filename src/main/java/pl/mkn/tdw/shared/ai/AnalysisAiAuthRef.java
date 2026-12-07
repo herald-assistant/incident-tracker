@@ -31,6 +31,12 @@ public record AnalysisAiAuthRef(
         );
     }
 
+    public static AnalysisAiAuthRef forContinuation(String mode, String principal) {
+        if ("MODEL_PROVIDER".equals(mode))
+            return new AnalysisAiAuthRef("openai-compatible", mode, principal, principal, false);
+        return localToken(null);
+    }
+
     private static String normalize(String value) {
         return StringUtils.hasText(value) ? value.trim() : null;
     }

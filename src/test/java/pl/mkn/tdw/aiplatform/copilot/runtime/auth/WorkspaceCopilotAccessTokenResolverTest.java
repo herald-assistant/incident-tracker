@@ -14,7 +14,7 @@ class WorkspaceCopilotAccessTokenResolverTest {
     @Test
     void requiresFineGrainedPatAndUsesCurrentWorkspaceValue() {
         var value = new AtomicReference<String>();
-        var resolver = new WorkspaceCopilotAccessTokenResolver(value::get);
+        var resolver = new WorkspaceCopilotAccessTokenResolver(value::get, new pl.mkn.tdw.aiplatform.copilot.runtime.ModelProviderProperties());
 
         assertThrows(CopilotLocalTokenMissingException.class,
                 () -> resolver.resolve(CopilotRunAuth.localToken()));

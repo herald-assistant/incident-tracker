@@ -1,5 +1,7 @@
 # Behavior Change Assessment Runtime Flow
 
+Konfigurację modeli, katalogu i wznowienia sesji opisuje [Dostawca modeli AI w TDW](model-provider.md).
+
 ## Cel i kontrakt
 
 `Behavior Change Assessment` ocenia zlozonosc dostarczonych zmian w dzialaniu

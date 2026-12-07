@@ -64,7 +64,7 @@ class CopilotSdkContextTierLiveTest {
                 .setCopilotHome(copilotHome.toString())
                 .setUseLoggedInUser(false)
                 .setGitHubToken(new WorkspaceCopilotAccessTokenResolver(
-                        () -> settingsStore.read().copilot().localGithubToken())
+                        () -> settingsStore.read().copilot().localGithubToken(), new ModelProviderProperties())
                         .resolve(CopilotRunAuth.localToken()).value());
     }
 

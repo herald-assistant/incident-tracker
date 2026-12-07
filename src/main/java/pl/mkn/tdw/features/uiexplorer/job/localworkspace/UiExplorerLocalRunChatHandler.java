@@ -95,7 +95,7 @@ public class UiExplorerLocalRunChatHandler implements LocalAnalysisRunChatHandle
                     "UI Explorer continuation context does not match the saved report.", null);
         }
         var authRef = authRef(record.continuation());
-        accessTokenResolver.resolve(runAuthMapper.toRunAuth(authRef));
+        accessTokenResolver.requireReady(runAuthMapper.toRunAuth(authRef));
 
         var assistantId = UUID.randomUUID().toString();
         var startedAt = Instant.now();
@@ -215,7 +215,7 @@ public class UiExplorerLocalRunChatHandler implements LocalAnalysisRunChatHandle
     }
 
     private AnalysisAiAuthRef authRef(LocalAnalysisRunContinuation continuation) {
-        return AnalysisAiAuthRef.localToken(null);
+        return AnalysisAiAuthRef.forContinuation(continuation.authMode(), continuation.authPrincipalRef());
     }
 
     private UiExplorerJobStateSnapshot appendCompletedChat(

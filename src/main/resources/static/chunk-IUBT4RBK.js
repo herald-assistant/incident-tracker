@@ -1,0 +1,1 @@
+import{k as r}from"./chunk-CAEQVWIB.js";import{Y as e,ba as o}from"./chunk-KGUCWBFW.js";var i=class t{http=o(r);getStatus(){return this.http.get("/api/analysis/ai/provider")}openSettings(){window.location.assign("/workspace-settings")}static \u0275fac=function(a){return new(a||t)};static \u0275prov=e({token:t,factory:t.\u0275fac,providedIn:"root"})};export{i as a};

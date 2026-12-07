@@ -78,7 +78,7 @@ describe('SystemAssistantPage', () => {
     const fixture = TestBed.createComponent(SystemAssistantPage); fixture.detectChanges();
     loadConfiguration(configuration);
     http.expectOne('/api/analysis/ai/options').flush({ defaultModel: 'test-model', defaultReasoningEffort: '', defaultReasoningEfforts: [], models: [] });
-    http.expectOne('/api/auth/github/status').flush({ configured: true, settingsUrl: '/workspace-settings' });
+    http.expectOne('/api/analysis/ai/provider').flush({ configured: true, settingsUrl: '/workspace-settings' });
     fixture.componentInstance.profileId.set('test_profile'); fixture.detectChanges();
     if (fixture.componentInstance.embedded) { http.expectOne('/api/analysis/runs').flush({runs}); fixture.detectChanges(); }
     return fixture;
@@ -256,7 +256,7 @@ describe('SystemAssistantPage', () => {
     if (!configFirst) http.expectOne('/api/system-assistant/conversations/saved-chat').flush(savedConversation('crm_selected'));
     loadConfiguration({profiles: [{...testProfile, id: 'crm_selected', urlPattern: 'https://crm.example/tickets/*'}]});
     http.expectOne('/api/analysis/ai/options').flush({defaultModel: 'test-model', models: []});
-    http.expectOne('/api/auth/github/status').flush({configured: true});
+    http.expectOne('/api/analysis/ai/provider').flush({configured: true});
     if (configFirst) {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('textarea').value).toBe(loginMessage);
@@ -293,7 +293,7 @@ describe('SystemAssistantPage', () => {
     http.expectOne('/api/system-assistant/conversations/saved-chat').flush(savedConversation('crm_selected'));
     loadLoginConfiguration(); fixture.detectChanges();
     http.expectNone(request => request.method === 'POST');
-    http.expectOne('/api/auth/github/status').flush({configured: true}); fixture.detectChanges();
+    http.expectOne('/api/analysis/ai/provider').flush({configured: true}); fixture.detectChanges();
     http.expectOne('/api/system-assistant/conversations/saved-chat/messages').flush(savedConversation('crm_selected'));
     fixture.detectChanges(); fixture.detectChanges();
     http.expectNone(request => request.method === 'POST'); fixture.destroy();
@@ -302,7 +302,7 @@ describe('SystemAssistantPage', () => {
   it.each([false, true])('stops a second login requirement instead of looping (embedded=%s)', embedded => {
     const fixture = returningFromLogin(embedded);
     http.expectOne('/api/system-assistant/conversations/saved-chat').flush(savedConversation('crm_selected'));
-    loadLoginConfiguration(); http.expectOne('/api/auth/github/status').flush({configured: true}); fixture.detectChanges();
+    loadLoginConfiguration(); http.expectOne('/api/analysis/ai/provider').flush({configured: true}); fixture.detectChanges();
     http.expectOne('/api/system-assistant/conversations/saved-chat/messages').flush(
       {code: 'AUTH_LOGIN_REQUIRED', authProfileId: 'crm_oidc'}, {status: 409, statusText: 'Conflict'});
     fixture.detectChanges();
@@ -317,7 +317,7 @@ describe('SystemAssistantPage', () => {
   it.each([false, true])('reconciles a failed resumed POST without another send (embedded=%s)', embedded => {
     const fixture = returningFromLogin(embedded);
     http.expectOne('/api/system-assistant/conversations/saved-chat').flush(savedConversation('crm_selected'));
-    loadLoginConfiguration(); http.expectOne('/api/auth/github/status').flush({configured: true}); fixture.detectChanges();
+    loadLoginConfiguration(); http.expectOne('/api/analysis/ai/provider').flush({configured: true}); fixture.detectChanges();
     http.expectOne('/api/system-assistant/conversations/saved-chat/messages').flush({}, {status: 503, statusText: 'Unavailable'});
     http.expectOne('/api/system-assistant/conversations/saved-chat').flush(savedConversation('crm_selected')); fixture.detectChanges();
     expect(fixture.componentInstance.unsentMessage()).toBe(loginMessage);
@@ -330,7 +330,7 @@ describe('SystemAssistantPage', () => {
     const load = http.expectOne('/api/system-assistant/conversations/saved-chat');
     if (blocker === 'load_failed') load.flush({}, {status: 503, statusText: 'Unavailable'});
     else load.flush(savedConversation('crm_selected'));
-    loadLoginConfiguration(); http.expectOne('/api/auth/github/status').flush({configured: blocker !== 'pat_missing'});
+    loadLoginConfiguration(); http.expectOne('/api/analysis/ai/provider').flush({configured: blocker !== 'pat_missing'});
     if (blocker === 'busy') page.conversation.update(value => ({...value!, busy: true}));
     if (blocker === 'profile_changed') page.conversation.set(savedConversation('other'));
     fixture.detectChanges(); expect(fixture.nativeElement.querySelector('textarea').value).toBe(loginMessage);
@@ -342,7 +342,7 @@ describe('SystemAssistantPage', () => {
   it.each([false, true])('cancels the queued resume when the operator sends another message (embedded=%s)', embedded => {
     const fixture = returningFromLogin(embedded);
     http.expectOne('/api/system-assistant/conversations/saved-chat').flush(savedConversation('crm_selected'));
-    loadLoginConfiguration(); http.expectOne('/api/auth/github/status').flush({configured: true});
+    loadLoginConfiguration(); http.expectOne('/api/analysis/ai/provider').flush({configured: true});
     fixture.componentInstance.send('Inne polecenie');
     const sent = http.expectOne('/api/system-assistant/conversations/saved-chat/messages');
     expect(sent.request.body.message).toBe('Inne polecenie'); sent.flush(savedConversation('crm_selected')); fixture.detectChanges();
@@ -360,7 +360,7 @@ describe('SystemAssistantPage', () => {
       http.expectOne('/api/system-assistant/conversations/saved-chat').flush(savedConversation('crm_selected'));
       loadConfiguration({profiles: [{...testProfile, id: 'crm_selected'}]});
       http.expectOne('/api/analysis/ai/options').flush({defaultModel: 'test-model', models: []});
-      http.expectOne('/api/auth/github/status').flush({configured: true}); fixture.detectChanges();
+      http.expectOne('/api/analysis/ai/provider').flush({configured: true}); fixture.detectChanges();
       return fixture;
     };
     const first = openReturn();
@@ -394,7 +394,7 @@ describe('SystemAssistantPage', () => {
     http.expectOne('/api/system-assistant/conversations/saved-chat').flush(savedConversation('crm_selected'));
     loadConfiguration({profiles: [{...testProfile, id: 'crm_selected', urlPattern: 'https://crm.example/customers/*'}]});
     http.expectOne('/api/analysis/ai/options').flush({defaultModel: 'test-model', models: []});
-    http.expectOne('/api/auth/github/status').flush({configured: true}); fixture.detectChanges();
+    http.expectOne('/api/analysis/ai/provider').flush({configured: true}); fixture.detectChanges();
     expect(page.conversation()?.id).toBe('saved-chat'); expect(page.historyOpen()).toBe(false);
     expect(page.ingress.context()).toBeNull(); expect(page.selectedProfileId()).toBe(embedded ? '' : 'crm_selected');
     expect(page.canChat()).toBe(!embedded); expect(fixture.nativeElement.querySelector('textarea').value).toBe('');
@@ -500,7 +500,7 @@ describe('SystemAssistantPage', () => {
     parentPage = {...currentIngress, url: currentIngress.url + '-another'};
     const fixture = returningFromLogin(true);
     http.expectOne('/api/system-assistant/conversations/saved-chat').flush(savedConversation('crm_selected'));
-    loadLoginConfiguration(); http.expectOne('/api/auth/github/status').flush({configured: true}); fixture.detectChanges();
+    loadLoginConfiguration(); http.expectOne('/api/analysis/ai/provider').flush({configured: true}); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('textarea').value).toBe(loginMessage);
     expect(fixture.componentInstance.pageUrl()).toBe(parentPage.url); expect(fixture.componentInstance.busy()).toBe(false);
     http.expectNone(req => req.url.endsWith('/messages')); fixture.destroy();
@@ -1309,7 +1309,7 @@ describe('SystemAssistantPage', () => {
     const fixture = TestBed.createComponent(SystemAssistantPage); fixture.detectChanges();
     http.expectOne('/api/system-assistant/configuration').flush({ code: 'CONFIGURATION_UNAVAILABLE', message: 'Uszkodzony plik' }, { status: 503, statusText: 'Unavailable' });
     http.expectOne('/api/analysis/ai/options').flush({ defaultModel: 'test-model', models: [], defaultReasoningEffort: '', defaultReasoningEfforts: [] });
-    http.expectOne('/api/auth/github/status').flush({ configured: true });
+    http.expectOne('/api/analysis/ai/provider').flush({ configured: true });
     const page = fixture.componentInstance; const editor = configurationEditor(fixture);
     expect(page.ready()).toBe(true); expect(page.canChat()).toBe(false); expect(page.dirty()).toBe(false);
     const empty = {apis: [], skills: [], profiles: [], authProfiles: []};

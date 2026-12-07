@@ -82,21 +82,10 @@ preferencje requestu mieszkaja w `shared.ai`.
 (`correlationId`, `environment`, `gitLabBranch`, `gitLabGroup`) pochodzi z
 zakonczonego joba i ukrytego requestu AI zapisanego po finalnej analizie.
 
-Status PAT Copilota jest dostepny przez shared/operator API:
-
-```http
-GET /api/auth/github/status
-```
-
-Operator zapisuje fine-grained PAT (`github_pat_`) w Workspace Settings.
-Backend odczytuje go stamtad przy kazdym nowym uruchomieniu i kontynuacji.
-Frontend nie dostaje tokena poza ekranem ustawien ani SDK-specific typu.
-
-`AnalysisJobFacade` przed utworzeniem joba sprawdza, czy aktualny PAT jest
-dostepny. `AnalysisAiAuthRef` pozostaje niejawna, nietajna referencja do
-Workspace Settings; do background flow nie trafia token. Follow-up chat
-reuse'uje `authRef` zapisany w `InitialAnalysisRequest`, ale runtime zawsze
-odczytuje aktualny PAT z Workspace Settings.
+Gotowość do startu i follow-up określa aktywny dostawca. Frontend pobiera
+`GET /api/analysis/ai/provider`. Tryb Copilot czyta aktualny PAT z Workspace
+Settings, a tryb openai-compatible używa klucza skonfigurowanego w properties.
+Referencja autoryzacji zapisana przy analizie zawiera wyłącznie nietajne dane.
 
 Pozostale shared/operator wejscia, np. `/api/database/*`,
 `/api/operational-context/*`, GitLab/Elasticsearch helper endpoints i route'y

@@ -232,7 +232,7 @@ class SystemAssistantAttachmentsTest {
         var prepared = new CopilotPreparedSession("turn", new CopilotClientOptions(), new SessionConfig(), options, "prompt", Map.of());
         when(preparation.prepare(any())).thenReturn(prepared);
         when(gateway.execute(prepared)).thenReturn(new CopilotExecutionResult("Gotowe", null));
-        var runner = new SystemAssistantCopilotRunner(() -> "fixture", new CopilotSdkToolFactory(List.of(), mapper, List.of(), null),
+        var runner = new SystemAssistantCopilotRunner(auth -> null, new CopilotSdkToolFactory(List.of(), mapper, List.of(), null),
                 new OpenApiToolSetFactory((execution, arguments) -> null, mapper), preparation, gateway,
                 new SystemAssistantPrompt(mapper), CopilotSessionCleanup.NO_OP);
         var attachments = SystemAssistantTestSupport.attachments(new OpenApiFile("image.png", "image/png", new byte[]{1, 2, 3}),

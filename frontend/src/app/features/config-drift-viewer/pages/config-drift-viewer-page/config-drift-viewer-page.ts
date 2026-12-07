@@ -24,13 +24,13 @@ import { buildAnalysisShareDocument, buildReportShareDocument, markdownList } fr
 import {
   AnalysisAiModelOptionsResponse,
   ApiErrorResponse,
-  GitHubAuthStatus,
+  ModelProviderStatus,
   LocalAnalysisRunDetailResponse
 } from '../../../../core/models/analysis.models';
 import { AiOptionsApiService } from '../../../../core/services/ai-options-api.service';
 import { AnalysisJobPollingService } from '../../../../core/services/analysis-job-polling.service';
 import { AnalysisRunHistoryApiService } from '../../../../core/services/analysis-run-history-api.service';
-import { GithubAuthService } from '../../../../core/services/github-auth.service';
+import { ModelProviderService } from '../../../../core/services/model-provider.service';
 import {
   defaultReasoningEffortForAiModel,
   EMPTY_ANALYSIS_AI_MODEL_OPTIONS,
@@ -94,7 +94,7 @@ export class ConfigDriftViewerPageComponent implements OnDestroy, FormTourSource
   private readonly aiOptionsApi = inject(AiOptionsApiService);
   private readonly pollingService = inject(AnalysisJobPollingService);
   private readonly historyApi = inject(AnalysisRunHistoryApiService);
-  private readonly githubAuth = inject(GithubAuthService);
+  private readonly modelProviderAuth = inject(ModelProviderService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -119,8 +119,8 @@ export class ConfigDriftViewerPageComponent implements OnDestroy, FormTourSource
   readonly aiModelCatalog = signal<AnalysisAiModelOptionsResponse>(EMPTY_ANALYSIS_AI_MODEL_OPTIONS);
   readonly aiOptionsLoading = signal(true);
   readonly aiOptionsError = signal('');
-  readonly githubAuthStatus = signal<GitHubAuthStatus | null>(null);
-  readonly githubAuthError = signal('');
+  readonly modelProviderStatus = signal<ModelProviderStatus | null>(null);
+  readonly modelProviderError = signal('');
   readonly deepPreflight = signal<ConfigDriftViewerDeepPreflight | null>(null);
   readonly preflightLoading = signal(false);
   readonly preflightError = signal('');
@@ -174,12 +174,12 @@ export class ConfigDriftViewerPageComponent implements OnDestroy, FormTourSource
       && !this.preflightLoading()
       && this.deepPreflight()?.status !== 'READY';
   });
-  readonly githubAuthBlocked = computed(() => {
+  readonly modelProviderBlocked = computed(() => {
     this.formRevision();
     if (this.modeControl.value !== 'DEEP') {
       return false;
     }
-    const status = this.githubAuthStatus();
+    const status = this.modelProviderStatus();
     return status !== null && !status.configured;
   });
   readonly canStart = computed(() => {
@@ -192,7 +192,7 @@ export class ConfigDriftViewerPageComponent implements OnDestroy, FormTourSource
       && !this.branchPairInvalid()
       && !this.deepBlocked()
       && !this.preflightLoading()
-      && !this.githubAuthBlocked()
+      && !this.modelProviderBlocked()
       && !this.submitting()
       && !this.workflowRunning()
     );
@@ -458,7 +458,7 @@ export class ConfigDriftViewerPageComponent implements OnDestroy, FormTourSource
   }
 
   protected openCopilotSettings(): void {
-    this.githubAuth.openSettings();
+    this.modelProviderAuth.openSettings();
   }
 
   protected retryPolling(): void {
@@ -700,13 +700,13 @@ export class ConfigDriftViewerPageComponent implements OnDestroy, FormTourSource
   }
 
   private loadGithubAuthStatus(): void {
-    this.githubAuthError.set('');
-    this.githubAuth
+    this.modelProviderError.set('');
+    this.modelProviderAuth
       .getStatus()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (status) => this.githubAuthStatus.set(status),
-        error: (error: HttpErrorResponse) => this.githubAuthError.set(this.errorMessage(error))
+        next: (status) => this.modelProviderStatus.set(status),
+        error: (error: HttpErrorResponse) => this.modelProviderError.set(this.errorMessage(error))
       });
   }
 
@@ -944,7 +944,7 @@ export class ConfigDriftViewerPageComponent implements OnDestroy, FormTourSource
     ) {
       return;
     }
-    this.githubAuthStatus.set({
+    this.modelProviderStatus.set({
       configured: false,
       settingsUrl: '/workspace-settings'
     });

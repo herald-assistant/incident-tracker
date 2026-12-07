@@ -97,7 +97,7 @@ public class UxInspectorLocalRunChatHandler implements LocalAnalysisRunChatHandl
                 "Follow-up chat is available only for completed or partial UX Inspector runs.");
         var continuation = effectiveContinuation(indexEntry, record);
         var auth = authRef(continuation);
-        accessTokenResolver.resolve(runAuthMapper.toRunAuth(auth));
+        accessTokenResolver.requireReady(runAuthMapper.toRunAuth(auth));
         var startRequest = toStartRequest(snapshot.request());
         var context = targetResolver.resolve(startRequest.systemId(), startRequest.branch(), startRequest.viewId(),
                 startRequest.capture());
@@ -155,7 +155,7 @@ public class UxInspectorLocalRunChatHandler implements LocalAnalysisRunChatHandl
     }
 
     private AnalysisAiAuthRef authRef(LocalAnalysisRunContinuation continuation) {
-        return AnalysisAiAuthRef.localToken(null);
+        return AnalysisAiAuthRef.forContinuation(continuation.authMode(), continuation.authPrincipalRef());
     }
 
     private UxInspectorAnalysisRequest toStartRequest(UxInspectorJobRequestSnapshot request) {

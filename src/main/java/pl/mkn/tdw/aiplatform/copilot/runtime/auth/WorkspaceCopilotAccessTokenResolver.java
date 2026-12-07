@@ -10,6 +10,13 @@ public class WorkspaceCopilotAccessTokenResolver implements CopilotAccessTokenRe
 
     private final CopilotPatSource patSource;
 
+    private final pl.mkn.tdw.aiplatform.copilot.runtime.ModelProviderProperties provider;
+
+    @Override
+    public void requireReady(CopilotRunAuth auth) {
+        if (!provider.custom()) resolve(auth);
+    }
+
     @Override
     public CopilotAccessToken resolve(CopilotRunAuth auth) {
         var value = patSource.currentPat();

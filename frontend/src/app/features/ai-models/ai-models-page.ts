@@ -8,6 +8,7 @@ import {
   AnalysisAiModelOptionsResponse,
   AnalysisAiModelTokenRates
 } from '../../core/models/analysis.models';
+import { AppUiConfigService } from '../../core/services/app-ui-config.service';
 import { AiOptionsApiService } from '../../core/services/ai-options-api.service';
 import { normalizeAnalysisAiModelOptions } from '../../core/utils/analysis-ai-model-options.utils';
 
@@ -25,6 +26,8 @@ type PriceRow = {
   styleUrl: './ai-models-page.scss'
 })
 export class AiModelsPageComponent {
+  private readonly uiConfig = inject(AppUiConfigService);
+  readonly providerEndpoint = computed(() => this.uiConfig.config().modelEndpoint);
   private readonly api = inject(AiOptionsApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly numberFormat = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 4 });

@@ -1,5 +1,7 @@
 # Release summary: Diff-First AI
 
+Konfigurację modeli, katalogu i wznowienia sesji opisuje [Dostawca modeli AI w TDW](model-provider.md).
+
 Initial i follow-up korzystają z jednej allowlisty obejmującej także dwa
 [narzędzia historii kodu](gitlab-code-history-tools.md) oraz report patch/chunk.
 Guidance historii znajduje się w opisach narzędzi.

@@ -152,8 +152,7 @@ public class ReleaseSummaryJobService {
             var saved=persistence.read(record);
             if(!key.equals(saved.jobId()))throw new ReleaseSummaryException("INVALID_SAVED_RUN","Identyfikator zapisu nie odpowiada analizie.");
             var continuation=record.continuation();
-            var auth=continuation!=null?new pl.mkn.tdw.shared.ai.AnalysisAiAuthRef("github",continuation.authMode(),
-                    continuation.authPrincipalRef(),null,true):null;
+            var auth=continuation!=null?pl.mkn.tdw.shared.ai.AnalysisAiAuthRef.forContinuation(continuation.authMode(),continuation.authPrincipalRef()):null;
             var restored=ReleaseSummaryRunState.restore(saved,auth,continuation!=null?continuation.copilotSessionId():null);
             restored.mutationsEnabled=enabled;
             if(restored.sessionId!=null) try {

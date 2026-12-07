@@ -1,5 +1,7 @@
 # Technical Change Assessment Runtime Flow
 
+Konfigurację modeli, katalogu i wznowienia sesji opisuje [Dostawca modeli AI w TDW](model-provider.md).
+
 ## Cel i izolacja feature'a
 
 `Technical Change Assessment` ocenia zakres i zlozonosc dostarczonych zmian

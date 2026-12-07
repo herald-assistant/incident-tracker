@@ -244,6 +244,13 @@ Zasady granic:
 
 ## Niezmienniki Copilot SDK i optymalizacji
 
+- `analysis.ai.model-provider.mode` wybiera dostawcę modeli dla całego TDW przy starcie.
+  Feature korzysta ze wspólnej gotowości, katalogu i konfiguracji sesji.
+  W trybie `openai-compatible` katalog pochodzi z `GET {base-url}/models`, a limity
+  natywnego okna i poziomy reasoning effort z konfiguracji deploymentu.
+  Reguły `models.list` i dynamicznego tieru poniżej dotyczą trybu `copilot`.
+  Konfigurację, kontynuacje i rollback opisuje `docs/architecture/model-provider.md`.
+
 - Granica AI obecnego incident flow pozostaje waska: flow przekazuje do
   providera AI tylko `InitialAnalysisRequest` oraz
   `shared.evidence.AnalysisEvidenceSection`;

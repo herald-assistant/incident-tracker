@@ -58,6 +58,7 @@ function normalizeUiConfig(config: Partial<AppUiConfig> | null | undefined): App
   return {
     releaseSummaryEnabled: config?.releaseSummaryEnabled === true,
     systemAssistantEnabled: config?.systemAssistantEnabled === true,
+    ...(config?.modelEndpoint && {modelEndpoint: config.modelEndpoint}),
     title,
     subtitle: subtitle === title ? null : subtitle,
     defaultTitle,

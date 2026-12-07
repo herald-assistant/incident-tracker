@@ -16,7 +16,7 @@ import { AnalysisFeatureAsideComponent } from '../../components/analysis-feature
 import { AnalysisStepsPanelComponent } from '../../components/analysis-steps-panel/analysis-steps-panel';
 import { AnalysisJobPollingService } from '../../core/services/analysis-job-polling.service';
 import { AiOptionsApiService } from '../../core/services/ai-options-api.service';
-import { GithubAuthService } from '../../core/services/github-auth.service';
+import { ModelProviderService } from '../../core/services/model-provider.service';
 import { EMPTY_ANALYSIS_AI_MODEL_OPTIONS, normalizeAnalysisAiModelOptions, defaultReasoningEffortForAiModel } from '../../core/utils/analysis-ai-model-options.utils';
 import { concatMap, from, of, Subscription, switchMap, tap } from 'rxjs';
 import type { FormTourSource } from '../../core/models/form-tour';
@@ -150,7 +150,7 @@ export class SystemAssistantPage implements OnInit, FormTourSource {
     && !!this.selectedProfileId() && !!(this.model() || this.catalog().defaultModel));
   private readonly polling = inject(AnalysisJobPollingService);
   private readonly optionsApi = inject(AiOptionsApiService);
-  protected readonly auth = inject(GithubAuthService);
+  protected readonly auth = inject(ModelProviderService);
   private pollSubscription?: Subscription;
   private profileRequest?: Subscription;
 

@@ -1,4 +1,5 @@
 export interface AppUiConfig {
+  modelEndpoint?: string;
   releaseSummaryEnabled: boolean;
   systemAssistantEnabled: boolean;
   title: string;

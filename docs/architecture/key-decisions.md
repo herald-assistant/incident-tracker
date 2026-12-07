@@ -369,12 +369,12 @@ lokalnych runów. Publiczne requesty analizy i chatu nie przenoszą tokena.
 Flow przechowuje tylko niesekretną referencję auth, a runtime odczytuje
 aktualny PAT tuż przed utworzeniem klienta SDK.
 
-`CopilotClientOptions` zawsze dostaje jawny `githubToken` i
+W trybie copilot `CopilotClientOptions` dostaje jawny `githubToken` i
 `useLoggedInUser=false`, więc backend nie używa zapisanych poświadczeń CLI.
 
 Konsekwencje:
 
-- frontend pobiera status przez `GET /api/auth/github/status` zanim pobierze
+- frontend pobiera gotowość aktywnego dostawcy przez `GET /api/analysis/ai/provider` zanim pobierze
   `GET /analysis/ai/options`,
 - `GET /analysis/ai/options`, `POST /api/analysis/jobs` i follow-up chat sa
   auth-aware, ale ich publiczne payloady pozostaja minimalne,
@@ -1413,3 +1413,5 @@ niezależne sekcje tabel (Obiekt / Zmiana / Opis funkcjonalny) i appendix.
 interpretacji AI ani stanu działającej bazy; wynik zachowuje AI_ASSESSED.
 Follow-up jest domyślnie read-only, korekta wymaga jawnego `updateReport`.
 Import V1 nie odtwarza sesji. Szczegóły: [runtime](release-summary-runtime-flow.md).
+
+Globalny wybór dostawcy, obsługę natywnego okna i zasady kontynuacji opisuje [Dostawca modeli AI w TDW](model-provider.md).

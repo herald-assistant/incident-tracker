@@ -112,6 +112,9 @@
         }
       </section>
 
+      @if (providerEndpoint(); as endpoint) {
+        <section class="workspace-settings-panel"><h2>Dostawca modeli AI</h2><p>{{ endpoint }}</p></section>
+      }
       <section class="workspace-settings-panel" aria-labelledby="workspaceSettingsCopilotTitle">
         <div class="workspace-settings-panel__header">
           <div>

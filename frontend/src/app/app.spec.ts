@@ -75,7 +75,7 @@ describe('App', () => {
     http.expectOne('/api/system-assistant/configuration').flush({apis: [], profiles: [], skills: [], authProfiles: []});
     http.expectOne('/api/system-assistant/configuration/tools').flush([]);
     http.expectOne('/api/analysis/ai/options').flush({models: []});
-    http.match('/api/auth/github/status').forEach(request => request.flush({configured: true}));
+    http.match('/api/analysis/ai/provider').forEach(request => request.flush({configured: true}));
     fixture.detectChanges();
     const editor: AssistantConfigurationEditor = fixture.debugElement.query(By.directive(AssistantConfigurationEditor)).componentInstance;
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
@@ -98,7 +98,7 @@ describe('App', () => {
     http.expectNone('/api/system-assistant/configuration');
     http.expectNone('/api/system-assistant/configuration/tools');
     http.expectOne('/api/analysis/ai/options').flush({defaultModel: 'test-model', models: []});
-    http.expectOne('/api/auth/github/status').flush({configured: true, settingsUrl: '/workspace-settings'});
+    http.expectOne('/api/analysis/ai/provider').flush({configured: true, settingsUrl: '/workspace-settings'});
     fixture.detectChanges();
     http.expectOne('/api/analysis/runs').flush({runs: []}); fixture.detectChanges();
     expect(fixture.debugElement.query(By.directive(AppShellComponent))).toBeNull();
@@ -273,7 +273,7 @@ describe('App', () => {
     await router.navigateByUrl('/incident-analysis');
     fixture.detectChanges();
     flushUiConfig(http);
-    http.expectOne('/api/auth/github/status').flush({
+    http.expectOne('/api/analysis/ai/provider').flush({
       configured: false,
       settingsUrl: '/workspace-settings'
     });
@@ -308,7 +308,7 @@ describe('App', () => {
       elasticsearch: { source: 'ELASTICSEARCH', enabled, disabledReason: null },
       csvUpload: { source: 'CSV_UPLOAD', enabled: true, disabledReason: null }
     });
-    http.expectOne('/api/auth/github/status').flush({
+    http.expectOne('/api/analysis/ai/provider').flush({
       configured: false,
       settingsUrl: '/workspace-settings'
     });

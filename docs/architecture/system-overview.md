@@ -1,5 +1,7 @@
 # System Overview
 
+Konfigurację modeli, katalogu i wznowienia sesji opisuje [Dostawca modeli AI w TDW](model-provider.md).
+
 Historia kodu w istniejących follow-upach Incident Analysis, Flow Explorera,
 UI Explorera, UX Inspectora i Release summary korzysta ze wspólnej capability
 GitLab. Każdy z tych feature’ów ma jedną allowlistę dla initial i follow-up,

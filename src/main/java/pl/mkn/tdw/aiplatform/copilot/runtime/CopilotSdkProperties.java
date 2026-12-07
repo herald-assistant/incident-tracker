@@ -30,6 +30,19 @@ public class CopilotSdkProperties {
         DENY_ALL
     }
 
+    @Getter(lombok.AccessLevel.NONE)
+    @Setter(lombok.AccessLevel.NONE)
+    private ModelProviderProperties modelProvider = new ModelProviderProperties();
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void configureModelProvider(ModelProviderProperties provider) { modelProvider = provider; }
+
+    public String effectiveDefaultModel() { return modelProvider.custom() ? modelProvider.getDefaultModel() : model; }
+
+    public String effectiveDefaultReasoningEffort() { return modelProvider.custom() ? null : reasoningEffort; }
+
+    public ModelProviderProperties modelProvider() { return modelProvider; }
+
     private String cliPath = "copilot";
     private String githubHost = "github.com";
     private String workingDirectory;

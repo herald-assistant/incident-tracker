@@ -173,7 +173,7 @@ function startupResponses(): Record<string, Record<string, unknown> | object[]> 
     criticality: 'medium', aliases: [], repositoryCount: 1, codeSearchScopeCount: 1, ownerTeamIds: [] };
   return {
     '/api/ui/config': { title: 'CRM Workspace', defaultTitle: 'Team Delivery Workspace', defaultBranch: 'main', systemAssistantEnabled: false, releaseSummaryEnabled: true },
-    '/api/auth/github/status': { configured: false, settingsUrl: '/workspace-settings' },
+    '/api/analysis/ai/provider': { configured: false, settingsUrl: '/workspace-settings' },
     '/api/analysis/ai/options': { defaultModel: 'crm-model', defaultReasoningEffort: 'low',
       defaultReasoningEfforts: ['low'], models: [{ id: 'crm-model', name: 'CRM Model', supportsReasoningEffort: true,
         reasoningEfforts: ['low'], defaultReasoningEffort: 'low' }] },

@@ -11,6 +11,7 @@ public class UiConfigService {
 
     static final String DEFAULT_TITLE = "Team Delivery Workspace";
 
+    private final pl.mkn.tdw.aiplatform.copilot.runtime.ModelProviderProperties provider;
     private final UiConfigProperties properties;
     private final PlatformSourceCodeProperties platformSourceCodeProperties;
     @org.springframework.beans.factory.annotation.Value("${release-summary.enabled:true}")
@@ -19,13 +20,14 @@ public class UiConfigService {
     private boolean systemAssistantEnabled;
 
     public UiConfigResponse currentConfig() {
+        var endpoint = provider.custom() ? provider.getBaseUrl().toString() : null;
         var configuredTitle = normalize(properties.getTitle());
         if (!StringUtils.hasText(configuredTitle)) {
             return new UiConfigResponse(
                     DEFAULT_TITLE,
                     null,
                     DEFAULT_TITLE,
-                    platformSourceCodeProperties.getDefaultBranch(), releaseSummaryEnabled, systemAssistantEnabled
+                    platformSourceCodeProperties.getDefaultBranch(), releaseSummaryEnabled, systemAssistantEnabled, endpoint
             );
         }
 
@@ -33,7 +35,7 @@ public class UiConfigService {
                 configuredTitle,
                 DEFAULT_TITLE,
                 DEFAULT_TITLE,
-                platformSourceCodeProperties.getDefaultBranch(), releaseSummaryEnabled, systemAssistantEnabled
+                platformSourceCodeProperties.getDefaultBranch(), releaseSummaryEnabled, systemAssistantEnabled, endpoint
         );
     }
 

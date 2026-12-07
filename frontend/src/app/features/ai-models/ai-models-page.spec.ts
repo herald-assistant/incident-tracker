@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { AppUiConfigService } from '../../core/services/app-ui-config.service';
 import { AiModelsPageComponent } from './ai-models-page';
 
 describe('AiModelsPageComponent', () => {
@@ -90,6 +91,17 @@ describe('AiModelsPageComponent', () => {
     expect(element.textContent).toContain('Katalog nie zwrócił stawek');
     expect(element.querySelector('.ai-models-table')).toBeNull();
     expect(element.querySelector('a[href="https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing"]')).not.toBeNull();
+  });
+
+  it('lists models without pricing for a custom endpoint', () => {
+    const config = TestBed.inject(AppUiConfigService).config;
+    config.update(value => ({...value, modelEndpoint: 'https://models.example/v1'}));
+    http.expectOne('/api/analysis/ai/options').flush({models: [{id: 'team-model', name: 'Team model'}]});
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('https://models.example/v1');
+    expect(element.textContent).toContain('Team model');
+    expect(element.querySelector('a[href*="copilot-billing"]')).toBeNull();
   });
 
   it('offers recovery when the live catalog cannot be read', () => {

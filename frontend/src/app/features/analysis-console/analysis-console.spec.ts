@@ -13,13 +13,13 @@ import {
   AnalysisJobInputOptionsResponse,
   AnalysisJobStateSnapshot,
   AnalysisReport,
-  GitHubAuthStatus,
+  ModelProviderStatus,
   LocalAnalysisRunDetailResponse
 } from '../../core/models/analysis.models';
 import { AnalysisApiService } from '../../core/services/analysis-api.service';
 import { AiOptionsApiService } from '../../core/services/ai-options-api.service';
 import { AnalysisRunHistoryApiService } from '../../core/services/analysis-run-history-api.service';
-import { GithubAuthService } from '../../core/services/github-auth.service';
+import { ModelProviderService } from '../../core/services/model-provider.service';
 import { buildExportEnvelope } from '../../core/utils/analysis-import-export.utils';
 import { AnalysisConsoleComponent } from './analysis-console';
 
@@ -121,7 +121,7 @@ describe('AnalysisConsoleComponent auth flow', () => {
     });
     const startAnalysisCalls = analysisApi.startAnalysis.mock.calls as unknown as Array<[unknown]>;
     expect(JSON.stringify(startAnalysisCalls[0][0])).not.toContain('token');
-    expect(JSON.stringify(startAnalysisCalls[0][0])).not.toContain('githubAuthCode');
+    expect(JSON.stringify(startAnalysisCalls[0][0])).not.toContain('modelProviderAuthCode');
   });
 
   it('should send a trimmed problem description for Elasticsearch analysis', async () => {
@@ -713,7 +713,7 @@ describe('AnalysisConsoleComponent auth flow', () => {
   });
 
   async function createComponent(
-    status: GitHubAuthStatus,
+    status: ModelProviderStatus,
     aiModelOptions$: Observable<AnalysisAiModelOptionsResponse> = of(modelOptions()),
     routeOptions: {
       localRunId?: string;
@@ -738,7 +738,7 @@ describe('AnalysisConsoleComponent auth flow', () => {
       getRun: vi.fn(() => of(routeOptions.localRunDetail ?? localRunDetail())),
       sendChatMessage: vi.fn(() => of(routeOptions.localChatResponse ?? localRunDetail(completedJobWithChat())))
     };
-    const githubAuth = {
+    const modelProviderAuth = {
       getStatus: vi.fn(() => of(status)),
       openSettings: vi.fn()
     };
@@ -766,7 +766,7 @@ describe('AnalysisConsoleComponent auth flow', () => {
         { provide: AnalysisApiService, useValue: analysisApi },
         { provide: AiOptionsApiService, useValue: aiOptionsApi },
         { provide: AnalysisRunHistoryApiService, useValue: historyApi },
-        { provide: GithubAuthService, useValue: githubAuth }
+        { provide: ModelProviderService, useValue: modelProviderAuth }
       ]
     }).compileComponents();
 
@@ -775,27 +775,27 @@ describe('AnalysisConsoleComponent auth flow', () => {
       analysisApi,
       aiOptionsApi,
       historyApi,
-      githubAuth,
+      modelProviderAuth,
       router: TestBed.inject(Router)
     };
   }
 });
 
-function localStatus(): GitHubAuthStatus {
+function localStatus(): ModelProviderStatus {
   return {
     configured: true,
     settingsUrl: '/workspace-settings'
   };
 }
 
-function disconnectedStatus(): GitHubAuthStatus {
+function disconnectedStatus(): ModelProviderStatus {
   return {
     configured: false,
     settingsUrl: '/workspace-settings'
   };
 }
 
-function connectedStatus(): GitHubAuthStatus {
+function connectedStatus(): ModelProviderStatus {
   return localStatus();
 }
 

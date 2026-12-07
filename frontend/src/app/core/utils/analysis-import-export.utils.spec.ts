@@ -10,7 +10,7 @@ describe('analysis import/export utils', () => {
     expect(envelope.schema).toBe('tdw.analysis-export');
     expect(serialized).not.toContain('ghu_secret_token');
     expect(serialized).not.toContain('ghr_secret_refresh');
-    expect(serialized).not.toContain('githubAuthCode');
+    expect(serialized).not.toContain('modelProviderAuthCode');
     expect(serialized).not.toContain('client_secret');
   });
 

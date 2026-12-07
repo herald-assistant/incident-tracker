@@ -1,10 +1,9 @@
 <div class="page-shell ai-models-page">
   <main class="ai-models-workspace">
     <section class="ai-models-intro" aria-labelledby="aiModelsIntroTitle">
-      <p class="section-eyebrow">Bieżący katalog Copilot</p>
+      <p class="section-eyebrow">{{ providerEndpoint() || 'GitHub Copilot' }}</p>
       <h2 id="aiModelsIntroTitle">Modele i stawki</h2>
-      <p>Porównaj koszt tokenów modeli dostępnych w Twoim katalogu Copilot. Stawki pochodzą
-        z bieżących danych Copilot SDK.</p>
+      <p>Modele dostępne u aktywnego dostawcy i udostępnione przez niego stawki.</p>
     </section>
 
     <section class="ai-models-catalog" aria-labelledby="aiModelsCatalogTitle">
@@ -23,7 +22,7 @@
         <div class="ai-models-state" role="alert">
           <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
           <h4>Nie udało się pobrać modeli</h4>
-          <p>Sprawdź połączenie i token Copilot w ustawieniach workspace, a potem spróbuj ponownie.</p>
+          <p>Sprawdź połączenie i ustawienia dostawcy modeli, a potem spróbuj ponownie.</p>
           <div class="ai-models-state__actions">
             <button class="secondary-button" type="button" (click)="load()">Spróbuj ponownie</button>
             <a class="secondary-button" routerLink="/workspace-settings">Ustawienia workspace</a>
@@ -41,7 +40,7 @@
           <p>Sprawdź konfigurację Copilot w ustawieniach workspace.</p>
           <a class="secondary-button" routerLink="/workspace-settings">Otwórz ustawienia</a>
         </div>
-      } @else if (pricedCount() === 0) {
+      } @else if (pricedCount() === 0 && !providerEndpoint()) {
         <div class="ai-models-state">
           <span class="material-symbols-outlined" aria-hidden="true">price_check</span>
           <h4>Katalog nie zwrócił stawek</h4>
@@ -108,10 +107,12 @@
       }
     </section>
 
+    @if (!providerEndpoint()) {
     <p class="ai-models-footnote">
       Ceny są informacją z katalogu Twojego konta Copilot, a faktyczny koszt zależy od liczby
       zużytych tokenów. Zobacz <a href="https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing"
         target="_blank" rel="noopener noreferrer">zasady rozliczania i cennik GitHub Copilot</a>.
     </p>
+    }
   </main>
 </div>

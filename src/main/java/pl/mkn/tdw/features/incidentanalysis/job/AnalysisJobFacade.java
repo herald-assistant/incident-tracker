@@ -60,7 +60,7 @@ public class AnalysisJobFacade {
     public AnalysisJobStateSnapshot startAnalysis(AnalysisJobStartRequest request) {
         var logInput = startValidationService.validateAndResolveLogInput(request);
         var authRef = authRefResolver.resolveForCurrentRequest();
-        accessTokenResolver.resolve(runAuthMapper.toRunAuth(authRef));
+        accessTokenResolver.requireReady(runAuthMapper.toRunAuth(authRef));
         var analysisId = UUID.randomUUID().toString();
         var job = new AnalysisJobState(
                 analysisId,
@@ -112,7 +112,7 @@ public class AnalysisJobFacade {
                 .orElseThrow(() -> new AnalysisJobChatUnavailableException(
                         "ANALYSIS_CHAT_IN_PROGRESS", "Another operation is already in progress for this analysis."));
         try {
-        accessTokenResolver.resolve(runAuthMapper.toRunAuth(job.completedAuthRefForChat()));
+        accessTokenResolver.requireReady(runAuthMapper.toRunAuth(job.completedAuthRefForChat()));
         var userMessageId = UUID.randomUUID().toString();
         var assistantMessageId = UUID.randomUUID().toString();
         var chatRequest = job.startChatMessage(userMessageId, assistantMessageId, request.message());

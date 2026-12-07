@@ -216,7 +216,7 @@ public class DeliveryScopeComplexityJobService {
 
     private AnalysisAiAuthRef resolveAiAuth() {
         var authRef = authRefResolver.resolveForCurrentRequest();
-        accessTokenResolver.resolve(runAuthMapper.toRunAuth(authRef));
+        accessTokenResolver.requireReady(runAuthMapper.toRunAuth(authRef));
         return authRef;
     }
 

@@ -5,6 +5,7 @@ import com.github.copilot.generated.rpc.SkillSource;
 import com.github.copilot.SkillProviderDescriptor;
 import com.github.copilot.SkillProvider;
 import com.github.copilot.CopilotClient;
+import pl.mkn.tdw.aiplatform.copilot.runtime.ModelProviderSessionBinding;
 import com.github.copilot.CopilotSession;
 import com.github.copilot.generated.*;
 import com.github.copilot.rpc.MessageOptions;
@@ -67,6 +68,10 @@ public class CopilotSdkExecutionGateway {
 
         try {
             var contextTierSession = contextTierPolicy.prepare(preparedSession);
+            var target = preparedSession.sessionTarget();
+            boolean resume = target != null && target.existing();
+            var id = resume ? target.sessionId() : preparedSession.sessionConfig().getSessionId();
+            ModelProviderSessionBinding.verify(properties, id, resume);
             try (var client = new CopilotClient(preparedSession.clientOptions())) {
                 try {
                     client.onLifecycle(event -> logSession(event, runReference));
@@ -340,6 +345,8 @@ public class CopilotSdkExecutionGateway {
             return;
         }
         var details = new LinkedHashMap<String, Object>();
+        details.put("modelProvider", properties.modelProvider().custom() ? "openai-compatible" : "copilot");
+        if (properties.modelProvider().custom()) details.put("modelEndpoint", properties.modelProvider().getBaseUrl().toString());
         details.put("sdkVersion", versionInfo.sdkVersion());
         details.put("cliVersion", versionInfo.cliVersion());
         details.put("protocolVersion", versionInfo.protocolVersion());
@@ -426,7 +433,7 @@ public class CopilotSdkExecutionGateway {
                     data.cacheReadTokens(),
                     data.cacheWriteTokens(),
                     data.reasoningTokens(),
-                    data.copilotUsage() != null ? data.copilotUsage().totalNanoAiu() : null,
+                    !properties.modelProvider().custom() && data.copilotUsage() != null ? data.copilotUsage().totalNanoAiu() : null,
                     data.duration()
             );
             return;
@@ -724,7 +731,7 @@ public class CopilotSdkExecutionGateway {
             put(details, "cacheReadTokens", data.cacheReadTokens());
             put(details, "cacheWriteTokens", data.cacheWriteTokens());
             put(details, "reasoningTokens", data.reasoningTokens());
-            put(details, "totalNanoAiu", data.copilotUsage() != null ? data.copilotUsage().totalNanoAiu() : null);
+            put(details, "totalNanoAiu", !properties.modelProvider().custom() && data.copilotUsage() != null ? data.copilotUsage().totalNanoAiu() : null);
             put(details, "durationMs", data.duration());
             put(details, "initiator", data.initiator());
             put(details, "apiCallId", data.apiCallId());

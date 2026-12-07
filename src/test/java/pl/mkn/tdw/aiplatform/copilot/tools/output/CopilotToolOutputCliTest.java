@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.copilot.CopilotClient;
 import com.github.copilot.rpc.CopilotClientOptions;
 import com.github.copilot.rpc.MessageOptions;
-import com.github.copilot.rpc.ProviderConfig;
+import pl.mkn.tdw.aiplatform.copilot.runtime.ModelProviderProperties;
 import com.github.copilot.rpc.ToolDefinition;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -69,10 +69,13 @@ class CopilotToolOutputCliTest {
         server.createContext("/v1/chat/completions", peer::respond);
         server.start();
         try {
-            var provider = new ProviderConfig().setType("openai").setWireApi("completions")
-                    .setBaseUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/v1").setApiKey("fictional-crm");
-            var create = factory.sessionConfig(request).setProvider(provider);
-            var resume = factory.resumeSessionConfig(request).setProvider(provider);
+            var provider = properties.modelProvider();
+            provider.setMode(ModelProviderProperties.Mode.OPENAI_COMPATIBLE);
+            provider.setBaseUrl(java.net.URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/v1"));
+            provider.setApiKey("fictional-crm");
+            provider.validate();
+            var create = factory.sessionConfig(request);
+            var resume = factory.resumeSessionConfig(request);
             try (var client = new CopilotClient(clientOptions(properties, resolver))) {
                 client.start().get(30, TimeUnit.SECONDS);
                 var status = client.getStatus().get(10, TimeUnit.SECONDS);

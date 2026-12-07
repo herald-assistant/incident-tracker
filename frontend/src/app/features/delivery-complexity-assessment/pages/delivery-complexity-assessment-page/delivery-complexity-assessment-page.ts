@@ -15,13 +15,13 @@ import { AnalysisShareMenuComponent } from '../../../../components/analysis-shar
 import {
   AnalysisPreparedPrompt,
   ApiErrorResponse,
-  GitHubAuthStatus,
+  ModelProviderStatus,
   LocalAnalysisRunDetailResponse
 } from '../../../../core/models/analysis.models';
 import type { FormTourSource } from '../../../../core/models/form-tour';
 import { AnalysisJobPollingService } from '../../../../core/services/analysis-job-polling.service';
 import { AnalysisRunHistoryApiService } from '../../../../core/services/analysis-run-history-api.service';
-import { GithubAuthService } from '../../../../core/services/github-auth.service';
+import { ModelProviderService } from '../../../../core/services/model-provider.service';
 import { formatStatus, statusClassName } from '../../../../core/utils/analysis-display.utils';
 import { buildDeliveryShareDocument } from '../../../../core/utils/analysis-share.utils';
 import { rememberLocalRunId } from '../../../../core/utils/local-run-route.utils';
@@ -61,7 +61,7 @@ export class DeliveryComplexityAssessmentPageComponent implements OnDestroy, For
   private readonly api = inject(DeliveryComplexityAssessmentApiService);
   private readonly pollingService = inject(AnalysisJobPollingService);
   private readonly historyApi = inject(AnalysisRunHistoryApiService);
-  private readonly githubAuth = inject(GithubAuthService);
+  private readonly modelProviderAuth = inject(ModelProviderService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -73,8 +73,8 @@ export class DeliveryComplexityAssessmentPageComponent implements OnDestroy, For
   readonly teamFilterControl = new FormControl('', { nonNullable: true });
   readonly authorFilterControl = new FormControl('', { nonNullable: true });
 
-  readonly githubAuthStatus = signal<GitHubAuthStatus | null>(null);
-  readonly githubAuthError = signal('');
+  readonly modelProviderStatus = signal<ModelProviderStatus | null>(null);
+  readonly modelProviderError = signal('');
   readonly job = signal<DeliveryComplexityAssessmentJobStateSnapshot | null>(null);
   readonly jobError = signal('');
   readonly submitting = signal(false);
@@ -208,7 +208,7 @@ export class DeliveryComplexityAssessmentPageComponent implements OnDestroy, For
     const project = this.jiraProjectControl.value.trim();
     const from = this.fromDateControl.value;
     const to = this.toDateControl.value;
-    const auth = this.githubAuthStatus();
+    const auth = this.modelProviderStatus();
     return Boolean(
       project
         && /^[A-Za-z][A-Za-z0-9_-]{0,49}$/.test(project)
@@ -279,7 +279,7 @@ export class DeliveryComplexityAssessmentPageComponent implements OnDestroy, For
   }
 
   protected openCopilotSettings(): void {
-    this.githubAuth.openSettings();
+    this.modelProviderAuth.openSettings();
   }
 
   protected triggerImport(input: HTMLInputElement): void {
@@ -548,12 +548,12 @@ export class DeliveryComplexityAssessmentPageComponent implements OnDestroy, For
   }
 
   private loadGithubAuthStatus(): void {
-    this.githubAuth
+    this.modelProviderAuth
       .getStatus()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (status) => this.githubAuthStatus.set(status),
-        error: (error: HttpErrorResponse) => this.githubAuthError.set(this.errorMessage(error))
+        next: (status) => this.modelProviderStatus.set(status),
+        error: (error: HttpErrorResponse) => this.modelProviderError.set(this.errorMessage(error))
       });
   }
 
@@ -640,7 +640,7 @@ export class DeliveryComplexityAssessmentPageComponent implements OnDestroy, For
     if (!['COPILOT_PAT_REQUIRED', 'COPILOT_PAT_INVALID'].includes(response?.code ?? '')) {
       return;
     }
-    this.githubAuthStatus.set({
+    this.modelProviderStatus.set({
       configured: false,
       settingsUrl: '/workspace-settings'
     });

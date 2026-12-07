@@ -9,7 +9,9 @@ export interface ApiErrorResponse {
   fieldErrors: ApiFieldError[];
 }
 
-export interface GitHubAuthStatus {
+export interface ModelProviderStatus {
+  mode?: string;
+  endpoint?: string | null;
   configured: boolean;
   settingsUrl: string;
 }

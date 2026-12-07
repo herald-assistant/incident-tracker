@@ -367,7 +367,7 @@ class ConfigDriftViewerJobServiceTest {
         assertEquals(deep, component.result().deepAnalysis());
         assertEquals(List.of(annotation()), component.result().configurationDiffAnnotations());
         verify(authRefResolver).resolveForCurrentRequest();
-        verify(accessTokenResolver).resolve(any());
+        verify(accessTokenResolver).requireReady(any());
         verify(promptService).prepare(any(), any(), any());
         verify(aiRunner).run(anyString(), any(), any(), any(), any(), any(), any(), any());
         verify(diffAnnotationService).create(any(), any());

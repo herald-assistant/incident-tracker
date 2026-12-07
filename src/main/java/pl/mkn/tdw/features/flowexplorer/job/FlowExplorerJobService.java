@@ -62,7 +62,7 @@ public class FlowExplorerJobService {
 
     public FlowExplorerJobStateSnapshot startJob(FlowExplorerJobStartRequest request) {
         var authRef = authRefResolver.resolveForCurrentRequest();
-        accessTokenResolver.resolve(runAuthMapper.toRunAuth(authRef));
+        accessTokenResolver.requireReady(runAuthMapper.toRunAuth(authRef));
         var jobId = UUID.randomUUID().toString();
         var job = new FlowExplorerJobState(jobId, request, authRef);
         job.markContextStarted();
@@ -186,7 +186,7 @@ public class FlowExplorerJobService {
                 .orElseThrow(() -> new FlowExplorerJobChatUnavailableException(
                         "FLOW_EXPLORER_CHAT_IN_PROGRESS", "Another operation is already in progress for this Flow Explorer job."));
         try {
-        accessTokenResolver.resolve(runAuthMapper.toRunAuth(job.authRefForChat()));
+        accessTokenResolver.requireReady(runAuthMapper.toRunAuth(job.authRefForChat()));
         var userMessageId = UUID.randomUUID().toString();
         var assistantMessageId = UUID.randomUUID().toString();
         var chatRequest = job.startChatMessage(userMessageId, assistantMessageId, request.message());

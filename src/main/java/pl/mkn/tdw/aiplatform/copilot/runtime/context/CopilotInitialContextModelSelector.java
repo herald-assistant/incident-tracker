@@ -50,10 +50,14 @@ public class CopilotInitialContextModelSelector {
             } else {
                 reason = "Materiał wymaga rozszerzonego okna modelu domyślnego.";
             }
-            if (!properties.getContextTier().isEnabled() || !selectedProfile.supportsLongContext()) {
+            boolean nativeWindow = properties.modelProvider().custom();
+            var nativeMetadata = properties.modelProvider().getModels().get(selectedProfile.id());
+            boolean largeWindowAvailable = nativeWindow ? nativeMetadata != null && nativeMetadata.longContext()
+                    : properties.getContextTier().isEnabled() && selectedProfile.supportsLongContext();
+            if (!largeWindowAvailable) {
                 throw unavailable("Skonfigurowany model nie może zapewnić wymaganego long_context.");
             }
-            if (!fits(selectedProfile, estimate, true)) {
+            if (!fits(selectedProfile, estimate, !nativeWindow)) {
                 throw unavailable("Pełny materiał początkowy z rezerwą przekracza również rozszerzone okno modelu `"
                         + selectedProfile.id() + "`.");
             }
@@ -69,7 +73,7 @@ public class CopilotInitialContextModelSelector {
         details.put("reservedTokens", estimate.reservedTokens());
         details.put("estimatedInitialTokens", estimate.totalTokens());
         details.put("defaultWindowTokens", defaultProfile.defaultContextWindowTokens());
-        details.put("selectedWindowTokens", preference == CopilotContextTierPreference.LONG_CONTEXT_REQUIRED
+        details.put("selectedWindowTokens", preference == CopilotContextTierPreference.LONG_CONTEXT_REQUIRED && !properties.modelProvider().custom()
                 ? selectedProfile.longContextWindowTokens() : selectedProfile.defaultContextWindowTokens());
         details.put("contextTierPreference", preference.name());
         request.activitySink().accept(new AnalysisAiActivityEvent(
@@ -86,7 +90,7 @@ public class CopilotInitialContextModelSelector {
         var profile = models.stream()
                 .filter(model -> model.id().equalsIgnoreCase(selection.model()))
                 .findFirst()
-                .orElseThrow(() -> unavailable("Katalog Copilota nie potwierdza modelu `" + selection.model() + "`."));
+                .orElseThrow(() -> unavailable("Katalog dostawcy nie potwierdza modelu `" + selection.model() + "`."));
         if (profile.defaultContextWindowTokens() <= 0) {
             throw unavailable("Brak wiarygodnego limitu kontekstu modelu `" + profile.id() + "`.");
         }

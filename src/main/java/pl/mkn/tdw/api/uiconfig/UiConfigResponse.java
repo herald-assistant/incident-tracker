@@ -6,6 +6,7 @@ public record UiConfigResponse(
         String defaultTitle,
         String defaultBranch,
         boolean releaseSummaryEnabled,
-        boolean systemAssistantEnabled
+        boolean systemAssistantEnabled,
+        String modelEndpoint
 ) {
 }
