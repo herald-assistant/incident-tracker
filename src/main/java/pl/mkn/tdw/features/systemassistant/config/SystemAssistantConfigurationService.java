@@ -71,12 +71,20 @@ public class SystemAssistantConfigurationService {
         return snapshot;
     }
 
-    public synchronized SystemAssistantConfiguration save(SystemAssistantConfiguration value) {
+    public synchronized SystemAssistantConfiguration save(SystemAssistantConfiguration request) {
+        var value = readableContracts(request);
         var prepared = prepare(value);
         catalog.replace(prepared.executionsByProfile(), () -> store.write(value));
         snapshot = prepared;
         unavailable = false;
         return snapshot.configuration();
+    }
+
+    private SystemAssistantConfiguration readableContracts(SystemAssistantConfiguration value) {
+        if (value == null || value.apis() == null) return value;
+        var apis = value.apis().stream().map(api -> new SystemAssistantConfiguration.ApiDefinition(
+                api.id(), api.name(), importer.normalize(api.yaml()))).toList();
+        return new SystemAssistantConfiguration(apis, value.skills(), value.profiles(), value.authProfiles());
     }
 
     private Snapshot prepare(SystemAssistantConfiguration value) {

@@ -8,6 +8,10 @@ import pl.mkn.tdw.api.ApiExceptionHandler;
 import pl.mkn.tdw.features.systemassistant.api.SystemAssistantConfigurationController;
 import pl.mkn.tdw.features.systemassistant.config.SystemAssistantConfigurationService;
 import pl.mkn.tdw.integrations.openapi.OpenApiImportPort;
+import pl.mkn.tdw.integrations.openapi.service.OpenApiImporter;
+import pl.mkn.tdw.features.systemassistant.contract.SystemAssistantConfiguration.ApiDefinition;
+import pl.mkn.tdw.agenttools.openapi.OpenApiToolCatalog;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,6 +19,27 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class SystemAssistantSkeletonTest {
+    @Test
+    void saveFormatsOnlyJsonAndPreservesFlowYamlVerbatim() {
+        var store = SystemAssistantTestSupport.store();
+        var importer = new OpenApiImporter(new ObjectMapper());
+        var service = new SystemAssistantConfigurationService(importer, store, new OpenApiToolCatalog());
+        var json = """
+                {"openapi":"3.1.0","servers":[{"url":"https://crm.example.com"}],"paths":{}}
+                """;
+        var flowYaml = """
+                { "openapi": "3.1.0",
+                  "servers": [ { "url": "https://crm.example.com" } ],
+                  "paths": {} }  # Komentarz operatora CRM
+                """;
+        var saved = service.save(SystemAssistantTestSupport.config(List.of(
+                new ApiDefinition("crm", "CRM", json), new ApiDefinition("crm_flow", "CRM flow", flowYaml)), List.of()));
+
+        assertThat(saved.apis().get(0).yaml()).startsWith("openapi: 3.1.0").contains("\nservers:", "\npaths: {}");
+        assertThat(saved.apis().get(1).yaml()).isEqualTo(flowYaml);
+        org.mockito.Mockito.verify(store).write(saved);
+    }
+
     @Test
     void toolsIdentifyTheirContractEvenWhenNamesHaveOverlappingPrefixes() throws Exception {
         var schema = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();

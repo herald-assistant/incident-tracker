@@ -1,7 +1,10 @@
 package pl.mkn.tdw.integrations.openapi.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,6 +17,22 @@ import java.util.*;
 public class OpenApiImporter implements OpenApiImportPort {
     private static final Set<String> SCALAR_TYPES = Set.of("string", "integer", "number", "boolean");
     private final ObjectMapper mapper;
+    private static final ObjectReader STRICT_JSON = new ObjectMapper().readerFor(JsonNode.class)
+            .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY,
+                    DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
+
+    @Override
+    public String normalize(String document) {
+        int limit = OpenApiSelection.MAX_DOCUMENT_CHARACTERS;
+        if (document == null || document.length() > limit || !document.stripLeading().startsWith("{")) return document;
+        try {
+            JsonNode object = STRICT_JSON.readValue(document);
+            var readable = OpenApiYaml.write(mapper, object);
+            return readable.length() <= limit ? readable : document;
+        } catch (JsonProcessingException invalidJson) {
+            return document;
+        }
+    }
 
     @Override
     public List<OpenApiOperation> parse(String id, String yaml) {
