@@ -15,6 +15,7 @@ public record CopilotSessionConfigRequest(
         String deniedToolUseMessage,
         boolean skillsEnabled,
         String durableSystemInstructions,
+        String toolEfficiencyInstructions,
         CopilotContextTierPreference contextTierPreference,
         SkillProvider skillProvider
 ) {
@@ -30,16 +31,7 @@ public record CopilotSessionConfigRequest(
             CopilotModelSelection modelSelection,
             String deniedToolUseMessage
     ) {
-        this(
-                sessionId,
-                tools,
-                availableToolNames,
-                modelSelection,
-                deniedToolUseMessage,
-                true,
-                null,
-                CopilotContextTierPreference.AUTO, null
-        );
+        this(sessionId, tools, availableToolNames, modelSelection, deniedToolUseMessage, true);
     }
 
     public CopilotSessionConfigRequest(
@@ -57,6 +49,7 @@ public record CopilotSessionConfigRequest(
                 modelSelection,
                 deniedToolUseMessage,
                 skillsEnabled,
+                null,
                 null,
                 CopilotContextTierPreference.AUTO, null
         );
@@ -100,8 +93,19 @@ public record CopilotSessionConfigRequest(
                 deniedToolUseMessage,
                 skillsEnabled,
                 instructions,
+                toolEfficiencyInstructions,
                 contextTierPreference, skillProvider
         );
+    }
+
+    /** Retains the SDK tool instructions and supplies the feature's own tool-efficiency policy. */
+    public CopilotSessionConfigRequest withNativeToolInstructions(String efficiencyInstructions) {
+        if (!hasText(efficiencyInstructions)) {
+            throw new IllegalArgumentException("Tool efficiency instructions must not be blank");
+        }
+        return new CopilotSessionConfigRequest(sessionId, tools, availableToolNames, modelSelection,
+                deniedToolUseMessage, skillsEnabled, durableSystemInstructions, efficiencyInstructions,
+                contextTierPreference, skillProvider);
     }
 
     public CopilotSessionConfigRequest withContextTierPreference(CopilotContextTierPreference preference) {
@@ -113,13 +117,15 @@ public record CopilotSessionConfigRequest(
                 deniedToolUseMessage,
                 skillsEnabled,
                 durableSystemInstructions,
+                toolEfficiencyInstructions,
                 preference, skillProvider
         );
     }
 
     public CopilotSessionConfigRequest withSkillProvider(SkillProvider provider, boolean hasSkills) {
         return new CopilotSessionConfigRequest(sessionId, tools, availableToolNames, modelSelection,
-                deniedToolUseMessage, hasSkills, durableSystemInstructions, contextTierPreference, Objects.requireNonNull(provider));
+                deniedToolUseMessage, hasSkills, durableSystemInstructions, toolEfficiencyInstructions,
+                contextTierPreference, Objects.requireNonNull(provider));
     }
 
     private static boolean hasText(String value) {
@@ -127,7 +133,8 @@ public record CopilotSessionConfigRequest(
     }
     public CopilotSessionConfigRequest withModelSelection(CopilotModelSelection selection) {
         return new CopilotSessionConfigRequest(sessionId, tools, availableToolNames, selection,
-                deniedToolUseMessage, skillsEnabled, durableSystemInstructions, contextTierPreference, skillProvider);
+                deniedToolUseMessage, skillsEnabled, durableSystemInstructions, toolEfficiencyInstructions,
+                contextTierPreference, skillProvider);
     }
 
 }

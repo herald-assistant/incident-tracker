@@ -64,7 +64,8 @@ class CopilotToolOutputCliTest {
                 });
         var request = new CopilotSessionConfigRequest("crm-large-output-cli", List.of(source), List.of(SOURCE),
                 new CopilotModelSelection("gpt-4o", null), null, false);
-        var peer = new ScriptedModel(mapper, properties.resolvedToolOutputDirectory());
+        var peer = new ScriptedModel(mapper, properties.resolvedToolOutputDirectory(),
+                CopilotSessionConfigFactory.systemMessage(request).getContent());
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/v1/chat/completions", peer::respond);
         server.start();
@@ -129,6 +130,7 @@ class CopilotToolOutputCliTest {
     private static final class ScriptedModel {
         private final ObjectMapper mapper;
         private final Path directory;
+        private final String expectedSystemMessage;
         private final StringBuilder reconstructed = new StringBuilder();
         private final AtomicReference<Throwable> failure = new AtomicReference<>();
         private int calls;
@@ -141,9 +143,10 @@ class CopilotToolOutputCliTest {
         private boolean unavailable;
         private volatile Path spill;
 
-        private ScriptedModel(ObjectMapper mapper, Path directory) {
+        private ScriptedModel(ObjectMapper mapper, Path directory, String expectedSystemMessage) {
             this.mapper = mapper;
             this.directory = directory;
+            this.expectedSystemMessage = expectedSystemMessage;
         }
 
         private void respond(HttpExchange exchange) throws IOException {
@@ -169,7 +172,7 @@ class CopilotToolOutputCliTest {
         private Map<String, Object> next(JsonNode messages) throws IOException {
             var system = messages.get(0);
             assertThat(system.path("role").asText()).isEqualTo("system");
-            assertThat(system.path("content").asText()).isEqualTo(CopilotSessionConfigFactory.systemMessage(null).getContent());
+            assertThat(system.path("content").asText()).isEqualTo(expectedSystemMessage);
             calls++;
             if (calls == 1) {
                 return call(SOURCE, Map.of());

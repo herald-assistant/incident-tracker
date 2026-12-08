@@ -9,9 +9,12 @@ import com.github.copilot.rpc.PermissionRequestResult;
 import com.github.copilot.rpc.PermissionRequestResultKind;
 import com.github.copilot.rpc.PreToolUseHookOutput;
 import com.github.copilot.rpc.ResumeSessionConfig;
+import com.github.copilot.rpc.SectionOverride;
+import com.github.copilot.rpc.SectionOverrideAction;
 import com.github.copilot.rpc.SessionConfig;
 import com.github.copilot.rpc.SessionHooks;
 import com.github.copilot.rpc.SystemMessageConfig;
+import com.github.copilot.rpc.SystemMessageSections;
 import com.github.copilot.rpc.TelemetryConfig;
 import com.github.copilot.rpc.ToolDefer;
 import com.github.copilot.rpc.ToolSearchConfig;
@@ -101,7 +104,7 @@ public class CopilotSessionConfigFactory {
                 .setStreaming(false)
                 .setTools(toolOutputReader.withDefinition(request.tools()))
                 .setLargeOutput(largeOutput())
-                .setSystemMessage(systemMessage(request.durableSystemInstructions()))
+                .setSystemMessage(systemMessage(request))
                 .setAvailableTools(availableToolNames)
                 .setToolSearch(toolSearch(request))
                 .setSkillDirectories(effectiveSkillDirectories(request))
@@ -136,7 +139,7 @@ public class CopilotSessionConfigFactory {
                 .setStreaming(false)
                 .setTools(toolOutputReader.withDefinition(request.tools()))
                 .setLargeOutput(largeOutput())
-                .setSystemMessage(systemMessage(request.durableSystemInstructions()))
+                .setSystemMessage(systemMessage(request))
                 .setAvailableTools(availableToolNames)
                 .setToolSearch(toolSearch(request))
                 .setSkillDirectories(effectiveSkillDirectories(request))
@@ -195,10 +198,27 @@ public class CopilotSessionConfigFactory {
                 .setOutputDirectory(toolOutputReader.prepareDirectory().toString());
     }
 
-    public static SystemMessageConfig systemMessage(String featureInstructions) {
+    public static SystemMessageConfig systemMessage(CopilotSessionConfigRequest request) {
+        var runtimeInstructions = SESSION_INSTRUCTIONS + "\n\n"
+                + CopilotToolOutputReader.instructions(request.durableSystemInstructions());
+        if (request.toolEfficiencyInstructions() == null) {
+            return new SystemMessageConfig().setMode(SystemMessageMode.REPLACE).setContent(runtimeInstructions);
+        }
+
+        // TOOL_INSTRUCTIONS stays SDK-managed so the CLI can render the current skill catalog.
+        var sections = new HashMap<String, SectionOverride>();
+        for (var section : List.of(SystemMessageSections.IDENTITY, SystemMessageSections.ENVIRONMENT_CONTEXT,
+                SystemMessageSections.CODE_CHANGE_RULES, SystemMessageSections.GUIDELINES, SystemMessageSections.SAFETY,
+                SystemMessageSections.CUSTOM_INSTRUCTIONS, SystemMessageSections.LAST_INSTRUCTIONS)) {
+            sections.put(section, new SectionOverride().setAction(SectionOverrideAction.REMOVE));
+        }
+        sections.put(SystemMessageSections.RUNTIME_INSTRUCTIONS,
+                new SectionOverride().setAction(SectionOverrideAction.REPLACE).setContent(runtimeInstructions));
+        sections.put(SystemMessageSections.TOOL_EFFICIENCY,
+                new SectionOverride().setAction(SectionOverrideAction.REPLACE).setContent(request.toolEfficiencyInstructions()));
         return new SystemMessageConfig()
-                .setMode(SystemMessageMode.REPLACE)
-                .setContent(SESSION_INSTRUCTIONS + "\n\n" + CopilotToolOutputReader.instructions(featureInstructions));
+                .setMode(SystemMessageMode.CUSTOMIZE)
+                .setSections(sections);
     }
 
     private String selectedModel(CopilotModelSelection modelSelection) {

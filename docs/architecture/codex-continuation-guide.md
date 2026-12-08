@@ -271,8 +271,10 @@ instrukcje kontynuacji, a rejestracje report,
 tool evidence i tool budget pozostaja aktywne przez oba uchwyty. Nie przywracaj
 wariantu opartego o `CopilotSession.setModel`: dotyczy on nastepnej wiadomosci,
 a trzeci `String` jest `reasoningSummary`, nie context tier. Durable
-instructions należą do feature'a. Platforma łączy je ze wskazówką czytnika
-wyników i stosuje `SystemMessageMode.REPLACE` dla create i resume.
+instructions należą do feature'a. Platforma łączy je ze wspólnymi zasadami i wskazówką
+czytnika wyników. Domyślnym trybem jest `SystemMessageMode.REPLACE`. System Assistant
+wybiera `CUSTOMIZE` z natywną sekcją narzędzi i własną regułą równoległych wywołań.
+Create, resume i preflight używają tej samej konfiguracji wiadomości systemowej.
 Duże artefakty źródłowe umieszczaj w zwykłym prompcie. Nie dodawaj
 list identyfikatorow modeli ani logiki po nazwie modelu. W razie regresji wylacz
 wybor tieru przez `analysis.ai.copilot.context-tier.enabled=false`; aby razem z

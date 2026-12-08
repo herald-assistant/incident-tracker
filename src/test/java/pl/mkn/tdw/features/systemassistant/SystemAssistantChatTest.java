@@ -234,6 +234,8 @@ class SystemAssistantChatTest {
         assertThat(run.sessionConfigRequest().skillsEnabled()).isTrue();
         assertThat(run.sessionConfigRequest().effectiveAvailableToolNames()).containsExactly("skill");
         assertThat(run.sessionConfigRequest().durableSystemInstructions()).contains("PROFILE").doesNotContain("CURRENT");
+        assertThat(run.sessionConfigRequest().toolEfficiencyInstructions())
+                .contains("USE PARALLEL TOOL CALLING", "jawnie zleconych operacji zmieniających dane");
         assertThat(run.prompt()).contains("Pytanie").doesNotContain("CURRENT");
         var empty = runner.assemble("two", new SystemAssistantProfileResources("UPDATED", List.of(), List.of()),
                 null, new SystemAssistantAiPort.SessionTurn(session.sessionId(), true, "user2"),
@@ -243,6 +245,8 @@ class SystemAssistantChatTest {
         assertThat(empty.sessionConfigRequest().effectiveAvailableToolNames()).doesNotContain("skill");
         assertThat(empty.sessionConfigRequest().skillProvider().listSkills().join()).isEmpty();
         assertThat(empty.sessionConfigRequest().durableSystemInstructions()).contains("UPDATED").doesNotContain("CURRENT");
+        assertThat(empty.sessionConfigRequest().toolEfficiencyInstructions())
+                .isEqualTo(run.sessionConfigRequest().toolEfficiencyInstructions());
         assertThat(run.initialReport()).isNull();
         assertThat(run.artifactContents()).isEmpty();
     }

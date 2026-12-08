@@ -563,10 +563,15 @@ Analysis History. Nie ma importu rozmowy z pliku.
 3. Callbacki tury zamykają jej niemutowalne operacje i przypisania Auth. Późniejsza edycja nie
    zmienia ich hosta, schema ani handlera.
 4. Pierwsza tura używa `CopilotSessionTarget.newSession()`, a następne `existing(sessionId)`. Każda rejestruje aktualne narzędzia i sesyjny `SkillProvider`. Wspólny magazyn przechowuje jeden `SKILL.md` dla wszystkich profili korzystających z procedury. Provider ogranicza katalog widoczny przez CLI do przypisań profilu z chwili przyjęcia tury. Model otrzymuje identyfikatory i opisy „Kiedy używać”, a pełną treść pobiera przy wywołaniu narzędzia `skill`. Po odpięciu procedury kolejna tura tej samej rozmowy traci dostęp do nowego odczytu. Wcześniejsze wyniki pozostają w historii. Adapter dodaje do MessageOptions tylko SDK BlobAttachment przypisane do bieżącej wiadomości.
-5. Platforma stosuje wspólny dla wszystkich sesji `SystemMessageMode.REPLACE`. Instrukcje systemowe
-   zawierają procedurę operacyjną, pole instructions profilu i wskazówki wspólnego
-   czytnika dużych wyników narzędzi. Wiadomość użytkownika zawiera kontekst strony,
-   tekst nowego polecenia i katalog nowych załączników.
+5. Przy tworzeniu i wznawianiu sesji System Assistant wybiera `SystemMessageMode.CUSTOMIZE`.
+   CLI składa sekcję `TOOL_INSTRUCTIONS` z natywnymi wskazówkami narzędzi i katalogiem skilli.
+   Do `RUNTIME_INSTRUCTIONS` TDW wpisuje wspólne zasady platformy, procedurę asystenta,
+   aktualną instrukcję profilu i wskazówkę użycia `tool_output_read_chunk`.
+   W `TOOL_EFFICIENCY` reguła `USE PARALLEL TOOL CALLING` każe zlecić w jednej odpowiedzi
+   wszystkie niezależne wywołania potrzebne na danym etapie, również jawnie zlecone zapisy.
+   Model ocenia każdy wynik osobno i czeka na wynik, od którego zależy następna operacja.
+   Przy `OUTCOME_UNKNOWN` po zapisie sprawdza stan odczytem. Wiadomość użytkownika zawiera
+   kontekst strony, tekst nowego polecenia i katalog nowych załączników.
 6. Do pięciu operacji OpenAPI włącznie SDK dostaje `defer=NEVER`, a model może
    używać schematów od pierwszego wywołania. Powyżej pięciu instrukcje podają
    nazwy operacji, SDK dostaje `defer=AUTO` i allowlistę z `tool_search_tool`.

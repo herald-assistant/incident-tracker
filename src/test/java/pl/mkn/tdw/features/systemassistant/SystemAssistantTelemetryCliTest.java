@@ -60,8 +60,11 @@ class SystemAssistantTelemetryCliTest {
                 new SystemAssistantPrompt(mapper), CopilotSessionCleanup.NO_OP);
         var yaml = Files.readString(Path.of("src/test/resources/openapi/crm-api.yaml"));
         var operation = new OpenApiImporter(mapper).parse("crm", yaml).get(0);
-        var profile = new SystemAssistantProfileResources("PROFILE_MARKER", List.of(new Skill("crm", "CRM", "Procedura testowa", "SKILL_MARKER")),
+        var contactDescription = "Odczyt kontaktów testowego CRM.";
+        var updatedDescription = "Weryfikacja uprawnień testowego CRM.";
+        var profile = new SystemAssistantProfileResources("PROFILE_MARKER", List.of(new Skill("crm", "CRM", contactDescription, "SKILL_MARKER")),
                 List.of(new OpenApiExecution(operation, null)));
+        var withoutSkills = new SystemAssistantProfileResources("PROFILE_MARKER", List.of(), profile.executions());
         var requests = new ConcurrentLinkedQueue<JsonNode>();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/v1/chat/completions", exchange -> {
@@ -91,10 +94,11 @@ class SystemAssistantTelemetryCliTest {
             var second = "system-assistant-" + UUID.randomUUID();
             var jobs = List.of(
                     CompletableFuture.runAsync(() -> runTurn("CRM_TURN_A", first, false, profile, runner, sessions)),
-                    CompletableFuture.runAsync(() -> runTurn("CRM_TURN_C", second, false, profile, runner, sessions)));
+                    CompletableFuture.runAsync(() -> runTurn("CRM_TURN_C", second, false, withoutSkills, runner, sessions)));
             CompletableFuture.allOf(jobs.toArray(CompletableFuture[]::new)).get(100, TimeUnit.SECONDS);
             runTurn("CRM_TURN_B", first, true, profile, runner, sessions);
-            var editedProfile = new SystemAssistantProfileResources("UPDATED_PROFILE_MARKER", List.of(new Skill("crm", "CRM", "Procedura testowa", "UPDATED_SKILL_MARKER")), List.of());
+            var editedProfile = new SystemAssistantProfileResources("UPDATED_PROFILE_MARKER",
+                    List.of(new Skill("crm", "CRM", updatedDescription, "UPDATED_SKILL_MARKER")), List.of());
             runTurn("CRM_TURN_D", first, true, editedProfile, runner, sessions);
             try (var files = Files.list(directory)) {
                 assertThat(files.map(path -> path.getFileName().toString())).containsExactlyInAnyOrder(first + ".jsonl", second + ".jsonl");
@@ -111,12 +115,24 @@ class SystemAssistantTelemetryCliTest {
             assertThat(requests).hasSize(4).allSatisfy(wire -> {
                 assertThat(wire.path("model").asText()).isEqualTo("tdw-private-chat");
                 var system = wire.path("messages").get(0).path("content").toString();
-                assertThat(system).doesNotContain("SKILL_MARKER").containsOnlyOnce("PROFILE_MARKER").hasSizeLessThan(4000);
+                assertThat(system).containsOnlyOnce("PROFILE_MARKER").containsOnlyOnce("USE PARALLEL TOOL CALLING")
+                        .containsOnlyOnce("OUTCOME_UNKNOWN").containsOnlyOnce(CopilotToolOutputReader.instructions(null))
+                        .doesNotContain("SKILL_MARKER", "100 words or less", "You are GitHub Copilot",
+                                "<code_change_instructions>", "<task_completion>");
+                var toolNames = wire.path("tools").findValuesAsText("name");
                 if (wire == lastRequest) {
-                    assertThat(system).contains("UPDATED_PROFILE_MARKER");
-                    assertThat(wire.path("tools").toString()).doesNotContain(operation.name());
+                    assertThat(system).contains("UPDATED_PROFILE_MARKER").containsOnlyOnce(updatedDescription)
+                            .doesNotContain(contactDescription);
+                    assertThat(toolNames).contains("skill").doesNotContain(operation.name());
                 } else {
-                    assertThat(wire.path("tools").toString()).contains(operation.name()).doesNotContain("tool_search_tool");
+                    assertThat(toolNames).contains(operation.name()).doesNotContain("tool_search_tool");
+                    if (wire.path("messages").toString().contains("CRM_TURN_C")) {
+                        assertThat(toolNames).doesNotContain("skill");
+                        assertThat(system).doesNotContain(contactDescription, updatedDescription);
+                    } else {
+                        assertThat(toolNames).contains("skill");
+                        assertThat(system).containsOnlyOnce(contactDescription).doesNotContain(updatedDescription);
+                    }
                 }
             });
         } finally {

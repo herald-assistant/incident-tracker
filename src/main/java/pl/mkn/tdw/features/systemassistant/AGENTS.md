@@ -7,6 +7,9 @@ feature'ów. API i orkiestracja należą do feature'a; parser/REST do
 - Włączany flagą `system-assistant.enabled`; nie ustawia ani nie waliduje
   adresu nasłuchiwania całego TDW. Docelowe API HTTP(S) nie mają ograniczenia hostów.
 - Pierwsza tura tworzy sesję SDK. Następne używają EXISTING i bieżących narzędzi oraz instrukcji profilu w system message.
+  W każdej turze wybieraj `CUSTOMIZE` z natywnym `TOOL_INSTRUCTIONS`. Własna reguła
+  `USE PARALLEL TOOL CALLING` obejmuje wszystkie niezależne wywołania w zakresie zadania,
+  także jawnie zlecone operacje zmieniające dane. Stosuj ją również dla profilu bez skilli.
   Przekazuj do SDK natywny `SkillProvider`, bo jeden plik `SKILL.md` może służyć kilku profilom,
   a operator może zmienić przypisania w trakcie rozmowy. `listSkills()` udostępnia identyfikatory
   i opisy „Kiedy używać” z profilu przy przyjęciu tury. Gdy model wybierze procedurę,

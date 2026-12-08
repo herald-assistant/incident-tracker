@@ -56,7 +56,8 @@ public class SystemAssistantCopilotRunner implements SystemAssistantAiPort {
                 new CopilotModelSelection(request.model(), request.reasoningEffort()),
                 "Używaj narzędzi udostępnionych w tej turze.", false)
                 .withSkillProvider(new SystemAssistantSkillProvider(profile.skills()), !profile.skills().isEmpty())
-                .withDurableSystemInstructions(prompts.instructions(profile));
+                .withDurableSystemInstructions(prompts.instructions(profile))
+                .withNativeToolInstructions(SystemAssistantPrompt.TOOL_EFFICIENCY);
         var target = sessionTurn.followUp() ? CopilotSessionTarget.existing(sessionTurn.sessionId()) : CopilotSessionTarget.newSession();
         var prompt = prompts.message(sessionTurn.followUp() ? null : page, request, attachments.currentMessage());
         return new CopilotRunRequest(turnId, CopilotRunAuth.localToken(), target,

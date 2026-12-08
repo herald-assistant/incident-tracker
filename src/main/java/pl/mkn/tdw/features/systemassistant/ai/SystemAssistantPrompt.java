@@ -11,6 +11,14 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class SystemAssistantPrompt {
+    static final String TOOL_EFFICIENCY = """
+            KRYTYCZNE — USE PARALLEL TOOL CALLING
+            W jednej odpowiedzi modelu zleć wszystkie niezależne wywołania narzędzi potrzebne na bieżącym etapie zadania.
+            Dotyczy to także jawnie zleconych operacji zmieniających dane. Wywołania są niezależne, gdy znasz ich
+            parametry, mogą wykonać się jednocześnie i każde powinno zostać wykonane bez względu na wynik pozostałych.
+            Gdy kolejny krok zależy od wcześniejszego wyniku, najpierw oceń ten wynik.
+            Po grupie wywołań oceń rezultat każdej operacji osobno.""";
+
     private final ObjectMapper mapper;
 
     public String instructions(SystemAssistantProfileResources profile) {

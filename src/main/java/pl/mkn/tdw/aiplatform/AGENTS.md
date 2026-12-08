@@ -132,10 +132,12 @@ globalnie do konsumentow bez konfiguracji overflow.
 - Feature ma dostarczac prompt, opcjonalne guidance do uzycia skilli, available tools,
   hidden context, evidence sink i response handling jako parametry
   uruchomienia.
-- Dla create i resume `CopilotSessionConfigFactory` ustawia `SystemMessageMode.REPLACE`.
+- Dla create i resume `CopilotSessionConfigFactory` domyślnie ustawia `SystemMessageMode.REPLACE`.
+  Feature, który potrzebuje natywnych wskazówek narzędzi i katalogu skilli, może wybrać
+  `CUSTOMIZE` przez `withNativeToolInstructions(...)` i podać własną treść `TOOL_EFFICIENCY`.
   Wspólne zasady zakresu zadania, użycia narzędzi i ochrony poświadczeń
   poprzedzają opcjonalne trwałe instrukcje feature'a. Platforma dołącza wskazówkę
-  użycia `tool_output_read_chunk` i uwzględnia tę samą treść przy wyborze modelu.
+  użycia `tool_output_read_chunk`. Preflight korzysta z tej samej konfiguracji sekcji co sesja.
 - `CopilotSkillRuntimeLoader` traktuje packaged resources jako immutable seed i
   przy starcie dopisuje do persistent effective katalogu pod
   `${analysis.ai.copilot.copilot-home}/skills` tylko brakujace pliki. Save i

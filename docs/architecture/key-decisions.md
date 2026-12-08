@@ -499,11 +499,13 @@ Follow-up chat nie implementuje ani nie reuse'uje `InitialAnalysisPreparation`.
 Feature moze opcjonalnie przekazac przez parametry sesji krotkie durable system
 instructions, gdy krytyczny kontrakt musi pozostac dostepny po kompaktowaniu
 conversation history. Feature pozostaje właścicielem swoich instrukcji.
-`CopilotSessionConfigFactory` ustawia `SystemMessageMode.REPLACE` zarówno przy
-create, jak i resume. Po instrukcjach feature'a umieszcza wspólną wskazówkę
-użycia `tool_output_read_chunk`. Gdy feature nie dostarcza własnych instrukcji,
-ta wskazówka stanowi całą wiadomość systemową przygotowaną przez TDW.
-Zastępuje to domyślne instrukcje CLI. Platforma egzekwuje uprawnienia narzędzi
+`CopilotSessionConfigFactory` domyślnie ustawia `SystemMessageMode.REPLACE`
+przy tworzeniu i wznawianiu sesji. Wiadomość zawiera wspólne zasady platformy,
+opcjonalne instrukcje feature'a i wskazówkę użycia `tool_output_read_chunk`.
+System Assistant wybiera `CUSTOMIZE` przez `withNativeToolInstructions(...)`,
+aby CLI mogło przekazać modelowi opisy aktualnych skilli profilu. TDW dostarcza
+wtedy tę samą treść w `RUNTIME_INSTRUCTIONS` i regułę wykonania feature'a
+w `TOOL_EFFICIENCY`. Platforma egzekwuje uprawnienia narzędzi
 przez allowlistę, hooki i obsługę żądań uprawnień. Duże artefakty i kod
 pozostają w zwykłym prompcie.
 

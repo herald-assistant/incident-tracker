@@ -20,8 +20,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CopilotInitialContextModelSelectorTest {
 
     private static final CopilotModelSelection OVERFLOW = new CopilotModelSelection("crm-extended", "high");
+    private static final CopilotSessionConfigRequest DEFAULT_SESSION = new CopilotSessionConfigRequest(
+            "crm-session", List.of(), List.of(), new CopilotModelSelection("crm-default", "low"), "No tools", false);
     // The test estimator counts one token per character.
-    private static final int PLATFORM_TOKENS = CopilotSessionConfigFactory.systemMessage(null).getContent().length();
+    private static final int PLATFORM_TOKENS = CopilotSessionConfigFactory.systemMessage(DEFAULT_SESSION).getContent().length();
 
     @Test
     void shouldKeepDefaultBelowWindowAndPublishDecisionBeforeReturningRequest() {
@@ -73,6 +75,16 @@ class CopilotInitialContextModelSelectorTest {
         var result = selector(settings(), models(false)).select(input, OVERFLOW);
         assertThat(result.sessionConfigRequest().modelSelection()).isEqualTo(OVERFLOW);
         assertThat(result.sessionConfigRequest().durableSystemInstructions()).hasSize(60);
+    }
+
+    @Test
+    void countsCustomSectionsAndPreservesThemWhenSelectingOverflow() {
+        var input = request(1, new ArrayList<>());
+        var efficiency = "Batch independent CRM lookups. ".repeat(5);
+        input = input.withSessionConfigRequest(DEFAULT_SESSION.withNativeToolInstructions(efficiency));
+        var result = selector(settings(), models(false)).select(input, OVERFLOW).sessionConfigRequest();
+        assertThat(result.modelSelection()).isEqualTo(OVERFLOW);
+        assertThat(result.toolEfficiencyInstructions()).isEqualTo(efficiency);
     }
 
     @Test
@@ -145,9 +157,7 @@ class CopilotInitialContextModelSelectorTest {
     }
 
     private CopilotRunRequest request(int characters, List<AnalysisAiActivityEvent> events) {
-        var config = new CopilotSessionConfigRequest("crm-session", List.of(), List.of(),
-                new CopilotModelSelection("crm-default", "low"), "No tools", false);
-        return new CopilotRunRequest("crm-run", "C".repeat(characters), config,
+        return new CopilotRunRequest("crm-run", "C".repeat(characters), DEFAULT_SESSION,
                 Map.of("crm.md", "Diagnostic projection already embedded in the prompt"), null, events::add);
     }
 }

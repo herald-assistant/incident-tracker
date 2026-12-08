@@ -835,11 +835,12 @@ Szczegolowy diagram runtime/data-flow i compile-time importow jest w
   Neutralne elementy runtime SDK: properties, model listing, client options,
   persistent effective katalog skilli, jego seed/save/restore, `SessionConfig`, `MessageOptions`
   i prepared session bez znajomosci incident promptu ani incident policy.
-  Platforma ustawia `SystemMessageMode.REPLACE` dla każdej sesji create i resume.
-  Treść składa się ze wspólnych zasad bezpiecznej pracy z danymi i narzędziami,
-  opcjonalnych trwałych instrukcji feature'a oraz wspólnej
-  wskazówki użycia `tool_output_read_chunk`. Preflight wyboru modelu uwzględnia
-  tę samą wiadomość systemową. `CopilotClientOptions`
+  Przy tworzeniu i wznawianiu sesji platforma domyślnie używa `SystemMessageMode.REPLACE`.
+  TDW przekazuje wspólne zasady pracy z danymi i narzędziami, opcjonalne instrukcje
+  feature'a oraz wskazówkę użycia `tool_output_read_chunk`. System Assistant wybiera
+  `CUSTOMIZE`, aby CLI dołączyło katalog skilli, a feature mógł podać własne zasady
+  równoległych wywołań. Preflight wyboru modelu korzysta z tej samej konfiguracji
+  wiadomości systemowej co sesja. `CopilotClientOptions`
   moze tez miec opcjonalny exporter OTLP procesu CLI do Agent Scanner;
   konfiguracja jest platformowa i wspolna dla feature'ow. CLI oraz sesje
   create/resume uzywaja dedykowanego katalogu roboczego poza checkoutem TDW,

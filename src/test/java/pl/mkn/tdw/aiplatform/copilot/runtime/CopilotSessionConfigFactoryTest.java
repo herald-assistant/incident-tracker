@@ -5,6 +5,8 @@ import com.github.copilot.rpc.PermissionHandler;
 import com.github.copilot.rpc.PermissionRequest;
 import com.github.copilot.rpc.PermissionRequestResultKind;
 import com.github.copilot.rpc.PreToolUseHookInput;
+import com.github.copilot.rpc.SectionOverrideAction;
+import com.github.copilot.rpc.SystemMessageSections;
 import com.github.copilot.rpc.ToolDefinition;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -190,6 +192,37 @@ class CopilotSessionConfigFactoryTest {
         assertTrue(sessionConfig.getSystemMessage().getContent().endsWith("\n\n" + instructions + "\n\n" + CopilotToolOutputReader.instructions(null)));
         assertEquals(SystemMessageMode.REPLACE, resumeSessionConfig.getSystemMessage().getMode());
         assertEquals(sessionConfig.getSystemMessage().getContent(), resumeSessionConfig.getSystemMessage().getContent());
+    }
+
+    @Test
+    void usesNativeToolInstructionsAndExplicitPolicyOnCreateAndResume() {
+        var properties = new CopilotSdkProperties();
+        properties.setCopilotHome(crmWorkspace.toString());
+        var factory = CopilotSessionConfigFactoryTestCreator.create(properties);
+        var standard = new CopilotSessionConfigRequest("crm-contact", List.of(), List.of(),
+                CopilotModelSelection.DEFAULT, null, false).withDurableSystemInstructions("Work with CRM contacts.");
+        var efficiency = "Batch independent CRM operations.";
+        var request = standard.withNativeToolInstructions(efficiency);
+        var expectedRuntime = CopilotSessionConfigFactory.systemMessage(standard).getContent();
+
+        for (var system : List.of(factory.sessionConfig(request).getSystemMessage(),
+                factory.resumeSessionConfig(request).getSystemMessage())) {
+            assertEquals(SystemMessageMode.CUSTOMIZE, system.getMode());
+            assertNull(system.getContent());
+            var sections = system.getSections();
+            assertFalse(sections.containsKey(SystemMessageSections.TOOL_INSTRUCTIONS));
+            var runtime = sections.get(SystemMessageSections.RUNTIME_INSTRUCTIONS);
+            assertEquals(SectionOverrideAction.REPLACE, runtime.getAction());
+            assertEquals(expectedRuntime, runtime.getContent());
+            var toolEfficiency = sections.get(SystemMessageSections.TOOL_EFFICIENCY);
+            assertEquals(SectionOverrideAction.REPLACE, toolEfficiency.getAction());
+            assertEquals(efficiency, toolEfficiency.getContent());
+            for (var section : List.of(SystemMessageSections.IDENTITY, SystemMessageSections.ENVIRONMENT_CONTEXT,
+                    SystemMessageSections.CODE_CHANGE_RULES, SystemMessageSections.GUIDELINES, SystemMessageSections.SAFETY,
+                    SystemMessageSections.CUSTOM_INSTRUCTIONS, SystemMessageSections.LAST_INSTRUCTIONS)) {
+                assertEquals(SectionOverrideAction.REMOVE, sections.get(section).getAction(), section);
+            }
+        }
     }
 
     @Test
