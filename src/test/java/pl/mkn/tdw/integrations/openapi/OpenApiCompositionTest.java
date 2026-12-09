@@ -61,7 +61,7 @@ class OpenApiCompositionTest {
         server.start();
         try {
             var operation = importer.parse("products", fixture("composition-api.yaml").replace(":8099", ":" + server.getAddress().getPort())).get(0);
-            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, profile -> null);
+            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, (profile, targetUri) -> null);
             for (var body : List.of("{\"type\":\"TIMED\",\"size\":1,\"duration\":12,\"note\":null,\"weights\":{\"blue\":2},\"labels\":[\"a\"]}", "{\"type\":\"BASIC\",\"size\":1}"))
                 assertThat(executor.execute(new OpenApiExecution(operation, null), args(body)).body().path("id").asInt()).isEqualTo(123);
             for (var invalid : List.of("{\"type\":\"TIMED\",\"size\":0,\"duration\":12}", "{\"type\":\"TIMED\",\"size\":1}",

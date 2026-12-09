@@ -4,7 +4,7 @@
 
 `integrations.httpauth` jest neutralną capability Basic, Bearer, OAuth2
 Client Credentials, OIDC Authorization Code z PKCE i SCRIPT. Root zawiera
-`HttpAuthenticationPort`, `OidcLoginPort`, `ScriptAuthTestPort` i `DomainTokenPort`. Modele są w `contract`, transport
+`HttpAuthenticationPort`, `OidcLoginPort`, `ScriptAuthTestPort` i `DomainCredentialPort`. Modele są w `contract`, transport
 Spring OAuth2 Client / REST w `adapter.rest`, a cache i orkiestracja w `service`.
 Integracja nie zna feature'a, MCP, Copilota ani lokalnego storage.
 
@@ -95,7 +95,7 @@ odrębnym, jawnym formatem. Nie przechwytujemy cookies strony Browser Tools.
 
 Instalacja może przygotować adresy API i pliki metod w katalogu `tdw-data/system-assistant/domain-scripts`. W Settings nazwy są widoczne bez rozszerzenia. Domyślne wartości w `application.properties`:
 
-| Klucz | Nazwa pliku | Nagłówek przy wywołaniu API |
+| Klucz | Nazwa pliku | Nagłówek dla wyniku `token` |
 | --- | --- | --- |
 | analysis.jira.domain-script-file-name | jira.ps1 | Authorization: Bearer |
 | analysis.confluence.domain-script-file-name | confluence.ps1 | Authorization: Bearer |
@@ -104,17 +104,26 @@ Instalacja może przygotować adresy API i pliki metod w katalogu `tdw-data/syst
 | analysis.elasticsearch.domain-script-file-name | elasticsearch.ps1 | Authorization: Bearer |
 | analysis.dynatrace.domain-script-file-name | dynatrace.ps1 | Authorization: Api-Token |
 
-Przy starcie TDW sprawdza nazwy plików. Przy gotowych adresach i plikach wystarczy zapisać PAT GitHub Copilot. Odczyt lub odświeżenie Settings ponownie sprawdza listę, a samo uzyskanie tokena następuje dopiero przy żądaniu integracji. Istniejący lokalny token wybiera tryb ręczny. Wybór oznaczony jako domyślny przywraca dziedziczenie i usuwa lokalne nadpisanie tokena. Ręczne ustawienie Elasticsearch nadal przyjmuje pełną wartość Authorization.
+Przy wyniku `headers` wszystkie sześć połączeń stosuje nagłówki podane przez skrypt. Przy starcie TDW sprawdza nazwy plików. Przy gotowych adresach i plikach wystarczy zapisać PAT GitHub Copilot. Odczyt lub odświeżenie Settings ponownie sprawdza listę, a samo uzyskanie poświadczeń następuje dopiero przy żądaniu integracji. Istniejący lokalny token wybiera tryb ręczny. Wybór oznaczony jako domyślny przywraca dziedziczenie i usuwa lokalne nadpisanie tokena. Ręczne ustawienie Elasticsearch przyjmuje pełną wartość Authorization.
 
-Metoda jest związana z originem base-url z konfiguracji instalacji. Zmiana hosta wymaga odpowiedniej aktualizacji tej konfiguracji. Plik usunięty podczas pracy powoduje błąd przed wysłaniem żądania, również przy ważnym tokenie w cache. Przy kolejnym starcie wybór domyślny jest ustalany z aktualnej zawartości katalogu. Jawny wybór metody jest trwały także po usunięciu pliku. Zasady obowiązują również przy wyłączonym System Assistant.
+Metoda jest związana z originem base-url z konfiguracji instalacji. Zmiana hosta wymaga odpowiedniej aktualizacji tej konfiguracji. Plik usunięty podczas pracy powoduje błąd przed wysłaniem żądania, również przy ważnych poświadczeniach w cache. Przy kolejnym starcie wybór domyślny jest ustalany z aktualnej zawartości katalogu. Jawny wybór metody jest trwały także po usunięciu pliku. Zasady obowiązują również przy wyłączonym System Assistant.
 
 ## SCRIPT
 
-Start TDW uzupełnia katalog system-assistant/domain-scripts w workspace plikami z JAR-a. Operator utrzymuje pliki na dysku. GET /api/system-assistant/auth/scripts zwraca ich nazwy. Zapis i ręczny test sprawdzają Origin i Sec-Fetch-Site. Profil oraz eksport przechowują scriptFileName. Przed każdym użyciem tokena wykonawca czyta bieżący plik. Klucz cache uwzględnia jego treść i origin docelowego API.
+Start TDW uzupełnia katalog system-assistant/domain-scripts w workspace plikami z JAR-a. Operator utrzymuje pliki na dysku. GET /api/system-assistant/auth/scripts zwraca ich nazwy. Zapis i ręczny test sprawdzają Origin i Sec-Fetch-Site. Profil oraz eksport przechowują scriptFileName. Przed każdym użyciem poświadczeń wykonawca czyta bieżący plik. Klucz cache uwzględnia pełny profil, treść pliku i origin docelowego API.
 
-Skrypt jest kodem zaufanego operatora. Windows PowerShell 5.1 wykonuje go bez interakcji pod kontem procesu TDW. Kod trafia na stdin w UTF-8. Limit czasu to 60 s, wspólny limit stdout i stderr to 64 KiB. Windows Job Object pozwala zakończyć także procesy potomne przy zakończeniu wywołania. Kod wyjścia 0 i pojedynczy obiekt JSON na stdout oznaczają sukces. Obowiązkowy `token` to wartość Bearer, opcjonalne `expiresAt` musi wskazywać przyszłą chwilę ISO 8601 ze strefą. Podgląd błędów nie ujawnia wyjścia skryptu.
+Skrypt jest kodem zaufanego operatora. Windows PowerShell 5.1 wykonuje go bez interakcji pod kontem procesu TDW. Kod trafia na stdin w UTF-8. Limit czasu to 60 s, wspólny limit stdout i stderr to 64 KiB. Windows Job Object pozwala zakończyć także procesy potomne przy zakończeniu wywołania. Sukces wymaga kodu wyjścia 0 i jednego obiektu JSON na stdout zawierającego wyłącznie pola jednego z poniższych formatów.
 
-Token z datą ważności można wykorzystać ponownie do 15 s przed wygaśnięciem. Przy braku daty lub krótszej ważności służy jednemu żądaniu. Cache SCRIPT i OAuth2 przechowuje łącznie do 128 pełnych definicji, a blokada pobierania dotyczy jednej definicji. Test zapisanego profilu zawsze pobiera nowy token, zwraca jedynie `success` i `expiresAt` z `Cache-Control: no-store`. Zapis, import i przyjęcie tury nie wykonują kodu. SDK i MCP korzystają z tego samego przypisania i wykonawcy OpenAPI. Wycofanie ustawienia wymaga zapisania poprzedniego przypisania Auth lub odpięcia skryptu.
+| Wynik | Pola |
+| --- | --- |
+| Token | `token` zawiera samą wartość tokenu. Opcjonalne `expiresAt` określa koniec ważności. OpenAPI stosuje Bearer, a integracja stosuje swój nagłówek z tabeli powyżej. |
+| Nagłówki | `headers` to niepusta mapa nazw nagłówków HTTP i ich wartości tekstowych. Autor skryptu dobiera nagłówki dla docelowego API, np. `Cookie`, `Authorization`, `X-API-Key` lub nagłówek specyficzny dla danej instalacji. Wymagane `expiresAt` określa, do kiedy TDW może ponownie użyć zestawu. |
+
+`expiresAt` wskazuje przyszłą chwilę ISO 8601 ze strefą. Nazwy muszą być poprawnymi nazwami pól HTTP i unikalne bez względu na wielkość liter. Wartości zawierają drukowalne znaki ASCII, co najmniej jeden znak inny niż spacja i maksymalnie 16 KiB na nagłówek. TDW ustawia dla każdej nazwy jedną wartość ze skryptu. Wartość `Authorization` obejmuje także schemat, jeśli API go wymaga. Nagłówkami transportowymi, takimi jak `Host` i `Content-Length`, zarządza klient HTTP.
+
+Podczas wywołania API skrypt otrzymuje `TDW_AUTH_API_ORIGIN` zawierający schemat, host i port odbiorcy. Skrypt zwraca wyłącznie poświadczenia dla tego odbiorcy. Skrypt obsługujący jedną instalację porównuje ten adres z zaufanym originem aplikacji przed wydaniem poświadczeń. Do `Cookie` dobiera ciasteczka aplikacji właściwe dla obsługiwanego API. TDW stosuje wynik do pojedynczego żądania w skonfigurowanym originie. Transport blokuje przekierowania.
+
+Poświadczenie z datą ważności można wykorzystać ponownie do 15 s przed upływem terminu. Token bez daty lub wynik o krótszej ważności służy jednemu żądaniu. Pamięciowy cache SCRIPT i OAuth2 przechowuje łącznie do 128 definicji, a blokada pobierania dotyczy jednej definicji. Test zapisanego profilu uruchamia skrypt z `TDW_AUTH_API_ORIGIN=local-test`, sprawdza nowy wynik i zwraca jedynie `success` i `expiresAt` z `Cache-Control: no-store`. Wynik testu pozostaje poza cache. Wartości nagłówków ze skryptu i wyjście procesu pozostają poza diagnostyką, konfiguracją, historią i eksportem. SDK i MCP korzystają z tego samego przypisania i wykonawcy OpenAPI. Wycofanie ustawienia wymaga zapisania poprzedniego przypisania Auth lub odpięcia skryptu.
 
 ## OIDC
 

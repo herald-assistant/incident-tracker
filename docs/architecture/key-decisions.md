@@ -197,7 +197,7 @@ Decyzje:
   wystawia `analysis.confluence.url-pattern` ani
   `analysis.confluence.max-text-characters`.
 
-Workspace Settings przypisuje źródło tokena osobno dla każdego z sześciu połączeń integracyjnych. Instalacja wskazuje nazwy lokalnych metod przez domain-script-file-name, a operator może nadpisać wybór. [Kontrakt metod domenowych](http-api-authentication.md#metody-domenowe-w-workspace-settings).
+Workspace Settings przypisuje źródło poświadczeń osobno dla każdego z sześciu połączeń integracyjnych. Instalacja wskazuje nazwy lokalnych metod przez domain-script-file-name, a operator może nadpisać wybór. [Kontrakt metod domenowych](http-api-authentication.md#metody-domenowe-w-workspace-settings).
 
 Konsekwencje UI:
 

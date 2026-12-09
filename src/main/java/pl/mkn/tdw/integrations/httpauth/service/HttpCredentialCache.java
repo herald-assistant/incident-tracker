@@ -1,35 +1,31 @@
 package pl.mkn.tdw.integrations.httpauth.service;
 
 import pl.mkn.tdw.integrations.httpauth.contract.HttpAuthProfile;
+import pl.mkn.tdw.integrations.httpauth.contract.HttpCredential;
 import java.time.Clock;
-import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
-final class BearerTokenCache {
-    record Token(String value, Instant expiresAt) {
-        @Override public String toString() { return "Token[expiresAt=" + expiresAt + "]"; }
-    }
-
+final class HttpCredentialCache {
     private record Key(HttpAuthProfile profile, String source, String origin) { }
     private static final class Gate { int users; }
     private final Map<Key, Gate> active = new HashMap<>();
-    private final Map<Key, Token> tokens = new LinkedHashMap<>(16, .75f, true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<Key, Token> entry) {
+    private final Map<Key, HttpCredential> credentials = new LinkedHashMap<>(16, .75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<Key, HttpCredential> entry) {
             return size() > 128;
         }
     };
     private final Clock clock;
 
-    BearerTokenCache(Clock clock) { this.clock = clock; }
+    HttpCredentialCache(Clock clock) { this.clock = clock; }
 
-    String get(HttpAuthProfile profile, Supplier<Token> acquire) {
+    HttpCredential get(HttpAuthProfile profile, Supplier<HttpCredential> acquire) {
         return get(profile, "", "", acquire);
     }
 
-    String get(HttpAuthProfile profile, String source, String origin, Supplier<Token> acquire) {
+    HttpCredential get(HttpAuthProfile profile, String source, String origin, Supplier<HttpCredential> acquire) {
         var key = new Key(profile, source, origin);
         Gate gate;
         synchronized (this) {
@@ -39,15 +35,15 @@ final class BearerTokenCache {
         try {
             synchronized (gate) {
                 synchronized (this) {
-                    Token current = tokens.get(key);
-                    if (reusable(current)) return current.value();
-                    tokens.remove(key);
+                    HttpCredential current = credentials.get(key);
+                    if (reusable(current)) return current;
+                    credentials.remove(key);
                 }
-                Token fresh = acquire.get();
+                HttpCredential fresh = acquire.get();
                 synchronized (this) {
-                    if (reusable(fresh)) tokens.put(key, fresh);
+                    if (reusable(fresh)) credentials.put(key, fresh);
                 }
-                return fresh.value();
+                return fresh;
             }
         } finally {
             synchronized (this) {
@@ -56,8 +52,8 @@ final class BearerTokenCache {
         }
     }
 
-    private boolean reusable(Token token) {
-        return token != null && token.expiresAt() != null
-                && token.expiresAt().isAfter(clock.instant().plusSeconds(15));
+    private boolean reusable(HttpCredential credential) {
+        return credential != null && credential.expiresAt() != null
+                && credential.expiresAt().isAfter(clock.instant().plusSeconds(15));
     }
 }

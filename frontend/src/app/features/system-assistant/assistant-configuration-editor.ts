@@ -393,7 +393,7 @@ export class AssistantConfigurationEditor implements OnInit {
     this.api.testScript(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
         this.authBusyId.set('');
-        this.notice.set(result.expiresAt ? `Uzyskano token ważny do ${new Date(result.expiresAt).toLocaleString()}.` : 'Uzyskano token.');
+        this.notice.set(result.expiresAt ? `Uzyskano poświadczenia ważne do ${new Date(result.expiresAt).toLocaleString()}.` : 'Uzyskano poświadczenia.');
       },
       error: error => { this.authBusyId.set(''); this.saveError.set(assistantErrorMessage(error)); }
     });

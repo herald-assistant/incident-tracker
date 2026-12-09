@@ -2,6 +2,7 @@ package pl.mkn.tdw.integrations.httpauth.adapter.script;
 
 import com.sun.jna.Platform;
 import pl.mkn.tdw.integrations.httpauth.contract.HttpAuthException;
+import pl.mkn.tdw.integrations.httpauth.contract.HttpCredential;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -9,7 +10,7 @@ import java.time.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public final class PowerShellTokenProvider {
+public final class PowerShellCredentialProvider {
     // Both streams use UTF-8. ReadToEnd holds execution until the parent closes stdin.
     private static final String BOOTSTRAP = """
             $ErrorActionPreference = 'Stop'
@@ -18,15 +19,15 @@ public final class PowerShellTokenProvider {
             try { & ([ScriptBlock]::Create([Console]::In.ReadToEnd())) } catch { exit 1 }
             """;
 
-    public ScriptToken obtain(String script, Clock clock) {
+    public HttpCredential obtain(String script, Clock clock) {
         return obtain(script, clock, Duration.ofSeconds(60));
     }
 
-    ScriptToken obtain(String script, Clock clock, Duration timeout) {
+    HttpCredential obtain(String script, Clock clock, Duration timeout) {
         return obtain(script, clock, timeout, "local-test");
     }
 
-    public ScriptToken obtain(String script, Clock clock, Duration timeout, String origin) {
+    public HttpCredential obtain(String script, Clock clock, Duration timeout, String origin) {
         if (!Platform.isWindows()) throw new HttpAuthException("Uwierzytelnianie domenowe wymaga systemu Windows.");
         var executable = Path.of(System.getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
         var executor = Executors.newFixedThreadPool(3, runnable -> {
@@ -59,7 +60,7 @@ public final class PowerShellTokenProvider {
                 }
                 if (!process.waitFor(deadline - System.nanoTime(), TimeUnit.NANOSECONDS) || process.exitValue() != 0)
                     throw failure();
-                return ScriptToken.parse(output.toByteArray(), clock);
+                return ScriptCredentialParser.parse(output.toByteArray(), clock);
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -84,6 +85,6 @@ public final class PowerShellTokenProvider {
     }
 
     private static HttpAuthException failure() {
-        return new HttpAuthException("Nie udało się uzyskać tokena domenowego.");
+        return new HttpAuthException("Nie udało się uzyskać poświadczeń domenowych.");
     }
 }

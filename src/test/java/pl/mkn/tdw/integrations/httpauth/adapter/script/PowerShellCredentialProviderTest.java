@@ -7,8 +7,8 @@ import java.time.*;
 import static org.assertj.core.api.Assertions.*;
 
 @EnabledOnOs(OS.WINDOWS)
-class PowerShellTokenProviderTest {
-    private final PowerShellTokenProvider provider = new PowerShellTokenProvider();
+class PowerShellCredentialProviderTest {
+    private final PowerShellCredentialProvider provider = new PowerShellCredentialProvider();
 
     @Test void boundsBothOutputStreamsAndHidesTheirContent() {
         var script = "[Console]::Error.Write('fixture-secret' * 6000); '{\"token\":\"fixture\"}'";

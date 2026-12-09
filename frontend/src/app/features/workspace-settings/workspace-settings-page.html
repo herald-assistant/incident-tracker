@@ -1075,7 +1075,7 @@
 
 <ng-template #authSource let-id>
   <div class="workspace-auth-source">
-    <app-choice-select label="Źródło tokena" [options]="sourceOptions(id)" [value]="selectedSource(id)"
+    <app-choice-select label="Źródło poświadczeń" [options]="sourceOptions(id)" [value]="selectedSource(id)"
       [disabled]="!canEdit()" (valueChange)="setSource(id, $event)" />
     <button type="button" class="secondary-button" [disabled]="!canEdit()" (click)="refreshMethods()">Odśwież metody</button>
     @if (activeMethod(id); as method) {

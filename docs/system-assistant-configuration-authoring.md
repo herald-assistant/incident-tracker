@@ -244,19 +244,33 @@ YAML-a, URL-a lub argumentów modelu.
 
 | type | Wymagane ustawienia |
 | --- | --- |
-| SCRIPT | scriptFileName wskazuje lokalny plik .ps1. Skrypt wypisuje na stdout jeden obiekt JSON z token oraz opcjonalnym expiresAt. |
+| SCRIPT | scriptFileName wskazuje lokalny plik .ps1. Wynikiem jest jeden obiekt JSON z `token` i opcjonalnym `expiresAt` albo z `headers` i wymaganym `expiresAt`. |
 | BASIC | username bez dwukropka, password |
 | BEARER | token bez prefiksu Bearer i spacji |
 | OAUTH2 | tokenUrl, clientId, clientSecret, opcjonalne scopes; clientAuthentication = client_secret_basic lub client_secret_post |
 | OIDC | issuerUrl, clientId, scopes zawierające openid, redirectUri do /api/system-assistant/auth/callback w originie TDW; bez sekretu: none; z sekretem: client_secret_basic/post |
 
-Dla SCRIPT wybierz w zakładce Auth typ Domenowe, nadaj profilowi nazwę i wybierz metodę. Lista pokazuje nazwy bez rozszerzenia .ps1. Zapisz profil i kliknij „Uruchom lokalnie”. Test potwierdza uzyskanie tokena na koncie Windows backendu. Następnie przypisz profil Auth do API i wykonaj operację odczytu. TDW wysyła token w nagłówku Authorization Bearer.
+Dla SCRIPT wybierz w zakładce Auth typ Domenowe, nadaj profilowi nazwę i wybierz metodę. Lista pokazuje nazwy bez rozszerzenia .ps1. Zapisz profil i kliknij „Uruchom lokalnie”. Test sprawdza uzyskanie poświadczeń na koncie Windows backendu. Następnie przypisz profil Auth do API i wykonaj odczyt chronionego zasobu.
 
-Przykład końcowej instrukcji skryptu po uzyskaniu wartości od dostawcy:
+Wariant tokenowy kończy się wypisaniem tokenu uzyskanego od dostawcy.
 
 ```powershell
 @{ token = $accessToken } | ConvertTo-Json -Compress
 ```
+
+W polu `headers` umieść nagłówki wymagane przez API pod adresem wskazanym w `TDW_AUTH_API_ORIGIN`. Dla sesji SSO może to być samo `Cookie` lub `Cookie` z nagłówkiem CSRF. Poniższy przykład dotyczy API, które oczekuje klucza i identyfikatora klienta. Termin w `expiresAt` określa ważność całego zestawu. Przy teście lokalnym `TDW_AUTH_API_ORIGIN` ma wartość `local-test`.
+
+```powershell
+@{
+    headers = @{
+        'X-API-Key' = $apiKey
+        'X-CRM-Tenant' = $tenant
+    }
+    expiresAt = $reuseUntil.UtcDateTime.ToString('o')
+} | ConvertTo-Json -Compress
+```
+
+Składnię nagłówków i reguły ponownego użycia opisuje [kontrakt SCRIPT](architecture/http-api-authentication.md#script).
 
 Pliki .ps1 dodawaj, edytuj i usuwaj ręcznie w tdw-data/system-assistant/domain-scripts. Odśwież listę po zmianie. Start TDW kopiuje z JAR-a tylko brakujące pliki, więc zachowuje lokalne edycje i odtwarza usunięty plik dostarczany z aplikacją. Eksport i import profilu SCRIPT przenoszą nazwę pliku. Odbiorcy własnego skryptu przekaż plik osobno. Domyślna dystrybucja nie zawiera gotowych metod domenowych.
 

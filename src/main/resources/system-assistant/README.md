@@ -171,8 +171,11 @@ Tokeny, hasła i sekrety pozostaw poza plikami tekstowymi.
 
 Przy istniejącym uwierzytelnianiu SCRIPT wybrany plik `.ps1` znajduje się
 w `domain-scripts/`. Działa pod kontem TDW w Windows PowerShell 5.1. Sukces
-wymaga kodu wyjścia 0 i pojedynczego obiektu JSON na stdout z polem `token`
-(wartość Bearer) oraz opcjonalnym `expiresAt` (przyszły czas ISO 8601 ze strefą).
+wymaga kodu wyjścia 0 i pojedynczego obiektu JSON na stdout. Wariant tokenowy
+zawiera `token` oraz opcjonalne `expiresAt`. W polu `headers` skrypt może
+zwrócić niepustą mapę nagłówków dobranych przez autora dla docelowego API,
+np. samo `X-API-Key` albo `Cookie` z nagłówkiem CSRF. Obok `headers` podaj
+`expiresAt` jako przyszłą chwilę ISO 8601 ze strefą.
 Samo dodanie skryptu do katalogu nie tworzy profilu Auth.
 
 ## Jak przygotować kontrakt OpenAPI

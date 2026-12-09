@@ -2,6 +2,8 @@ package pl.mkn.tdw.integrations.httpauth.adapter.script;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.core.io.ClassPathResource;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.*;
@@ -12,7 +14,9 @@ class DomainScriptsTest {
     @Test void installsMissingSeedsPreservesLocalEditsAndListsManualChanges() throws Exception {
         var scripts = new DomainScripts(workspace);
         Path dir = workspace.resolve("system-assistant/domain-scripts");
-        assertThat(scripts.read("example.ps1")).contains("test-123");
+        var bundledExample = new ClassPathResource("system-assistant/domain-scripts/example.ps1")
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(scripts.read("example.ps1")).isEqualTo(bundledExample);
         Files.writeString(dir.resolve("example.ps1"), "# local");
         Files.writeString(dir.resolve("custom.ps1"), "# custom");
         Files.writeString(dir.resolve("notes.txt"), "notes");
@@ -20,7 +24,7 @@ class DomainScriptsTest {
         assertThat(scripts.names()).containsExactly("custom.ps1", "example.ps1");
         Files.delete(dir.resolve("example.ps1"));
         assertThat(scripts.names()).containsExactly("custom.ps1");
-        assertThat(new DomainScripts(workspace).read("example.ps1")).contains("test-123");
+        assertThat(new DomainScripts(workspace).read("example.ps1")).isEqualTo(bundledExample);
         for (String invalid : new String[]{"../outside.ps1", "C:\\\\unsafe.ps1", "NUL.ps1", "alias:stream.ps1"})
             assertThatThrownBy(() -> scripts.read(invalid)).hasMessageContaining("nazwa");
     }

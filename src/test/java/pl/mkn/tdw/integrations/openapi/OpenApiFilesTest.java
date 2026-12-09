@@ -55,7 +55,7 @@ class OpenApiFilesTest {
         try {
             var yaml = OpenApiFileFixtures.yaml("http://127.0.0.1:" + server.getAddress().getPort());
             var operation = importer.parse("files", yaml).get(0);
-            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, ignored -> null);
+            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, (profile, targetUri) -> null);
             for (var media : OpenApiFile.EXTENSIONS.keySet()) {
                 mime.set(media);
                 var result = executor.execute(new OpenApiExecution(operation, null),
@@ -85,7 +85,7 @@ class OpenApiFilesTest {
             var document = new OpenApiSelectionService(mapper, importer).preview("files", source).specification().deepCopy();
             var content = (com.fasterxml.jackson.databind.node.ObjectNode) document.at("/paths/~1file~1{format}/get/responses/200/content");
             content.removeAll().set("*/*", mapper.createObjectNode());
-            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, ignored -> null);
+            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, (profile, targetUri) -> null);
             var arguments = new OpenApiArguments(mapper.readTree("{\"path\":{\"format\":\"test\"}}"));
             var operation = importer.parse("files", document.toString()).get(0);
             var file = executor.execute(new OpenApiExecution(operation, null), arguments);

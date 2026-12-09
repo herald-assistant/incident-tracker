@@ -37,7 +37,7 @@ class OpenApiIntegrationTest {
         server.start();
         try {
             var operations = importer.parse("crm", fixture().replace(":8099", ":" + server.getAddress().getPort()));
-            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, profile -> null);
+            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, (profile, targetUri) -> null);
             var write = operations.stream().filter(op -> op.method().equals("PUT")).findFirst().orElseThrow();
             var read = operations.stream().filter(op -> op.method().equals("GET")).findFirst().orElseThrow();
             var result = executor.execute(new OpenApiExecution(write, null), args("{\"path\":{\"id\":\"CRM-101\"},\"body\":{\"title\":\"Demo\",\"status\":\"IN_PROGRESS\"}}"));
@@ -66,7 +66,7 @@ class OpenApiIntegrationTest {
         });
         server.start();
         try {
-            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, profile -> null);
+            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, (profile, targetUri) -> null);
             var operations = importer.parse("crm", fixture().replace(":8099", ":" + server.getAddress().getPort()));
             var write = operations.stream().filter(op -> op.method().equals("PUT")).findFirst().orElseThrow();
             var result = executor.execute(new OpenApiExecution(write, null), args("{\"path\":{\"id\":\"CRM-101\"},\"body\":{\"title\":\"Demo\",\"status\":\"OPEN\"}}"));
@@ -134,7 +134,7 @@ class OpenApiIntegrationTest {
         server.start();
         try {
             var operations = importer.parse("crm", fixture().replace(":8099", ":" + server.getAddress().getPort()));
-            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, profile -> null);
+            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, (profile, targetUri) -> null);
             var read = operations.stream().filter(op -> op.method().equals("GET")).findFirst().orElseThrow();
             var write = operations.stream().filter(op -> op.method().equals("PUT")).findFirst().orElseThrow();
             assertThat(executor.execute(new OpenApiExecution(read, null), args("{\"path\":{\"id\":\"CRM-101\"}}")).body().path("status").asText()).isEqualTo("OPEN");

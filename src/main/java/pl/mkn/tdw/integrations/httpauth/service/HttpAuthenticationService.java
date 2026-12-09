@@ -1,31 +1,33 @@
 package pl.mkn.tdw.integrations.httpauth.service;
 
-import org.springframework.stereotype.Service;
 import org.springframework.http.HttpHeaders;
-import pl.mkn.tdw.integrations.httpauth.DomainTokenPort;
+import org.springframework.stereotype.Service;
+import pl.mkn.tdw.integrations.httpauth.DomainCredentialPort;
 import pl.mkn.tdw.integrations.httpauth.HttpAuthenticationPort;
-import pl.mkn.tdw.integrations.httpauth.adapter.rest.HttpAuthProtocolClient;
-import pl.mkn.tdw.integrations.httpauth.contract.*;
-import pl.mkn.tdw.integrations.httpauth.adapter.script.PowerShellTokenProvider;
-import pl.mkn.tdw.integrations.httpauth.ScriptAuthTestPort;
 import pl.mkn.tdw.integrations.httpauth.OidcLoginPort;
+import pl.mkn.tdw.integrations.httpauth.ScriptAuthTestPort;
+import pl.mkn.tdw.integrations.httpauth.adapter.rest.HttpAuthProtocolClient;
+import pl.mkn.tdw.integrations.httpauth.adapter.script.DomainScripts;
+import pl.mkn.tdw.integrations.httpauth.adapter.script.PowerShellCredentialProvider;
+import pl.mkn.tdw.integrations.httpauth.contract.HttpAuthException;
+import pl.mkn.tdw.integrations.httpauth.contract.HttpAuthProfile;
+import pl.mkn.tdw.integrations.httpauth.contract.HttpCredential;
+
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
-import java.net.URI;
 import java.time.Instant;
 import java.util.List;
 
-import pl.mkn.tdw.integrations.httpauth.adapter.script.DomainScripts;
-
 @Service
-public class HttpAuthenticationService implements HttpAuthenticationPort, ScriptAuthTestPort, DomainTokenPort {
+public class HttpAuthenticationService implements HttpAuthenticationPort, ScriptAuthTestPort, DomainCredentialPort {
     private final HttpAuthProtocolClient protocol;
     private final OidcLoginPort oidc;
     private final DomainScripts catalog;
     private final Clock clock = Clock.systemUTC();
-    private final BearerTokenCache tokens = new BearerTokenCache(clock);
-    private final PowerShellTokenProvider scripts = new PowerShellTokenProvider();
+    private final HttpCredentialCache credentials = new HttpCredentialCache(clock);
+    private final PowerShellCredentialProvider scripts = new PowerShellCredentialProvider();
 
     public HttpAuthenticationService(HttpAuthProtocolClient protocol, OidcLoginPort oidc, DomainScripts catalog) {
         this.catalog = catalog;
@@ -41,37 +43,38 @@ public class HttpAuthenticationService implements HttpAuthenticationPort, Script
         return scripts.obtain(catalog.read(profile.scriptFileName()), clock).expiresAt();
     }
 
-    @Override public String token(String connection, String file, URI recipient) {
+    @Override public HttpCredential credential(String connection, String file, URI recipient) {
         var profile = new HttpAuthProfile("workspace_" + connection, connection, "SCRIPT", null, null, null,
                 null, null, null, null, null, null, null, file);
         profile.validate();
-        return scriptToken(profile, recipient);
+        return scriptCredential(profile, recipient);
     }
 
-    private String scriptToken(HttpAuthProfile profile, URI target) {
+    private HttpCredential scriptCredential(HttpAuthProfile profile, URI target) {
         var source = catalog.read(profile.scriptFileName());
-        String origin = target == null ? "" : target.getScheme() + "://" + target.getRawAuthority();
-        return tokens.get(profile, source, origin, () -> {
-            var result = scripts.obtain(source, clock, Duration.ofSeconds(60), origin);
-            return new BearerTokenCache.Token(result.token(), result.expiresAt());
-        });
+        String origin = HttpAuthProfile.endpoint(target.getScheme() + "://" + target.getRawAuthority()).toString();
+        return credentials.get(profile, source, origin, () -> scripts.obtain(source, clock, Duration.ofSeconds(60), origin));
     }
 
-    @Override public String authorization(HttpAuthProfile profile) {
-        return authorization(profile, null);
-    }
-
-    @Override public String authorization(HttpAuthProfile profile, URI target) {
+    @Override public HttpCredential credential(HttpAuthProfile profile, URI target) {
         if (profile == null) return null;
         profile.validate();
-        if (profile.type().equals("BASIC")) return "Basic " + HttpHeaders.encodeBasicAuth(profile.username(), profile.password(), StandardCharsets.UTF_8);
-        if (profile.type().equals("BEARER")) return "Bearer " + profile.token();
-        if (profile.type().equals("OIDC")) return oidc.authorization(profile);
-        if (profile.type().equals("SCRIPT")) return "Bearer " + scriptToken(profile, target);
+        return switch (profile.type()) {
+            case "BASIC" -> HttpCredential.authorization("Basic " + HttpHeaders.encodeBasicAuth(
+                    profile.username(), profile.password(), StandardCharsets.UTF_8));
+            case "BEARER" -> new HttpCredential.Token(profile.token(), null);
+            case "OIDC" -> HttpCredential.authorization(oidc.authorization(profile));
+            case "SCRIPT" -> scriptCredential(profile, target);
+            case "OAUTH2" -> oauthCredential(profile);
+            default -> throw new HttpAuthException("Nieobsługiwany typ uwierzytelniania.");
+        };
+    }
+
+    private HttpCredential oauthCredential(HttpAuthProfile profile) {
         try {
-            return "Bearer " + tokens.get(profile, () -> {
+            return credentials.get(profile, () -> {
                 var access = protocol.credentials(profile).getAccessToken();
-                return new BearerTokenCache.Token(access.getTokenValue(), access.getExpiresAt());
+                return new HttpCredential.Token(access.getTokenValue(), access.getExpiresAt());
             });
         } catch (RuntimeException failure) {
             throw new HttpAuthException("Nie udało się uzyskać tokenu OAuth2 dla „" + profile.name() + "”. Sprawdź ustawienia i uprawnienia klienta.");

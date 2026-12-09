@@ -1,5 +1,7 @@
 package pl.mkn.tdw.integrations.openapi;
 
+import pl.mkn.tdw.integrations.httpauth.contract.HttpCredential;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpServer;
@@ -28,8 +30,9 @@ class OpenApiGenericHttpTest {
     private String source() throws Exception { return Files.readString(Path.of("src/test/resources/openapi/generic-http-api.yaml")); }
     private OpenApiArguments args(String value) throws Exception { return new OpenApiArguments(mapper.readTree(value)); }
     private OpenApiRestExecutor executor() {
-        return new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, profile -> {
-            assertThat(profile).isNotNull(); return "Bearer " + profile.token();
+        return new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, (profile, targetUri) -> {
+            assertThat(profile).isNotNull();
+            return new HttpCredential.Token(profile.token(), null);
         });
     }
     private HttpAuthProfile auth() {
@@ -95,7 +98,7 @@ class OpenApiGenericHttpTest {
         var operation = importer.parse("generic", source()).get(0);
         var authCalls = new AtomicInteger();
         var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper,
-                profile -> { authCalls.incrementAndGet(); return null; });
+                (profile, targetUri) -> { authCalls.incrementAndGet(); return null; });
         for (var path : List.of("", "/rest/api/3", "//other.example/a", "https://other.example/a", "../a", "a/../b", "a/./b", "a%2fb", "a%252fb", "a\\b", "a?x=1", "a#b", "a\nb")) {
             var input = mapper.createObjectNode(); input.putObject("path").put("resourcePath", path);
             assertThatThrownBy(() -> executor.execute(new OpenApiExecution(operation, null), new OpenApiArguments(input))).isInstanceOf(OpenApiException.class);

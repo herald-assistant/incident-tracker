@@ -26,7 +26,7 @@ class OpenApiTextResponseTest {
     private final AtomicReference<String> accept = new AtomicReference<>();
     private HttpServer server;
     private List<OpenApiOperation> operations;
-    private final OpenApiRestExecutor executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, profile -> null);
+    private final OpenApiRestExecutor executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, (profile, targetUri) -> null);
     private record Reply(int status, String contentType, byte[] bytes) {}
 
     private String source() throws Exception { return Files.readString(Path.of("src/test/resources/openapi/text-responses-api.yaml")); }

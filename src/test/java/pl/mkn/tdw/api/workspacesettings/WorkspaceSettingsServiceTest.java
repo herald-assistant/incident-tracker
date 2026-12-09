@@ -19,7 +19,7 @@ import pl.mkn.tdw.integrations.elasticsearch.config.ElasticRestClientFactory;
 import pl.mkn.tdw.integrations.elasticsearch.internal.ElasticConnectionDetails;
 import pl.mkn.tdw.integrations.gitlab.config.GitLabNamedConnectionRegistry;
 import pl.mkn.tdw.integrations.gitlab.config.GitLabRestClientFactory;
-import pl.mkn.tdw.integrations.httpauth.DomainTokenPort;
+import pl.mkn.tdw.integrations.httpauth.DomainCredentialPort;
 import pl.mkn.tdw.integrations.httpauth.adapter.script.DomainScripts;
 import pl.mkn.tdw.integrations.httpauth.service.HttpAuthenticationService;
 import pl.mkn.tdw.integrations.jira.config.JiraRestClientFactory;
@@ -335,7 +335,7 @@ class WorkspaceSettingsServiceTest {
 
     @Test
     void selectsInstalledMethodsAndPreservesInheritanceAcrossCopilotOnlySaveAndRestart() {
-        var tokens = Mockito.mock(DomainTokenPort.class);
+        var tokens = Mockito.mock(DomainCredentialPort.class);
         Mockito.when(tokens.scriptFiles()).thenReturn(List.of("jira.ps1"));
         var fixture = fixture(tokens);
         fixture.jiraProperties.setDomainScriptFileName("jira.ps1");
@@ -362,23 +362,27 @@ class WorkspaceSettingsServiceTest {
                 new WorkspaceSettingsJiraUpdate(null, "manual"), null, null, null, null, null, Map.of("jira", "AUTO")));
         assertThat(restarted.jiraProperties.getDomainMethod().fileName()).isEqualTo("jira.ps1");
         assertThat(restarted.store.saved.jira().token()).isNull();
-        Mockito.verify(tokens, Mockito.never()).token(ArgumentMatchers.anyString(),
+        Mockito.verify(tokens, Mockito.never()).credential(ArgumentMatchers.anyString(),
                 ArgumentMatchers.anyString(), ArgumentMatchers.any());
     }
 
     @Test
     @EnabledOnOs(OS.WINDOWS)
-    void allSixClientsSendProviderTokensToTheirConfiguredApi(@TempDir Path workspace) throws Exception {
+    void allSixClientsSendTokensOrScriptHeadersToTheirConfiguredApi(@TempDir Path workspace) throws Exception {
         var scripts = new DomainScripts(workspace);
         var tokens = new HttpAuthenticationService(null, null, scripts);
         var fixture = fixture(tokens);
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        var calls = new CopyOnWriteArrayList<String>();
+        record Received(String path, Map<String, String> auth) {}
+        var calls = new CopyOnWriteArrayList<Received>();
         server.createContext("/", exchange -> {
             try (exchange) {
-                String header = exchange.getRequestHeaders().getFirst("Authorization");
-                if (header == null) header = exchange.getRequestHeaders().getFirst("PRIVATE-TOKEN");
-                calls.add(exchange.getRequestURI().getPath() + " " + header);
+                var auth = new java.util.HashMap<String, String>();
+                for (String name : List.of("Authorization", "PRIVATE-TOKEN", "Cookie", "X-CSRF-Token", "X-CRM-Tenant")) {
+                    var value = exchange.getRequestHeaders().getFirst(name);
+                    if (value != null) auth.put(name, value);
+                }
+                calls.add(new Received(exchange.getRequestURI().getPath(), auth));
                 exchange.sendResponseHeaders(204, -1);
             }
         });
@@ -417,11 +421,30 @@ class WorkspaceSettingsServiceTest {
                     .hasMessageContaining("base-url");
             assertThat(calls).isEmpty();
             clients.forEach((id, client) -> client.get().uri(origin + "/" + id).retrieve().toBodilessEntity());
-            assertThat(calls).containsExactlyInAnyOrder("/jira Bearer jira", "/confluence Bearer confluence", "/gitlab gitlab",
-                    "/runtime runtime", "/elastic Bearer elastic", "/dynatrace Api-Token dynatrace");
+            assertThat(calls).containsExactlyInAnyOrder(
+                    new Received("/jira", Map.of("Authorization", "Bearer jira")),
+                    new Received("/confluence", Map.of("Authorization", "Bearer confluence")),
+                    new Received("/gitlab", Map.of("PRIVATE-TOKEN", "gitlab")),
+                    new Received("/runtime", Map.of("PRIVATE-TOKEN", "runtime")),
+                    new Received("/elastic", Map.of("Authorization", "Bearer elastic")),
+                    new Received("/dynatrace", Map.of("Authorization", "Api-Token dynatrace")));
+            calls.clear();
+            for (String id : clients.keySet()) {
+                var script = """
+                        @{
+                            headers = @{ Cookie = 'crm_session=%s'; 'X-CSRF-Token' = 'crm-check'; 'X-CRM-Tenant' = 'crm-demo' }
+                            expiresAt = '2099-01-01T00:00:00Z'
+                        } | ConvertTo-Json -Compress
+                        """;
+                Files.writeString(directory.resolve(id + ".ps1"), script.formatted(id));
+            }
+            clients.forEach((id, client) -> client.get().uri(origin + "/" + id).retrieve().toBodilessEntity());
+            assertThat(calls).containsExactlyInAnyOrderElementsOf(clients.keySet().stream().map(id ->
+                    new Received("/" + id, Map.of("Cookie", "crm_session=" + id, "X-CSRF-Token", "crm-check",
+                            "X-CRM-Tenant", "crm-demo"))).toList());
             Files.writeString(directory.resolve("jira.ps1"), "@{token='updated'} | ConvertTo-Json -Compress");
             jira.get().uri(origin + "/jira").retrieve().toBodilessEntity();
-            assertThat(calls.get(6)).isEqualTo("/jira Bearer updated");
+            assertThat(calls.get(6)).isEqualTo(new Received("/jira", Map.of("Authorization", "Bearer updated")));
             Files.delete(directory.resolve("jira.ps1"));
             Assertions.assertThatThrownBy(() -> jira.get().uri(origin + "/jira").retrieve().toBodilessEntity())
                     .hasMessageContaining("Niedostępna metoda domenowa");
@@ -430,10 +453,10 @@ class WorkspaceSettingsServiceTest {
     }
 
     private Fixture fixture() {
-        return fixture(Mockito.mock(DomainTokenPort.class));
+        return fixture(Mockito.mock(DomainCredentialPort.class));
     }
 
-    private Fixture fixture(DomainTokenPort tokens) {
+    private Fixture fixture(DomainCredentialPort tokens) {
         var uiConfigProperties = new UiConfigProperties();
         uiConfigProperties.setTitle("App workspace");
         var jiraProperties = new JiraProperties();

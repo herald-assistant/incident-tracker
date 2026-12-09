@@ -27,7 +27,7 @@ import pl.mkn.tdw.localworkspace.settings.LocalWorkspaceSettingsStore;
 import pl.mkn.tdw.localworkspace.settings.WorkspaceSettingsStorageException;
 
 import java.util.*;
-import pl.mkn.tdw.integrations.httpauth.DomainTokenPort;
+import pl.mkn.tdw.integrations.httpauth.DomainCredentialPort;
 import pl.mkn.tdw.integrations.httpauth.contract.*;
 import pl.mkn.tdw.api.workspacesettings.WorkspaceSettingsDtos.DomainSource;
 
@@ -69,7 +69,7 @@ public class WorkspaceSettingsService {
     private final ElasticProperties elasticProperties;
     private final DynatraceProperties dynatraceProperties;
 
-    private final DomainTokenPort domainTokens;
+    private final DomainCredentialPort domainCredentials;
     private static final Set<String> CONNECTIONS = Set.of("jira", "confluence", "gitLab",
             "configDriftViewerGitLab", "elasticsearch", "dynatrace");
     private final Set<String> observedDefaults = new HashSet<>();
@@ -81,7 +81,7 @@ public class WorkspaceSettingsService {
         try {
             var file = settingsStore.read();
             applySettings(file);
-            configureDomainSources(file, domainTokens.scriptFiles());
+            configureDomainSources(file, domainCredentials.scriptFiles());
         } catch (WorkspaceSettingsStorageException exception) {
             log.warn("TDW settings unavailable at startup: {}", exception.getMessage());
         }
@@ -89,12 +89,12 @@ public class WorkspaceSettingsService {
 
     public synchronized WorkspaceSettingsResponse currentSettings() {
         var settings = settingsStore.read();
-        return toResponse(settings, domainTokens.scriptFiles());
+        return toResponse(settings, domainCredentials.scriptFiles());
     }
 
     public synchronized WorkspaceSettingsResponse saveSettings(WorkspaceSettingsUpdateRequest request) {
         if (!settingsStore.enabled()) {
-            return toResponse(settingsStore.read(), domainTokens.scriptFiles());
+            return toResponse(settingsStore.read(), domainCredentials.scriptFiles());
         }
 
         var previous = settingsStore.read();
@@ -180,7 +180,7 @@ public class WorkspaceSettingsService {
                 ), choices
         );
 
-        var methods = domainTokens.scriptFiles();
+        var methods = domainCredentials.scriptFiles();
         var saved = settingsStore.save(settings);
         applySettings(saved);
         return toResponse(saved, methods);
@@ -385,7 +385,7 @@ public class WorkspaceSettingsService {
             default -> selection;
         };
         settings.useDomainMethod(active == null ? null : new DomainMethod(active, trustedBase,
-                target -> domainTokens.token(id, active, target)));
+                target -> domainCredentials.credential(id, active, target)));
         return new DomainSource(selection, defaultMethod, active);
     }
 

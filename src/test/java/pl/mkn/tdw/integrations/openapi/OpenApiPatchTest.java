@@ -1,5 +1,7 @@
 package pl.mkn.tdw.integrations.openapi;
 
+import pl.mkn.tdw.integrations.httpauth.contract.HttpCredential;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
@@ -55,7 +57,7 @@ class OpenApiPatchTest {
         try {
             var source = source().replace(":8099", ":" + server.getAddress().getPort());
             var operation = importer.parse("items", source).stream().filter(op -> op.name().endsWith("_patchItem")).findFirst().orElseThrow();
-            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, profile -> "Bearer patch-test-token");
+            var executor = new OpenApiRestExecutor(IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, (profile, targetUri) -> new HttpCredential.Token("patch-test-token", null));
             var arguments = new OpenApiArguments(mapper.readTree("{\"path\":{\"id\":7},\"body\":{\"note\":\"Zażółć\"}}"));
             assertThat(executor.execute(new OpenApiExecution(operation, null), arguments).statusCode()).isEqualTo(204);
             assertThat(method).hasValue("PATCH"); assertThat(auth).hasValue("Bearer patch-test-token");

@@ -2,6 +2,7 @@ package pl.mkn.tdw.integrations.openapi.adapter.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -111,7 +112,7 @@ public class OpenApiRestExecutor implements OpenApiExecutionPort {
         }
         var target = uri.encode().buildAndExpand(variables).toUri();
         OpenApiTarget.uri(target.getScheme() + "://" + target.getRawAuthority());
-        if (!target.getAuthority().equals(operation.server().getAuthority()))
+        if (!target.resolve("/").equals(operation.server().resolve("/")))
             throw new OpenApiException("Zmiana hosta jest zabroniona.");
         try {
             var accepted = operation.responseContentTypes().values().stream().flatMap(List::stream).distinct()
@@ -122,8 +123,8 @@ public class OpenApiRestExecutor implements OpenApiExecutionPort {
                 if (operation.upload() != null) OpenApiUploadBody.apply(request, operation.upload(), requestArguments, mapper);
                 else request.contentType(MediaType.APPLICATION_JSON).body(mapper.writeValueAsBytes(arguments.get("body")));
             }
-            var authorization = this.authentication.authorization(execution.authentication(), target);
-            if (authorization != null) request.header(org.springframework.http.HttpHeaders.AUTHORIZATION, authorization);
+            var credential = authentication.credential(execution.authentication(), target);
+            if (credential != null) request.headers(headers -> credential.applyTo(headers, HttpHeaders.AUTHORIZATION, "Bearer "));
             return request.exchange((sent, response) -> {
                 var bytes = response.getBody().readAllBytes();
                 JsonNode body;

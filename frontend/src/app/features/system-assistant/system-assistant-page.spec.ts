@@ -764,7 +764,7 @@ describe('SystemAssistantPage', () => {
     const test = http.expectOne('/api/system-assistant/auth/demo/test');
     expect(test.request.body).toEqual({});
     test.flush({success: true, expiresAt: null});
-    expect(editor.notice()).toContain('Uzyskano token');
+    expect(editor.notice()).toContain('Uzyskano poświadczenia');
     fixture.destroy();
   });
 

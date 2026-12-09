@@ -43,7 +43,7 @@ class SystemAssistantOpenApiFilesTest {
             var operation = new OpenApiImporter(mapper).parse("files", yaml).get(0);
             var executor = new pl.mkn.tdw.integrations.openapi.adapter.rest.OpenApiRestExecutor(
                     pl.mkn.tdw.testsupport.integrations.IntegrationRestClientBuilderFactoryTestCreator.create(
-                            org.springframework.web.client.RestClient.builder()), mapper, ignored -> null);
+                            org.springframework.web.client.RestClient.builder()), mapper, (profile, targetUri) -> null);
             var callbacks = new OpenApiToolSetFactory(executor, mapper).create(List.of(new OpenApiExecution(operation, null)));
             var events = new ArrayList<CopilotToolInvocationEvent>();
             var handler = new CopilotToolInvocationHandler(mapper, new CopilotToolContextFactory(), List.of(),

@@ -5,7 +5,7 @@ export const AUTH_TYPES = [
   {value: 'BEARER', label: 'Bearer', hint: 'Gotowy token dostępu'},
   {value: 'OAUTH2', label: 'OAuth2', hint: 'Konto techniczne · Client Credentials'},
   {value: 'OIDC', label: 'OIDC', hint: 'Logowanie użytkownika, np. przez Keycloak'},
-  {value: 'SCRIPT', label: 'Domenowe', hint: 'Token z wybranej metody domenowej'}
+  {value: 'SCRIPT', label: 'Domenowe', hint: 'Nagłówki HTTP lub token z wybranej metody domenowej'}
 ];
 
 export function newAuthProfile(type: AssistantAuthType, id: string, name: string, origin: string): AssistantAuthProfile {

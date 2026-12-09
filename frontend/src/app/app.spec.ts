@@ -712,7 +712,7 @@ describe('App', () => {
     save.flush(settings);
     flushUiConfig(http, 'CRM Workspace');
     await fixture.whenStable();
-    const select = await choice(fixture, 'app-choice-select[label="Źródło tokena"] mat-select');
+    const select = await choice(fixture, 'app-choice-select[label="Źródło poświadczeń"] mat-select');
     await select.clickOptions({text: /^Token ręczny$/});
     fixture.detectChanges();
     expect(root.querySelector('#jiraToken')).not.toBeNull();

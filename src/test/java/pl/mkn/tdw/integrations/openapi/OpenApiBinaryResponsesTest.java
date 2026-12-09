@@ -196,7 +196,7 @@ class OpenApiBinaryResponsesTest {
         final HttpServer server;
         final AtomicInteger calls = new AtomicInteger();
         final OpenApiRestExecutor executor = new OpenApiRestExecutor(
-                IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, ignored -> null);
+                IntegrationRestClientBuilderFactoryTestCreator.create(RestClient.builder()), mapper, (profile, targetUri) -> null);
         volatile String mime = "application/octet-stream";
         volatile String name;
         volatile String accept;

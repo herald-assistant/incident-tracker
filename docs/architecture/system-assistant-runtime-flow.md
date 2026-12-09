@@ -55,7 +55,7 @@ operacji; ich stan trzeba ustalić w systemie źródłowym.
 | --- | --- |
 | `features.systemassistant` | Konfiguracja użytkownika, rozmowy, kolejka tur, prompt, transcript, skille robocze i kompozycja ekspozycji MCP |
 | `integrations.openapi` | Porty importu i wykonania; typowane operacje i wyniki; parser, walidacja schema, RestClient |
-| `integrations.httpauth` | Neutralne Basic/Bearer/OAuth2/OIDC/SCRIPT, transport dostawcy i pamięciowy stan tokenów |
+| `integrations.httpauth` | Neutralne Basic/Bearer/OAuth2/OIDC/SCRIPT, transport dostawcy i pamięciowy stan poświadczeń |
 | `agenttools.openapi` | Generowane callbacki oraz aktualny katalog runtime |
 | `agenttools.openapi.mcp` | Neutralny serwer Streamable HTTP; brak zależności od feature'a i Copilota |
 | `aiplatform.copilot` | Wspólny runtime NEW/EXISTING, jawna allowlista/hook, invocation events, usage i cleanup sesji |

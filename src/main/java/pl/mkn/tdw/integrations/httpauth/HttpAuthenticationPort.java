@@ -1,9 +1,11 @@
 package pl.mkn.tdw.integrations.httpauth;
 
 import pl.mkn.tdw.integrations.httpauth.contract.HttpAuthProfile;
+import pl.mkn.tdw.integrations.httpauth.contract.HttpCredential;
+
+import java.net.URI;
 
 public interface HttpAuthenticationPort {
-    /** null profile means No Auth and returns null. */
-    String authorization(HttpAuthProfile profile);
-    default String authorization(HttpAuthProfile profile, java.net.URI target) { return authorization(profile); }
+    /** Resolves credentials for this request. A null profile means No Auth and returns null. */
+    HttpCredential credential(HttpAuthProfile profile, URI target);
 }
