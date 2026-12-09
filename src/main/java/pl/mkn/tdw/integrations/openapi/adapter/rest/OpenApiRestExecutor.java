@@ -59,9 +59,9 @@ public class OpenApiRestExecutor implements OpenApiExecutionPort {
             if (value == null) continue;
             if (parameter.catchAll()) {
                 var path = value.asText();
-                if (path.isEmpty() || path.startsWith("/") || path.contains("\\") || path.contains("%")
+                if (path.isEmpty() || path.startsWith("/") || path.contains("\\") || (path.contains("%") && !parameter.literalPercent())
                         || path.contains("?") || path.contains("#") || path.matches("(?i)^[a-z][a-z0-9+.-]*:.*") || path.chars().anyMatch(Character::isISOControl))
-                    throw new OpenApiException("Catch-all wymaga względnej ścieżki bez URL, początkowego /, %, query/hash i znaków sterujących.");
+                    throw new OpenApiException("Catch-all wymaga względnej ścieżki bez URL, początkowego /, niedozwolonych znaków, query/hash i znaków sterujących.");
                 var segments = new ArrayList<String>();
                 for (var segment : path.split("/", -1)) {
                     if (segment.equals(".") || segment.equals("..")) throw new OpenApiException("Niedozwolony segment ścieżki.");
@@ -70,7 +70,7 @@ public class OpenApiRestExecutor implements OpenApiExecutionPort {
                 pathTemplate = pathTemplate.replace("{" + parameter.name() + "}", String.join("/", segments));
                 continue;
             }
-            if (value.asText().contains("/") || value.asText().contains("\\") || value.asText().contains("%"))
+            if (value.asText().contains("/") || value.asText().contains("\\") || (value.asText().contains("%") && !parameter.literalPercent()))
                 throw new OpenApiException("Parametr path musi być pojedynczym segmentem bez slash i kodowania URL.");
             if (value.asText().equals(".") || value.asText().equals(".."))
                 throw new OpenApiException("Niedozwolony segment ścieżki.");
@@ -156,6 +156,11 @@ public class OpenApiRestExecutor implements OpenApiExecutionPort {
                         file = new OpenApiFile(name, mime, bytes);
                         body = mapper.createObjectNode().put("name", name).put("contentType", mime).put("size", bytes.length);
                     } else body = responseBody(operation, status, contentType, bytes);
+                    if (!body.isMissingNode() && (arguments.has("responsePointers") || arguments.has("responseTailChars"))) {
+                        boolean jsonBody = file == null && status != 204 && status != 205 && bytes.length > 0
+                                && (mime.equals("application/json") || mime.endsWith("+json") || mime.isEmpty() && !declared.contains("*/*"));
+                        return OpenApiResponseSelection.select(status, body, arguments, jsonBody, mime.startsWith("text/"));
+                    }
                 } catch (java.io.IOException | IllegalArgumentException ex) {
                     return unknown(operation, "Odpowiedź ma nieobsługiwany typ, niepoprawny JSON lub kodowanie tekstu. Nie ustalono wyniku biznesowego.");
                 }

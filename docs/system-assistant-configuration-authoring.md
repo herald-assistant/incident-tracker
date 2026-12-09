@@ -151,6 +151,19 @@ segmentu i jednego wystąpienia parametru. AI podaje `path.resourcePath` jako
 ścieżkę względną bez początkowego `/`, URL, `%`, query/hash, backslash,
 znaków sterujących i segmentów `.`/`..`. Host i base path pochodzą z servers,
 Auth z profilu. Zwykły path bez flagi nadal jest jednym segmentem.
+Na parametrze `in: path` możesz ustawić `x-tdw-literal-percent: true`, także
+przy catch-all. Wtedy literalne `CRM%2FPortal` trafia do URI jako
+`CRM%252FPortal`. Podaj nazwę w jej oryginalnej postaci.
+
+SDK i MCP udostępniają opcjonalne argumenty wyboru wyniku bez konfiguracji YAML.
+Dla JSON-u np. `{"responsePointers":["/stages/2/error","/result"],"responseTailChars":500}`
+zwraca w `body` listę wpisów w podanej kolejności. Każdy zawiera `pointer`,
+`found` i, po dopasowaniu, `value` z JSON-u po projekcji. Wartość JSON
+`null` ma `found: true`. Limit dotyczy każdej wybranej wartości tekstowej,
+a `originalLength` podaje liczbę znaków przed skróceniem. Obiekty i tablice
+są zwracane w całości. Samo `{"responseTailChars":500}` wybiera końcówkę
+odpowiedzi tekstowej. Oba argumenty działają lokalnie po jednym żądaniu HTTP.
+
 Query object nazwany `params` dostaje argument `query.params`, np.
 `{"jql":"project = DEMO","maxResults":20}`. Body jest osobnym argumentem `body`.
 Nie dodawaj fikcyjnego endpointu proxy ani hosta/Auth w argumentach AI.

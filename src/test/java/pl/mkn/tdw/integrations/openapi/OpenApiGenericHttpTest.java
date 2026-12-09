@@ -46,8 +46,8 @@ class OpenApiGenericHttpTest {
         assertThat(selection.document("generic", prepared.yaml()).specification().path("paths").size()).isEqualTo(1);
         for (var operation : importer.parse("generic", prepared.yaml())) {
             assertThat(operation.parameters()).containsExactly(
-                    new OpenApiOperation.Parameter("resourcePath", "path", false, true, false),
-                    new OpenApiOperation.Parameter("params", "query", true, false, true));
+                    new OpenApiOperation.Parameter("resourcePath", "path", false, true, false, false),
+                    new OpenApiOperation.Parameter("params", "query", true, false, true, false));
             assertThat(operation.inputSchema().path("properties").path("path").path("properties").path("resourcePath").path("description").asText())
                     .contains("Ścieżka względna");
             assertThat(operation.inputSchema().toString()).doesNotContain("Authorization", "test-token");
@@ -109,6 +109,34 @@ class OpenApiGenericHttpTest {
         var normal = importer.parse("generic", source().replace("x-tdw-catch-all: true", "x-tdw-catch-all: false")).get(0);
         assertThatThrownBy(() -> executor.execute(new OpenApiExecution(normal, null), args("{\"path\":{\"resourcePath\":\"rest/api/3\"}}"))).isInstanceOf(OpenApiException.class);
         assertThat(authCalls).hasValue(0);
+    }
+
+    @Test void literalPercentIsOptInAndEncodedAsDataWithoutAllowingEscapes() throws Exception {
+        var paths = new ArrayList<String>();
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            paths.add(exchange.getRequestURI().getRawPath());
+            exchange.sendResponseHeaders(204, -1); exchange.close();
+        });
+        server.start();
+        try {
+            var literal = source().replace(":8099", ":" + server.getAddress().getPort())
+                    .replace("x-tdw-catch-all: true", "x-tdw-catch-all: true\n        x-tdw-literal-percent: true");
+            var operation = importer.parse("generic", literal).get(0);
+            assertThat(operation.parameters().get(0).literalPercent()).isTrue();
+            assertThat(operation.inputSchema().path("properties").path("path").path("properties").path("resourcePath").path("description").asText())
+                    .contains("%25").doesNotContain("bez początkowego /, URL, %");
+            executor().execute(new OpenApiExecution(operation, auth()),
+                    args("{\"path\":{\"resourcePath\":\"job/CRM%2FPortal/job/MR-1/3/consoleText\"}}"));
+            executor().execute(new OpenApiExecution(operation, auth()), args("{\"path\":{\"resourcePath\":\"a/%2e%2e/b\"}}"));
+            assertThat(paths).containsExactly("/api/job/CRM%252FPortal/job/MR-1/3/consoleText", "/api/a/%252e%252e/b");
+            for (var path : List.of("../a", "a/../b", "a\\b", "a?x=1", "a#b", "/a", "https://other.example/a"))
+                assertThatThrownBy(() -> executor().execute(new OpenApiExecution(operation, auth()), args("{\"path\":{\"resourcePath\":\"" + path.replace("\\", "\\\\") + "\"}}")))
+                        .isInstanceOf(OpenApiException.class);
+        } finally { server.stop(0); }
+        for (var invalid : List.of(source().replace("x-tdw-catch-all: true", "x-tdw-literal-percent: 'true'"),
+                source().replace("in: query", "in: query\n        x-tdw-literal-percent: true")))
+            assertThatThrownBy(() -> importer.parse("generic", invalid)).isInstanceOf(OpenApiException.class);
     }
 
     @Test void rejectsInvalidCatchAllAndQuerySerializationContractsAndKeepsSchemaConstraints() throws Exception {

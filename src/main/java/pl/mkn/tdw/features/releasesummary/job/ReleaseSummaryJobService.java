@@ -1,6 +1,7 @@
 package pl.mkn.tdw.features.releasesummary.job;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ReleaseSummaryJobService {
@@ -44,7 +46,10 @@ public class ReleaseSummaryJobService {
         try {persist(state);} catch(RuntimeException e){jobs.remove(id);throw e;}
         var queued=state.snapshot();
         try {applicationTaskExecutor.execute(()->run(state));}
-        catch(RuntimeException e) {synchronized(state){state.finish("FAILED","SCHEDULING_FAILED","Nie udało się zaplanować analizy.");persist(state);return state.snapshot();}}
+        catch(RuntimeException e) {
+            log.warn("Release summary analysis could not be scheduled analysisId={}", id, e);
+            synchronized(state){state.finish("FAILED","SCHEDULING_FAILED","Nie udało się zaplanować analizy.");persist(state);return state.snapshot();}
+        }
         return queued;
     }
     private void run(ReleaseSummaryRunState state) {
@@ -208,7 +213,10 @@ public class ReleaseSummaryJobService {
             var assistant=beginChat(state,message);
             var accepted=state.snapshot();
             try {applicationTaskExecutor.execute(()->{try(lease){followUp(state,message,updateReport,assistant);}});}
-            catch(RuntimeException e) {synchronized(state){assistant.fail("SCHEDULING_FAILED","Nie udało się zaplanować odpowiedzi.");saveMessage(state,assistant);}lease.close();}
+            catch(RuntimeException e) {
+                log.warn("Release summary chat could not be scheduled analysisId={}", id, e);
+                synchronized(state){assistant.fail("SCHEDULING_FAILED","Nie udało się zaplanować odpowiedzi.");saveMessage(state,assistant);}lease.close();
+            }
             return accepted;
         } catch(RuntimeException e){lease.close();throw e;}
     }

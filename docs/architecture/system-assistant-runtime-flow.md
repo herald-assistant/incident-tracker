@@ -172,6 +172,11 @@ sterujących lub segmentów `.`/`..`. Każdy segment jest kodowany osobno;
 server host i base path pozostają stałe. Zwykłe parametry nadal są
 pojedynczymi segmentami. Flaga przechodzi przez preview/select/document,
 zapis YAML V1 i wspólny parsed kontrakt SDK/MCP, bez nowego endpointu.
+Parametr path z `x-tdw-literal-percent: true` dopuszcza literalny procent,
+kodowany w segmencie URI jako `%25`. Po wykonaniu HTTP operator lub model
+może otrzymać wybrany wynik przez argumenty wywołania `responsePointers`
+i `responseTailChars`. Pierwszy wybiera wartości po projekcji JSON,
+drugi skraca tekst według liczby punktów kodowych Unicode.
 
 Standardowy parametr query `type: object`, `style: form`, `explode: true`
 (także domyślne true) rozwija klucze mapy do nazw parametrów URL. Np.

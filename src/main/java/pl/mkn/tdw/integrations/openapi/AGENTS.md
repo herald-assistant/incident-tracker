@@ -72,6 +72,11 @@ pojedynczym pełnym segmencie wzorca. Wartość to względna ścieżka bez
 początkowego /, URL, %, query/hash, backslash, znaków sterujących i segmentów
 . lub ... Każdy segment koduj osobno; nie zmieniaj hosta ani base path.
 Zwykły parametr bez tej flagi nadal przyjmuje tylko pojedynczy segment.
+Parametr path z boolean `x-tdw-literal-percent: true` przyjmuje literalny
+procent i koduje go jako %25 także wewnątrz segmentu catch-all.
+Argumenty `responsePointers` i `responseTailChars` należą do wywołania
+narzędzia. Wybieraj wartości dopiero po projekcji odpowiedzi, zachowując
+status HTTP, typy JSON i rozróżnienie między brakiem pola a null.
 Metadata wykonawcze pochodzą z importera i są wspólne dla SDK/MCP.
 DELETE może mieć body tylko w OpenAPI 3.1. GET pozostaje bez body.
 

@@ -96,6 +96,55 @@ class OpenApiTextResponseTest {
         assertThat(result.body()).isEqualTo(json);
     }
 
+    @Test void selectsProjectedJsonAndTailsIndividualStringsByUnicodeCodePoint() throws Exception {
+        var op = operations.stream().filter(o -> o.name().endsWith("_writeJson")).findFirst().orElseThrow();
+        var options = mapper.createObjectNode().put("responseTailChars", 2);
+        options.putArray("responsePointers").add("/value").add("/lastField").add("/undeclared");
+        var json = mapper.createObjectNode().put("value", "abc😀z").put("lastField", "OK").put("undeclared", "hidden");
+        reply.set(new Reply(200, "application/json", mapper.writeValueAsBytes(json)));
+        var result = executor.execute(new OpenApiExecution(op, null), new OpenApiArguments(options));
+        assertThat(result.body().at("/0/value").asText()).isEqualTo("😀z");
+        assertThat(result.body().at("/0/originalLength").asInt()).isEqualTo(5);
+        assertThat(result.body().at("/1/value").asText()).isEqualTo("OK");
+        assertThat(result.body().at("/2/found").booleanValue()).isFalse();
+        assertThat(result.body().at("/2/value").isMissingNode()).isTrue();
+        reply.set(new Reply(400, "application/json", mapper.writeValueAsBytes(
+                mapper.createObjectNode().putNull("value").put("lastField", 123))));
+        var error = executor.execute(new OpenApiExecution(op, null), new OpenApiArguments(options));
+        assertThat(error.statusCode()).isEqualTo(400);
+        assertThat(error.body().at("/0/value").isNull()).isTrue();
+        assertThat(error.body().at("/1/value").intValue()).isEqualTo(123);
+    }
+
+    @Test void requestedJsonFragmentDoesNotReturnAnAlternativeFile() throws Exception {
+        var yaml = source().replace(":8099", ":" + server.getAddress().getPort())
+                .replace("application/json: {schema: {}}, text/plain:", "image/png: {schema: {type: string, format: binary}}, application/json: {schema: {}}, text/plain:");
+        var op = importer.parse("demo", yaml).stream().filter(o -> o.name().endsWith("_readMixed")).findFirst().orElseThrow();
+        reply.set(new Reply(200, "image/png", new byte[]{1, 2, 3}));
+        var options = mapper.createObjectNode();
+        options.putArray("responsePointers").add("/name");
+        var result = executor.execute(new OpenApiExecution(op, null), new OpenApiArguments(options));
+        assertThat(result.statusCode()).isEqualTo(200);
+        assertThat(result.file()).isNull();
+        assertThat(result.body().isNull()).isTrue();
+        assertThat(result.message()).contains("nie zawiera JSON");
+    }
+
+    @Test void tailsPlainTextAndRejectsMalformedSelectionsBeforeHttp() {
+        var plain = operations.stream().filter(o -> o.name().endsWith("_readState")).findFirst().orElseThrow();
+        var options = mapper.createObjectNode().put("responseTailChars", 5);
+        reply.set(new Reply(200, "text/plain", "START\nERROR".getBytes(StandardCharsets.UTF_8)));
+        var result = executor.execute(new OpenApiExecution(plain, null), new OpenApiArguments(options));
+        assertThat(result.body().asText()).isEqualTo("ERROR");
+        assertThat(result.message()).contains("5 z 11");
+        var json = operations.stream().filter(o -> o.name().endsWith("_writeJson")).findFirst().orElseThrow();
+        accept.set(null);
+        options.putArray("responsePointers").add("/bad~2escape");
+        assertThatThrownBy(() -> executor.execute(new OpenApiExecution(json, null), new OpenApiArguments(options)))
+                .isInstanceOf(OpenApiException.class);
+        assertThat(accept.get()).isNull();
+    }
+
     @Test void rejectsInvalidFormatsWithoutTreatingBrokenJsonAsText() {
         assertThat(call("writeJson", 200, "application/json", "broken").outcome()).isEqualTo("OUTCOME_UNKNOWN");
         assertThat(call("writeJson", 200, "application/json", " \n ").outcome()).isEqualTo("OUTCOME_UNKNOWN");

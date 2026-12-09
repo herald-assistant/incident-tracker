@@ -37,7 +37,7 @@ public record OpenApiOperation(String name, String description, String method, U
         JsonNode project(int status, String mediaType, JsonNode body);
     }
 
-    public record Parameter(String name, String in, boolean explode, boolean catchAll, boolean queryObject) {
+    public record Parameter(String name, String in, boolean explode, boolean catchAll, boolean queryObject, boolean literalPercent) {
     }
 
     public boolean mutation() {

@@ -89,6 +89,9 @@ public class OpenApiImporter implements OpenApiImportPort {
                         error(path, "x-tdw-catch-all musi być boolean.");
                     var catchAll = param.path("x-tdw-catch-all").asBoolean();
                     if (catchAll && !in.equals("path")) error(path, "x-tdw-catch-all jest dozwolone tylko na parametrze path.");
+                    var literalPercent = param.path("x-tdw-literal-percent");
+                    if (!literalPercent.isMissingNode() && (!literalPercent.isBoolean() || !in.equals("path")))
+                        error(path, "x-tdw-literal-percent wymaga wartości boolean na parametrze path.");
                     if (in.equals("header")) {
                         if (!param.path("name").isTextual() || name.isBlank()) error(path, "Nagłówek wymaga nazwy.");
                         if (!OpenApiParameters.optionalHeader(param)) error(path, "Wymagany nagłówek „" + name + "” nie jest obsługiwany. Narzędzie nie przesyła parametrów header.");
@@ -108,8 +111,10 @@ public class OpenApiImporter implements OpenApiImportPort {
                                 || path.indexOf(token) != path.lastIndexOf(token))
                             error(path, "Catch-all wymaga string i ostatniego pełnego segmentu /{parametr}.");
                         ((ObjectNode) schema).put("description", schema.path("description").asText("")
-                                + "\nŚcieżka względna z wieloma segmentami, bez początkowego /, URL, %, query/hash i segmentów . lub ... Host i base path pochodzą z kontraktu.");
+                                + "\nŚcieżka względna z wieloma segmentami, bez początkowego /, URL, " + (literalPercent.asBoolean() ? "" : "%, ") + "query/hash i segmentów . lub ... Host i base path pochodzą z kontraktu.");
                     }
+                    if (literalPercent.asBoolean())
+                        ((ObjectNode) schema).put("description", schema.path("description").asText("") + "\nPodaj % jako znak nazwy. TDW zakoduje go jako %25.");
                     if (queryObject) {
                         if (!param.path("explode").asBoolean(true) || schema.path("nullable").asBoolean())
                             error(path, "Query object wymaga form, explode: true i nie-nullowego obiektu.");
@@ -132,7 +137,7 @@ public class OpenApiImporter implements OpenApiImportPort {
                         group.withArray("required").add(name);
                         if (!required.toString().contains("\"" + in + "\"")) required.add(in);
                     }
-                    parameters.add(new OpenApiOperation.Parameter(name, in, param.path("explode").asBoolean(in.equals("query")), catchAll, queryObject));
+                    parameters.add(new OpenApiOperation.Parameter(name, in, param.path("explode").asBoolean(in.equals("query")), catchAll, queryObject, literalPercent.asBoolean()));
                 }
                 var tokens = new HashSet<String>();
                 var matcher = java.util.regex.Pattern.compile("\\{([^{}]+)}").matcher(path);
@@ -168,6 +173,20 @@ public class OpenApiImporter implements OpenApiImportPort {
                 }
                 var effect = op.path("x-tdw-operation-effect").asText("UNKNOWN");
                 if (!Set.of("READ_ONLY", "MUTATION", "UNKNOWN").contains(effect)) error(path, "Nieprawidłowe x-tdw-operation-effect.");
+                var media = new HashSet<String>();
+                responseContentTypes.values().forEach(media::addAll);
+                boolean json = media.contains("application/json") || media.contains("*/*");
+                var properties = input.withObject("properties");
+                if (json) {
+                    var pointers = properties.putObject("responsePointers").put("type", "array")
+                            .put("minItems", 1).put("uniqueItems", true)
+                            .put("description", "Zwróć wskazane fragmenty odpowiedzi JSON. Podaj ścieżki JSON Pointer, np. /stages/2/error.");
+                    pointers.putObject("items").put("type", "string").put("pattern", "^(?:/(?:[^~/]|~[01])*)*(?![\\s\\S])");
+                }
+                if (json || media.contains("text/plain"))
+                    properties.putObject("responseTailChars").put("type", "integer").put("minimum", 1)
+                            .put("maximum", Integer.MAX_VALUE)
+                            .put("description", "Zwróć ostatnie N znaków tekstu. Z responsePointers limit dotyczy każdej wybranej wartości tekstowej.");
                 var toolSchema = OpenApiSchema.toolArguments(input);
                 if (toolSchema.toString().length() > OpenApiSelection.MAX_TOOL_SCHEMA_CHARACTERS) error(path, "Schema argumentów przekracza 250000 znaków.");
                 result.add(new OpenApiOperation(toolName,
