@@ -481,6 +481,13 @@ Windows DPAPI bieżącego użytkownika. Dokumenty strukturalne mają wersję 1.
 Konfigurację bez Auth można zapisać bez DPAPI. Eksport V1 i pełny PUT/GET
 nadal zawierają jawne pola Auth. Przy przenoszeniu między kontami użyj eksportu.
 
+Przy starcie TDW kopiuje z JAR-a instrukcję edycji plików do `README.md`
+w tym katalogu, również przy wyłączonym System Assistant.
+Kopiuje ją tylko wtedy, gdy pliku brakuje. Aby pobrać treść z aktualnego JAR-a,
+przenieś poprzedni README pod inną nazwę i ponownie uruchom TDW. Edycja plików
+konfiguracji przy zatrzymanym TDW obowiązuje od następnego startu z włączonym
+feature’em. [README dołączany do workspace’u](../../src/main/resources/system-assistant/README.md).
+
 Frontmatter dokumentu skilla zawiera techniczne ID jako name oraz „Kiedy używać”
 jako description. Katalog przechowuje nazwę wyświetlaną i kolejność. Pełny PUT
 przekazuje opis i ciało Markdown osobno. W create/resume SDK dostaje provider

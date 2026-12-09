@@ -28,9 +28,11 @@ niewysłanych plików po logowaniu.
 
 ## Konfiguracja
 
-Cały zestaw można też przygotować poza TDW na podstawie repozytorium lub dokumentów.
-Przekaż modelowi [samodzielną instrukcję tworzenia konfiguracji](system-assistant-configuration-authoring.md),
-a następnie zaimportuj wygenerowany plik JSON.
+Po pierwszym uruchomieniu TDW otwórz w VS Code katalog `tdw-data/system-assistant`
+(lub `system-assistant` we wskazanym workspace). Przy zatrzymanej aplikacji
+agent może w nim utworzyć lub poprawić kontrakt YAML, skill i przypisania
+profilu. Pliki wczytają się przy następnym starcie. Przykład każdego pliku
+znajdziesz w [README instalowanym w tym katalogu](../src/main/resources/system-assistant/README.md).
 
 Otwórz `/system-assistant`. Ekran zaczyna od `Skilli` i ma sześć zakładek:
 `Skille`, `Kontrakty`, `Auth`, `Profile`, `Rozmowa` oraz `Uruchamianie w systemie`.
@@ -72,6 +74,8 @@ również niezapisany.
 Import zastępuje szkic; wymaga `Zapisz`, aby aktywować zestaw. Niepoprawny
 plik nie zmienia szkicu. Rozmowy, preferencje AI, logowanie do Copilota
 i pamięciowe połączenia OIDC pozostają poza tym eksportem.
+Przygotowanie przenośnego JSON-a przez agenta opisuje
+[instrukcja tworzenia pliku do importu](system-assistant-configuration-authoring.md).
 
 ## Długie identyfikatory operacji
 

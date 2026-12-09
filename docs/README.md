@@ -75,9 +75,9 @@ i aktualnymi skillami oraz narzędziami.
 
 [Runtime](architecture/system-assistant-runtime-flow.md) określa kontrakty,
 zapis konfiguracji i rozmów, podzbiór OpenAPI oraz granice platformy.
-Samodzielna [instrukcja tworzenia konfiguracji przez AI](system-assistant-configuration-authoring.md)
-pozwala przygotować cały plik importu na podstawie repozytoriów lub dokumentów
-w zewnętrznym chacie, np. Codex lub VS Code.
+W lokalnym workspace TDW instaluje instrukcję tworzenia i edycji konfiguracji
+bezpośrednio w plikach. [README katalogu System Assistant](../src/main/resources/system-assistant/README.md).
+Przygotowanie przenośnego zestawu opisuje [instrukcja tworzenia pliku do importu](system-assistant-configuration-authoring.md).
 Feature jest domyślnie wyłączony. Obsługuje hosty HTTP(S) bez ograniczenia
 do loopback. [Auth API](architecture/http-api-authentication.md) obejmuje Basic,
 Bearer, OAuth2 i OIDC; obsługę załączników opisuje instrukcja obsługi.
