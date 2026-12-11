@@ -37,12 +37,16 @@ final class OpenApiResponseProjection implements OpenApiOperation.ResponseProjec
         var active = Collections.newSetFromMap(new IdentityHashMap<JsonNode, Boolean>());
         for (var schema : schemas) if (!collect(schema, value, active)) return OMITTED;
         if (value.isObject()) {
-            boolean open = active.stream().anyMatch(schema -> BooleanNode.TRUE.equals(schema.get("additionalProperties")))
-                    && active.stream().noneMatch(schema -> BooleanNode.FALSE.equals(schema.get("additionalProperties")));
+            var additional = active.stream().map(schema -> schema.get("additionalProperties"))
+                    .filter(Objects::nonNull).map(this::resolveAlias).toList();
+            boolean closed = additional.contains(BooleanNode.FALSE);
+            boolean open = !closed && additional.contains(BooleanNode.TRUE);
+            var mapValues = additional.stream().filter(schema -> schema.isObject() && !schema.isEmpty()).toList();
             var result = JSON.objectNode();
             value.fields().forEachRemaining(field -> {
                 var declarations = active.stream().map(schema -> schema.path("properties").get(field.getKey()))
                         .filter(Objects::nonNull).toList();
+                if (declarations.isEmpty() && !closed) declarations = mapValues;
                 if (declarations.isEmpty()) {
                     if (open) result.set(field.getKey(), field.getValue());
                     return;
@@ -107,6 +111,11 @@ final class OpenApiResponseProjection implements OpenApiOperation.ResponseProjec
 
     private JsonNode target(String reference) {
         return components.at(reference.substring("#/components/schemas".length()));
+    }
+
+    private JsonNode resolveAlias(JsonNode schema) {
+        while (schema.size() == 1 && schema.has("$ref")) schema = target(schema.get("$ref").asText());
+        return schema;
     }
 
     private Schema compileVariant(JsonNode branch) {

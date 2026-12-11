@@ -217,7 +217,7 @@ albo wskaż potrzebę osobnej, faktycznie dostępnej fasady. Samo napisanie YAML
 nie tworzy fasady ani endpointu.
 
 Dla odpowiedzi JSON z kodem HTTP poniżej 400 wymień w `properties` pola potrzebne modelowi.
-Dotyczy to również obiektów w `items`. Jawne `additionalProperties: true` przekazuje dodatkowe pola tego obiektu wraz z ich zawartością. Pola nazwane w `properties` nadal korzystają z własnych schematów. Pominięcie opcji, wartość `false` lub schemat zamiast wartości logicznej zachowują filtrowanie. Dla obiektu schemat `{}` zwróci pusty obiekt, a deklaracja zawierająca
+Dotyczy to również obiektów w `items`. Jawne `additionalProperties: true` przekazuje dodatkowe pola tego obiektu wraz z ich zawartością. Pola nazwane w `properties` nadal korzystają z własnych schematów. Dla mapy użyj np. `additionalProperties: {type: string}`, aby przekazać dynamiczne klucze z wartościami tekstowymi. Możesz też wskazać schemat wartości przez lokalny `$ref`. Pominięcie opcji lub pusty schemat domyślnie pomija dodatkowe klucze. Jawne `false` w aktywnej gałęzi blokuje je również przy kompozycji schematów. Dla obiektu schemat `{}` zwróci pusty obiekt, a deklaracja zawierająca
 tylko `description` spowoduje pominięcie treści JSON. Od HTTP 400 włącznie czat i MCP
 otrzymują cały odczytany JSON błędu, także z polami diagnostycznymi spoza schematu.
 

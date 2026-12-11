@@ -59,6 +59,74 @@ class OpenApiResponseProjectionTest {
         }
     }
 
+    @Test void projectsMapValuesBySchemaOfAdditionalProperties() throws Exception {
+        var yaml = """
+                openapi: 3.1.0
+                info: {title: Example API, version: '1'}
+                servers: [{url: 'https://api.example.org'}]
+                paths:
+                  /entries:
+                    get:
+                      operationId: readEntries
+                      responses:
+                        '200':
+                          description: Entries
+                          content:
+                            application/json:
+                              schema:
+                                type: object
+                                additionalProperties: {$ref: '#/components/schemas/Entry'}
+                components:
+                  schemas:
+                    Entry:
+                      type: object
+                      properties:
+                        values: {type: array, items: {type: string}}
+                        nested: {type: object, properties: {included: {type: string}}}
+                """;
+        var projection = new OpenApiImporter(mapper).parse("example", yaml).get(0).responseProjection();
+        var body = mapper.readTree("""
+                {"entry@key=A":{"values":["1"],"internal":"x","nested":{"included":"1","excluded":"9"}},"broken":"text","empty":{}}
+                """);
+        assertThat(projection.project(200, "application/json", body)).isEqualTo(mapper.readTree("""
+                {"entry@key=A":{"values":["1"],"nested":{"included":"1"}},"empty":{}}
+                """));
+    }
+
+    @Test void closedMapsAndReferencesToEmptySchemasOmitDynamicKeys() throws Exception {
+        var yaml = """
+                openapi: 3.1.0
+                info: {title: Example API, version: '1'}
+                servers: [{url: 'https://api.example.org'}]
+                paths:
+                  /entries:
+                    get:
+                      operationId: readEntries
+                      responses:
+                        '200':
+                          description: Entries
+                          content:
+                            application/json:
+                              schema:
+                                type: object
+                                properties:
+                                  closed:
+                                    allOf:
+                                      - {additionalProperties: false}
+                                      - {additionalProperties: {type: string}}
+                                  empty: {additionalProperties: {$ref: '#/components/schemas/Empty'}}
+                components:
+                  schemas:
+                    Empty: {}
+                """;
+        var projection = new OpenApiImporter(mapper).parse("example", yaml).get(0).responseProjection();
+        var body = mapper.readTree("""
+                {"closed":{"key":"value"},"empty":{"key":"value"}}
+                """);
+        assertThat(projection.project(200, "application/json", body))
+                .isEqualTo(mapper.readTree("{\"closed\":{},\"empty\":{}}"));
+    }
+
     @Test void followsRecursiveRefsAndProjectsMatchingVariantsAndNullableFields() throws Exception {
         var projection = new OpenApiImporter(mapper).parse("crm", contract).get(0).responseProjection();
         var body = mapper.readTree("""
